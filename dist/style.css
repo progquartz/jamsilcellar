@@ -1,2 +1,185 @@
 *{box-sizing:border-box}body{margin:0;background:#f6f4ee;color:#243d34;font:15px/1.55 Inter,'Malgun Gothic',sans-serif}header,main{max-width:1420px;margin:auto;padding:18px 5vw}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #c9cec3}header strong{font: bold 25px Georgia}header span{font:13px sans-serif}button,input,select,textarea{font:inherit;color:inherit;border:1px solid #c8cdc2;background:#fffef9;border-radius:7px;padding:9px 13px}button{cursor:pointer}button:hover{border-color:#426955}.mast{padding:28px 0}.mast small{letter-spacing:.19em;color:#68786b}.mast h1{font: bold clamp(36px,6vw,65px)/1.2 'Nanum Myeongjo',serif;margin:14px 0}.mast p,#count{color:#607067}nav,.filters,#pager{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:17px}nav button.active,form button,#pager button.current{background:#254a38;color:white}.filters input{flex:2;min-width:150px}.filters select{flex:1;min-width:85px}#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:16px}.card{text-align:left;padding:0;overflow:hidden;display:flex;flex-direction:column;border:1px solid #d8dacd;background:#fffef9}.photo{height:170px;width:100%;display:grid;place-items:center;background:#eaece4;color:#829184}.photo img{width:100%;height:100%;max-height:170px;object-fit:contain;mix-blend-mode:multiply}.body{padding:13px;width:100%}.body small{color:#6f786a}.body b,.body strong{display:block}.body strong{margin-top:8px;color:#713f42}#pager{justify-content:center;margin-top:22px}dialog{border:0;border-radius:14px;width:min(720px,95vw);max-height:90dvh;padding:24px;background:#faf9f3;color:inherit}dialog::backdrop{background:#15282099}.close{float:right;position:sticky;top:0;z-index:2}.facts,form .fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}.facts div,article{border-bottom:1px solid #d1d5c9;padding:8px}label{display:grid;gap:4px;margin:7px 0}input,select,textarea{min-width:0}textarea{width:100%}.rating{color:#935148}.palette{display:flex;flex-wrap:wrap;gap:4px}.palette input{accent-color:#243d34}.palette label{display:inline-block;padding:3px;border-bottom:6px solid var(--c)}article img{max-width:180px;max-height:180px}.mini{max-width:150px;float:right;max-height:165px;object-fit:contain}.note{white-space:pre-wrap}progress{width:100%}@media(max-width:600px){#grid{grid-template-columns:1fr 1fr;gap:9px}.photo,.photo img{height:120px}.filters input{flex-basis:100%}header strong{font-size:21px}.body{padding:9px}.body b{font-size:14px}dialog{padding:16px}.mini{max-width:88px}.facts,form .fields{gap:6px}header span{display:none}}
 .mini img{max-width:100%;max-height:150px;object-fit:contain}summary{cursor:pointer;padding:10px 0;font-weight:650}.card:focus-visible,button:focus-visible{outline:3px solid #926748}.facts small{color:#6b746d}.facts div{overflow-wrap:anywhere}a{color:#325945}article svg{display:block}
+
+/* --- Dynamic Tasting Sheet UI --- */
+#detail{width:min(880px,96vw)}
+.ts-journal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 12px;padding-top:14px;border-top:2px solid #243d34}
+.ts-journal-head h3{margin:0;font-size:18px;color:#1b382a}
+.ts-open-btn{background:#1b382a;color:#fffef9;border:1px solid #1b382a;font-weight:600;padding:8px 16px;border-radius:8px;transition:transform .12s,background .15s}
+.ts-open-btn:hover{background:#29523e;transform:translateY(-1px)}
+
+/* Tasting Card Container */
+.ts-card{display:grid;grid-template-columns:28px 1fr;background:#fffefb;border:2px solid #1b382a;border-radius:10px;overflow:hidden;box-shadow:0 10px 28px rgba(20,42,32,.11);margin:10px 0 18px}
+.ts-card button{background:transparent;color:inherit;border-color:transparent;padding:0;border-radius:6px}
+.ts-card button:hover{border-color:transparent}
+.ts-ribbon{background:#1b382a;color:#e6ede8;display:flex;align-items:center;justify-content:center;padding:12px 0;user-select:none}
+.ts-ribbon span{writing-mode:vertical-rl;transform:rotate(180deg);font:600 11px/1 Inter,sans-serif;letter-spacing:.22em;opacity:.92;white-space:nowrap}
+.ts-content{padding:14px 18px 18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+
+/* Top Bar: Date / Stars / Bottle No */
+.ts-topbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:0 44px 10px 0;border-bottom:2px solid #1b382a}
+.ts-inline-field{display:inline-flex;align-items:center;gap:8px;margin:0}
+.ts-key{font:700 12px/1 Inter,sans-serif;letter-spacing:.08em;color:#1b382a;white-space:nowrap}
+.ts-inline-field input{border:0;border-bottom:1.5px solid #c3c9bc;border-radius:0;background:transparent;padding:3px 4px;font-weight:600;color:#b8313b;width:auto}
+.ts-inline-field input:focus{outline:none;border-bottom-color:#b8313b}
+.ts-no-field input{width:64px;text-align:center}
+
+.ts-star-picker{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;background:#f7f4ec;border:1px solid #e1dfd3}
+.ts-card .ts-star{font-size:24px;line-height:1;padding:2px 3px;color:#cfc9bc;transition:transform .14s,color .14s;cursor:pointer}
+.ts-card .ts-star.on{color:#c9333f}
+.ts-card .ts-star:hover{transform:scale(1.22)}
+.ts-star-score{font:700 13px/1 Inter,sans-serif;color:#b8313b;margin-left:5px;min-width:24px}
+
+/* Upper Split: Photo Dropzone + Metadata Sheet */
+.ts-upper{display:grid;grid-template-columns:220px 1fr;gap:16px;align-items:stretch}
+.ts-photo-box{position:relative;min-height:240px;border:1.5px dashed #93a297;border-radius:8px;background:#f8f6ef;display:grid;place-items:center;cursor:pointer;overflow:hidden;transition:border-color .15s,background .15s}
+.ts-photo-box:hover,.ts-photo-box.dragover{border-color:#1b382a;background:#eef3ee}
+.ts-photo-box.has-photo{border-style:solid;border-color:#1b382a;background:#16241d}
+.ts-photo-box img{width:100%;height:100%;max-height:310px;object-fit:cover;display:block}
+.ts-photo-empty{text-align:center;padding:18px;color:#b8313b}
+.ts-photo-empty strong{display:block;font-size:15px;margin-bottom:6px}
+.ts-photo-empty small{display:block;font-size:12px;color:#6c7b71}
+.ts-card .ts-photo-clear{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;background:rgba(20,30,25,.78);color:#fff;font-size:17px;line-height:1;display:grid;place-items:center}
+.ts-card .ts-photo-clear:hover{background:#b8313b}
+
+.ts-meta-sheet{display:flex;flex-direction:column;gap:7px;min-width:0}
+.ts-line{display:flex;align-items:center;gap:8px;margin:0;border-bottom:1.5px solid #cfd4c7;padding-bottom:3px;min-width:0}
+.ts-line input{flex:1;min-width:0;border:0;background:transparent;padding:3px 4px;font-size:14px;color:#243d34;border-radius:0}
+.ts-line input:focus{outline:none;background:#f6f3e8}
+.ts-line-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ts-check-row{border-bottom:0;padding:3px 0}
+.ts-checks{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.ts-card .ts-check-btn{display:inline-flex;align-items:center;gap:5px;font:700 12px/1 Inter,sans-serif;letter-spacing:.04em;color:#243d34;padding:4px 6px;border-radius:6px;transition:background .12s}
+.ts-card .ts-check-btn:hover{background:#f1efe6}
+.ts-box{position:relative;width:17px;height:17px;border:1.8px solid #1b382a;border-radius:3px;background:#fff;display:grid;place-items:center;flex:none}
+.ts-check-svg{width:19px;height:19px;color:#c9333f;opacity:0;transform:scale(.4) rotate(-10deg);transition:opacity .15s,transform .18s cubic-bezier(.2,1.4,.4,1)}
+.checked .ts-check-svg{opacity:1;transform:scale(1.15) rotate(0deg)}
+.ts-card .ts-check-btn.checked{color:#9c222d}
+
+.ts-quick-row{display:flex;flex-wrap:wrap;align-items:center;align-content:flex-start;gap:5px;margin-top:-2px}
+.ts-quick-split{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:10px;margin-top:-2px}
+.ts-card .ts-chip{font-size:11.5px;padding:3px 9px;border-radius:999px;border:1px solid #d1d5c8;background:#f7f5ed;color:#4a5d52;transition:all .12s}
+.ts-card .ts-chip:hover{border-color:#1b382a;color:#1b382a;background:#edf2ee}
+.ts-card .ts-chip.on{background:#1b382a;border-color:#1b382a;color:#fffef9}
+
+/* Section Headers */
+.ts-section{padding-top:10px;border-top:1.5px solid #dfe2d8;display:flex;flex-direction:column;gap:9px}
+.ts-section-head{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.ts-tag-pill{background:#1b382a;color:#fffef9;font:700 11.5px/1 Inter,sans-serif;letter-spacing:.12em;padding:5px 11px;border-radius:4px}
+.ts-hint{font-size:12.5px;color:#627268}
+.ts-section-head .ts-btn-ghost{margin-left:auto}
+
+/* Color 15-Swatch Bar */
+.ts-color-bar{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:5px}
+.ts-card .ts-swatch{display:flex;flex-direction:column;border:1.5px solid #243d34;border-radius:4px;overflow:hidden;background:#fff;cursor:pointer;transition:transform .13s,box-shadow .13s}
+.ts-card .ts-swatch:hover{transform:translateY(-2px);box-shadow:0 3px 8px rgba(0,0,0,.14)}
+.ts-card .ts-swatch.checked{border-color:#c9333f;box-shadow:0 0 0 2px rgba(201,51,63,.25);transform:translateY(-2px)}
+.ts-swatch-top{height:24px;display:block;border-bottom:1px solid #243d34}
+.ts-swatch-bot{height:20px;display:grid;place-items:center;background:#fff}
+
+/* Smell Aroma Board */
+.ts-cat-tabs{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}
+.ts-card .ts-cat{font-size:11.5px;padding:4px 9px;border-radius:999px;border:1px solid #cfd4c7;background:#f8f6ef;color:#4f6055}
+.ts-card .ts-cat.active{background:#1b382a;border-color:#1b382a;color:#fffef9;font-weight:600}
+
+.ts-aroma-board{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:6px;padding:8px;border-radius:8px;background:#fbfaf5;border:1px solid #e3e5dc}
+.ts-card .ts-aroma{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:7px 4px 6px;border-radius:10px;transition:transform .12s,background .12s;cursor:pointer}
+.ts-card .ts-aroma:hover{background:#f0efe6;transform:scale(1.05)}
+.ts-card .ts-aroma.is-hidden{display:none}
+.ts-aroma-icon{width:30px;height:30px;display:grid;place-items:center;line-height:1}
+.ts-aroma-icon svg{width:28px;height:28px;display:block}
+.ts-emoji{font-size:23px;line-height:1}
+.ts-aroma-name{font-size:11px;font-weight:600;color:#394c41;white-space:nowrap}
+.ts-ring-svg{position:absolute;inset:0;width:100%;height:100%;color:#c9333f;pointer-events:none;opacity:0;transform:scale(.82);transition:opacity .16s,transform .2s cubic-bezier(.2,1.35,.4,1)}
+.ts-card .ts-aroma.selected{background:#fdf2f2}
+.ts-card .ts-aroma.selected .ts-aroma-name{color:#a8222e;font-weight:700}
+.ts-card .ts-aroma.selected .ts-ring-svg{opacity:1;transform:scale(1)}
+
+.ts-aroma-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;min-height:36px}
+.ts-selected-aromas{display:flex;flex-wrap:wrap;align-items:center;gap:5px;flex:1;min-width:160px;min-height:28px}
+.ts-card .ts-selected-pill{font-size:12px;padding:3px 9px;border-radius:999px;background:#fdf1f2;border:1.5px solid #d45863;color:#9e232e;font-weight:600}
+.ts-card .ts-selected-pill:hover{background:#f9dfe2}
+.ts-custom-aroma{display:flex;gap:5px;align-items:center}
+.ts-custom-aroma input{padding:5px 9px;font-size:12.5px;width:170px}
+.ts-card .ts-custom-aroma button{padding:5px 10px;font-size:12px;border:1px solid #1b382a;color:#1b382a;background:#fff;font-weight:600}
+.ts-card .ts-custom-aroma button:hover{background:#1b382a;color:#fff}
+
+/* Taste Matrix + Interactive Pentagon Radar */
+.ts-taste-grid{display:grid;grid-template-columns:1fr 235px;gap:14px;align-items:center}
+.ts-taste-matrix{display:flex;flex-direction:column;gap:10px}
+.ts-taste-row{display:grid;grid-template-columns:46px 52px 1fr 44px;align-items:center;gap:8px}
+.ts-taste-key{font-size:15px;color:#1b382a}
+.ts-pole{font-size:12.5px;color:#5a6a60}
+.ts-pole.low{text-align:right}
+.ts-pole.high{text-align:left}
+.ts-taste-boxes{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;justify-items:center}
+.ts-card .ts-taste-box{width:28px;height:28px;border:1.8px solid #1b382a;border-radius:5px;background:#fff;display:grid;place-items:center;transition:transform .12s,background .12s,border-color .12s;cursor:pointer}
+.ts-card .ts-taste-box:hover{background:#f3f6f3;transform:scale(1.1)}
+.ts-card .ts-taste-box.checked{border-color:#c9333f;background:#fff5f5}
+
+.ts-radar-wrap{display:grid;place-items:center;background:#fbfaf5;border:1px solid #e3e5dc;border-radius:10px;padding:6px}
+.ts-radar{width:220px;height:212px;display:block;overflow:visible}
+.ts-radar-grid{fill:none;stroke:#c8cdc2;stroke-width:1.1}
+.ts-radar-spoke{stroke:#d7dbd1;stroke-width:1}
+.ts-radar-area{fill:rgba(201,51,63,.2);stroke:#c9333f;stroke-width:2.2;stroke-linejoin:round;transition:all .2s ease}
+.ts-radar-dot{fill:#c9333f;stroke:#fff;stroke-width:1.4}
+.ts-radar-label{font:700 12.5px/1 Inter,'Malgun Gothic',sans-serif;fill:#1b382a;user-select:none}
+.ts-radar.is-interactive .ts-radar-hit{fill:transparent;cursor:pointer}
+.ts-radar.is-interactive .ts-radar-hit:hover{fill:rgba(201,51,63,.22)}
+
+/* Note Ruled Paper */
+.ts-note-chips{margin-top:0}
+.ts-note-pad{border:1.5px solid #1b382a;border-radius:8px;padding:10px 12px;line-height:28px;background:repeating-linear-gradient(to bottom,#fffefb 0px,#fffefb 27px,#e5e7de 27px,#e5e7de 28px);font-size:14px;color:#243d34;resize:vertical}
+.ts-note-pad:focus{outline:none;box-shadow:0 0 0 2px rgba(27,56,42,.18)}
+
+/* Submit Bar */
+.ts-submit-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:6px}
+.ts-status{margin:0;color:#b8313b;font-size:13px;font-weight:600}
+.ts-submit-actions{display:flex;gap:8px;margin-left:auto}
+.ts-card .ts-btn-cancel{padding:9px 16px;border:1px solid #b9c0b3;background:#fff;color:#4a5d52;font-weight:600;border-radius:8px}
+.ts-card .ts-btn-cancel:hover{background:#f2f4ef;border-color:#1b382a}
+.ts-card .ts-btn-save{padding:10px 22px;background:#1b382a;border:1px solid #1b382a;color:#fffef9;font-weight:700;border-radius:8px;transition:background .15s,transform .12s}
+.ts-card .ts-btn-save:hover{background:#29523e;transform:translateY(-1px)}
+.ts-card .ts-btn-save:disabled{opacity:.55;cursor:wait}
+.ts-btn-ghost{padding:4px 10px!important;font-size:12px;border:1px solid #cfd4c7!important;background:#fffef9!important;color:#4d5f54!important;border-radius:6px}
+.ts-btn-ghost:hover{border-color:#1b382a!important;color:#1b382a!important}
+.ts-btn-ghost.danger:hover{border-color:#b8313b!important;color:#b8313b!important}
+
+/* Saved Tasting Cards */
+.ts-saved-list{display:flex;flex-direction:column;gap:12px}
+.ts-saved-card{background:#fffefb;border:1.5px solid #cfd4c7;border-left:5px solid #1b382a;border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.ts-saved-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.ts-saved-date{font-weight:700;color:#1b382a;margin-right:8px}
+.ts-saved-no{font:700 12px/1 Inter,sans-serif;color:#6c7b71;margin-right:10px}
+.ts-saved-stars{letter-spacing:1px}
+.ts-mini-star{color:#d3cfc2;font-size:15px}
+.ts-mini-star.on{color:#c9333f}
+.ts-saved-actions{display:flex;gap:6px}
+.ts-saved-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ts-badge{font:700 11px/1 Inter,sans-serif;padding:4px 8px;border-radius:4px;background:#edf2ee;color:#1b382a;letter-spacing:.04em}
+.ts-color-chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:3px 8px;border-radius:999px;background:#f7f5ed;border:1px solid #dcded4}
+.ts-color-chip i{width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,.22);display:inline-block}
+.ts-meta-item{font-size:12.5px;color:#516258}
+.ts-saved-body{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:start}
+.ts-saved-left{display:flex;flex-direction:column;gap:8px;min-width:0}
+.ts-aroma-tags{display:flex;flex-wrap:wrap;gap:5px}
+.ts-aroma-tag{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid #d9767f;background:#fdf3f4;color:#9c222d;font-weight:600}
+.ts-saved-memo{margin:0;padding:8px 10px;border-radius:6px;background:#f8f6ef;font-size:13.5px}
+.ts-saved-photo{max-width:200px;max-height:200px;border-radius:8px;border:1px solid #d8dacd;object-fit:cover}
+.ts-saved-radar .ts-radar{width:175px;height:170px}
+
+@media(max-width:720px){
+ .ts-card{grid-template-columns:1fr}
+ .ts-ribbon{padding:6px 12px}
+ .ts-ribbon span{writing-mode:horizontal-tb;transform:none;letter-spacing:.14em}
+ .ts-content{padding:12px}
+ .ts-upper{grid-template-columns:1fr}
+ .ts-photo-box{min-height:140px}
+ .ts-line-pair,.ts-quick-split{grid-template-columns:1fr;gap:6px}
+ .ts-color-bar{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .ts-taste-grid{grid-template-columns:1fr}
+ .ts-taste-row{grid-template-columns:40px 44px 1fr 36px;gap:5px}
+ .ts-card .ts-taste-box{width:24px;height:24px}
+ .ts-saved-body{grid-template-columns:1fr}
+ .ts-saved-radar{justify-self:center}
+}
