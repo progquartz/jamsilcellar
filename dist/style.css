@@ -183,3 +183,17 @@
  .ts-saved-body{grid-template-columns:1fr}
  .ts-saved-radar{justify-self:center}
 }
+
+/* --- Sync Modal Tabs & Google Drive UI --- */
+.sync-tabs{display:flex;gap:8px;margin:12px 0 14px;border-bottom:1px solid #d5d9cd;padding-bottom:10px}
+.sync-tab{padding:7px 14px;border-radius:999px;border:1px solid #c8cdc2;background:#fffef9;color:#4a5d52;font-weight:600;font-size:13.5px}
+.sync-tab.active{background:#1b382a;border-color:#1b382a;color:#fffef9}
+.sync-desc{margin:0 0 12px;font-size:13.5px;color:#4a5d52;line-height:1.55}
+.sync-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#gdriveForm .sync-btn-sub{background:#fffef9;color:#4a5d52;border:1px solid #c8cdc2}
+#gdriveForm .sync-btn-sub:hover{border-color:#b8313b;color:#b8313b}
+.sync-guide{margin-top:14px;padding:10px 12px;border-radius:8px;background:#f2f0e6;border:1px solid #dde0d4;font-size:13px;color:#3d5045}
+.sync-guide summary{padding:2px 0;font-size:13px}
+.sync-guide ol{margin:8px 0 2px;padding-left:20px;display:flex;flex-direction:column;gap:5px}
+.sync-guide code,#syncPanelGdrive code{background:#e7e5d9;padding:1px 5px;border-radius:4px;font-size:12px}
+#syncStatus{margin-top:12px;font-weight:600;color:#1b382a}

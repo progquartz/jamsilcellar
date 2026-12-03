@@ -863,6 +863,7 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
         바디: state.taste['바디'] ? String(state.taste['바디']) : '미기록',
         여운: state.taste['여운'] ? String(state.taste['여운']) : '미기록',
         memo: form.elements.memo.value.trim(),
+        updatedAt: new Date().toISOString(),
       };
       if (photo) entry.photo = photo;
 

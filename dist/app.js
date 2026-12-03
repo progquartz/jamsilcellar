@@ -1,4 +1,5 @@
 import {all,save,remove,syncEntries} from './storage.js';
+import {DEFAULT_GOOGLE_CLIENT_ID,disconnectDrive,getSavedClientId,isDriveConnected,syncGoogleDrive} from './gdrive.js';
 import {mountTastingSheet,renderSavedNote} from './tasting-sheet.js';
 const $=s=>document.querySelector(s), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const data=window.CATALOG, money=n=>n>0?Number(n).toLocaleString('ko-KR')+'원':'가격 미확인';
@@ -85,5 +86,32 @@ function detail(w,opts={}){
  if(opts.openComposer)showComposer(opts.editingNote||null);
 }
 for(const b of document.querySelectorAll('.close'))b.onclick=()=>b.closest('dialog').close();
-$('#syncOpen').onclick=()=>$('#sync').showModal();$('#sync').onclose=()=>{for(const k of ['accessKeyId','secretAccessKey','sessionToken'])$('#cloud').elements[k].value=''};
+function updateDriveUi(){
+ const field=$('#gdriveClientField'),inp=$('#gdriveForm').elements.clientId,disc=$('#gdriveDisconnect');
+ if(DEFAULT_GOOGLE_CLIENT_ID){field.hidden=true;inp.required=false;inp.value=DEFAULT_GOOGLE_CLIENT_ID}
+ else{field.hidden=false;inp.required=true;if(!inp.value)inp.value=getSavedClientId()}
+ disc.hidden=!isDriveConnected();
+}
+for(const t of document.querySelectorAll('[data-sync-tab]')){
+ t.onclick=()=>{
+  const mode=t.dataset.syncTab;
+  for(const b of document.querySelectorAll('[data-sync-tab]')){const on=b.dataset.syncTab===mode;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on))}
+  $('#syncPanelGdrive').hidden=mode!=='gdrive';
+  $('#syncPanelS3').hidden=mode!=='s3';
+  $('#syncStatus').textContent='';
+ };
+}
+$('#syncOpen').onclick=()=>{updateDriveUi();$('#syncStatus').textContent='';$('#sync').showModal()};
+$('#sync').onclose=()=>{for(const k of ['accessKeyId','secretAccessKey','sessionToken'])$('#cloud').elements[k].value=''};
+$('#gdriveDisconnect').onclick=()=>{disconnectDrive();updateDriveUi();$('#syncStatus').textContent='Google 드라이브 연결을 해제했습니다.'};
+$('#gdriveForm').onsubmit=async e=>{
+ e.preventDefault();
+ const b=$('#gdriveSyncBtn');b.disabled=true;
+ const status=t=>$('#syncStatus').textContent=t;
+ status('연결 준비 중…');
+ try{status(await syncGoogleDrive(e.target.elements.clientId.value,status))}
+ catch(err){status('동기화 실패 · '+err.message)}
+ finally{notes=await all();profile();render();updateDriveUi();b.disabled=false}
+};
 $('#cloud').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;const status=t=>$('#syncStatus').textContent=t;status('연결 중…');try{status(await syncEntries(Object.fromEntries(new FormData(e.target)),status))}catch(err){status('동기화 실패 · '+err.message)}finally{notes=await all();profile();render();b.disabled=false}};
+if(location.protocol==='https:'&&'serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{})}
