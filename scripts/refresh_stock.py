@@ -1,0 +1,82 @@
+"""Refresh the stock database and its static-site projection."""
+import concurrent.futures
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import sqlite3
+import time
+from urllib.parse import parse_qs, urlsplit
+from bunker_api import fetch
+
+ROOT = Path(__file__).resolve().parents[1]
+def checked_now():
+    return datetime.now(timezone.utc).isoformat(timespec='seconds')
+
+def jamsil(code):
+    for attempt in range(3):
+        try:
+            data = fetch('product/store/info', {'itemCd': code, 'strCd': '2361'})
+            store = data.get('storeInfo') or {}
+            flag = store.get('out_of_stock') if str(store.get('str_cd')) == '2361' else None
+            return code, {'N': 'in', 'Y': 'out'}.get(flag, 'unknown'), checked_now()
+        except (OSError, ValueError):
+            if attempt < 2:
+                time.sleep(2 ** attempt)
+    return code, 'unknown', None
+
+def refresh():
+    catalog = json.loads((ROOT/'dist/catalog.js').read_text().strip().removeprefix('window.CATALOG=').removesuffix(';'))
+    query = {'pageNo': 1, 'limitCnt': 12000, 'itemTp': 'WINE', 'keyword': '', 'fromPrice': '0', 'toPrice': '9999999999'}
+    stocks = {}
+    while True:
+        page = fetch('search/wine/result/list', query)
+        for item in page['result_list']:
+            qty = item.get('tot_stk_cnt')
+            state = 'unknown'
+            if isinstance(qty, (int, float)) and qty >= 0:
+                state = 'in' if qty > 0 else 'out'
+            stocks[str(item['item_cd'])] = (state, qty, checked_now())
+        if query['pageNo'] >= page['totalpage']: break
+        query['pageNo'] += 1
+    if not stocks or len(stocks) != page['totalcnt']:
+        raise ValueError('Incomplete inventory response')
+    codes = {}
+    for w in catalog:
+        if w['source'] == 'jamsil':
+            url = urlsplit(w['url'])
+            if url.hostname == 'www.bottlebunker.co.kr' and url.path == '/product':
+                code = parse_qs(url.query).get('item_cd', [''])[0]
+                if code.isdigit(): codes[w['id']] = code
+    branches = {}
+    item_codes = sorted(set(codes.values()))
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        for code, status, checked in pool.map(jamsil, item_codes):
+            branches[code] = (status, checked)
+            if len(branches) % 50 == 0:
+                print(f'Jamsil stock: {len(branches)}/{len(item_codes)}', flush=True)
+    if branches and not any(checked for _, checked in branches.values()):
+        raise ValueError('Store stock endpoint unavailable')
+    rows = []
+    for w in catalog:
+        if w['source'] == 'official':
+            code = w['id'].removeprefix('official-')
+            state, qty, checked = stocks.get(code, ('unknown', None, None))
+            scope = 'all'
+        else:
+            code = codes.get(w['id'])
+            state, checked = branches.get(code, ('unknown', None))
+            scope, qty = '2361', None
+        rows.append((w['id'], code, scope, state, qty, checked))
+    (ROOT/'data').mkdir(exist_ok=True)
+    with sqlite3.connect(ROOT/'data/stock.sqlite') as db:
+        db.execute('CREATE TABLE IF NOT EXISTS stock(product_id TEXT PRIMARY KEY, item_code TEXT, store_scope TEXT NOT NULL, status TEXT NOT NULL, quantity NUMERIC, checked_at TEXT)')
+        db.execute('DELETE FROM stock')
+        db.executemany('INSERT INTO stock VALUES(?,?,?,?,?,?)', rows)
+    projection = {key:[state,checked] for key,_,_,state,_,checked in rows}
+    output = ROOT/'dist/stock.js'
+    tmp = output.with_suffix('.tmp')
+    tmp.write_text('window.STOCK='+json.dumps(projection,separators=(',',':'))+';\n')
+    tmp.replace(output)
+
+if __name__ == '__main__':
+    refresh()
