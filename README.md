@@ -39,3 +39,21 @@ python3 scripts/refresh_stock.py
 ```
 
 스크립트가 끝나면 페이지를 새로고침합니다. 정적 호스팅을 이용하는 경우 갱신된 dist 폴더를 다시 배포합니다.
+
+
+## 인터넷 배포 (GitHub Pages + 매일 자동 재고 갱신)
+
+저장소에 GitHub Actions 워크플로우가 포함되어 있어 무료로 인터넷에 배포할 수 있습니다.
+
+1. GitHub 저장소 **Settings → Pages → Build and deployment → Source**를 **`GitHub Actions`**로 선택합니다.
+2. `main` 브랜치에 푸시되면 `.github/workflows/deploy.yml`이 자동으로 실행되어 `https://progquartz.github.io/jamsilcellar/` 주소로 배포됩니다.
+3. `.github/workflows/refresh-stock.yml`은 매일 한국시간 오전 7:00에 보틀벙커 재고를 자동 갱신해 커밋·재배포합니다. (GitHub Actions 탭에서 수동 실행도 가능)
+4. 모바일 브라우저(Safari/Chrome)에서 접속한 뒤 **‘홈 화면에 추가’**를 누르면 앱처럼 실행할 수 있습니다(PWA 지원).
+
+## Google 드라이브 동기화 & Gemini 연동
+
+웹 앱 우측 상단 **‘기기 동기화 ↗ → Google 드라이브’**를 통해 개인 구글 드라이브와 시음 기록을 동기화할 수 있습니다.
+
+- 각 사용자의 Google 드라이브 `CellarNote/entries/` 폴더에 시음 기록 JSON이 개별 저장되므로 다른 사람과 데이터가 섞이지 않습니다.
+- 동기화 시 `CellarNote/나의_와인_시음기록.md` 요약 문서가 자동 갱신되어, **Gemini 앱(@Google Drive)**에서 *"내 드라이브의 `나의_와인_시음기록`을 보고 와인 취향을 분석해 추천해줘"*처럼 바로 활용할 수 있습니다.
+- 최초 1회 [Google Cloud Console](https://console.cloud.google.com/apis/library/drive.googleapis.com)에서 무료 **웹 애플리케이션용 OAuth 2.0 클라이언트 ID**를 발급해 입력합니다. (`dist/gdrive.js`의 `DEFAULT_GOOGLE_CLIENT_ID`에 넣어두면 모든 방문자가 입력 없이 바로 로그인·동기화 가능)
