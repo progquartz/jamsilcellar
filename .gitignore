@@ -2,3 +2,8 @@
 __pycache__/
 *.py[cod]
 .venv/
+dist/*.tmp
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+user_data/
