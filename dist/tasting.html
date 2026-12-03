@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f3ed">
+  <title>시음 노트 · Cellar Notes</title>
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="cellar.css">
+  <link rel="stylesheet" href="tasting.css">
+  <link rel="stylesheet" href="tasting-skin.css">
+</head>
+<body data-concept="folio">
+  <header class="service-mast"><div class="mast-content">
+    <a class="wordmark" href="./"><i aria-hidden="true"></i>Cellar <em>Notes</em></a>
+    <nav class="main-nav" aria-label="주 메뉴"><a href="./">와인 셀러</a><a href="catalog.html">와인 목록</a></nav>
+    <a class="journal-link" href="./?journal"><i class="book-icon" aria-hidden="true"></i>시음 기록</a>
+  </div></header>
+  <main class="tasting-wrap">
+    <div class="tasting-intro">
+      <a id="tasting-back" class="back-link" href="./">와인 셀러로</a>
+      <h1>시음 노트</h1><p id="tasting-wine"></p>
+    </div>
+    <div class="tasting-sheet-host" id="tasting-sheet"></div>
+    <p role="alert" id="problem" hidden></p>
+  </main>
+  <script src="catalog.js"></script>
+  <script type="module" src="tasting.js"></script>
+</body>
+</html>

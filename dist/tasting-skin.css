@@ -1,0 +1,201 @@
+/* Materials for CellarNote's original tasting sheet. All materials live on the sheet. */
+:where(.ts-card, .ts-saved-card, .ts-open-btn, .ts-journal-head) {
+  --ts-sheet: color-mix(in srgb, var(--warm-paper, #f8f3e8) 14%, #fffdf5);
+  --ts-pen: color-mix(in srgb, var(--ink, #332c28) 12%, #272321);
+  --ts-mark: color-mix(in srgb, var(--accent, #693347) 60%, #422431);
+  --ts-cover: #643344;
+  --ts-edge: #a8977d;
+  --ts-wire: #777c7a;
+  --ts-clip-paper: #fff4d9;
+  --ts-clip-angle: -1.6deg;
+  --ts-rim: 4px;
+  --ts-grain: repeating-linear-gradient(45deg, transparent 0 3px, #ffffff13 3px 4px);
+  --ts-ruling: repeating-linear-gradient(to bottom, transparent 0 27px, #4740350a 27px 28px);
+}
+
+body[data-concept="drawer"] :where(.ts-card, .ts-saved-card, .ts-open-btn, .ts-journal-head) {
+  --ts-sheet: #fbfbef; --ts-cover: #657c6f; --ts-mark: #31594d; --ts-edge: #acb3a1;
+  --ts-wire: #718582; --ts-clip-paper: #f2f0d3; --ts-clip-angle: .65deg;
+  --ts-grain: linear-gradient(97deg, #32443c55, #ecf3d338 17%, transparent 26% 81%, #36473e66);
+}
+body[data-concept="folio"] :where(.ts-card, .ts-saved-card, .ts-open-btn, .ts-journal-head) {
+  --ts-sheet: #fffbf1; --ts-cover: #692d43; --ts-mark: #71374e; --ts-edge: #ba9d93;
+  --ts-wire: #aa8d67; --ts-clip-paper: #fff1cf; --ts-clip-angle: -2deg;
+  --ts-grain: repeating-linear-gradient(0deg, #f7e5cf1f 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, #28151d45 0 1px, transparent 1px 3px);
+}
+body[data-concept="index"] :where(.ts-card, .ts-saved-card, .ts-open-btn, .ts-journal-head) {
+  --ts-sheet: #fffae9; --ts-cover: #526c8e; --ts-mark: #3b506e; --ts-edge: #c4a975;
+  --ts-wire: #888979; --ts-clip-paper: #fff0b9; --ts-clip-angle: 1.7deg; --ts-rim: 3px;
+  --ts-grain: repeating-linear-gradient(90deg, transparent 0 3px, #efdebd29 3px 4px);
+  --ts-ruling: repeating-linear-gradient(to bottom, transparent 0 27px, #42618c11 27px 28px);
+}
+body[data-concept="ledger"] :where(.ts-card, .ts-saved-card, .ts-open-btn, .ts-journal-head) {
+  --ts-sheet: #faf9e9; --ts-cover: #294c3c; --ts-mark: #325340; --ts-edge: #b8ae84;
+  --ts-wire: #a48e64; --ts-clip-paper: #f9efca; --ts-clip-angle: .5deg; --ts-rim: 5px;
+  --ts-grain: repeating-linear-gradient(118deg, transparent 0 4px, #99ad7f25 4px 5px), repeating-linear-gradient(35deg, transparent 0 3px, #101f1866 3px 4px);
+  --ts-ruling: repeating-linear-gradient(to right, transparent 0 71px, #34533a09 71px 72px), repeating-linear-gradient(to bottom, transparent 0 25px, #35533912 25px 26px);
+}
+body[data-concept="steps"] :where(.ts-card, .ts-saved-card, .ts-open-btn, .ts-journal-head) {
+  --ts-sheet: #fff8e9; --ts-cover: #956951; --ts-mark: #7c4836; --ts-edge: #b99d7a;
+  --ts-wire: #a78e71; --ts-clip-paper: #ffedce; --ts-clip-angle: -1.3deg; --ts-rim: 6px;
+  --ts-grain: repeating-linear-gradient(13deg, transparent 0 5px, #e1c8a64a 6px, transparent 8px 13px, #5f473133 14px 15px);
+}
+
+:is(.ts-card, .ts-saved-card, .ts-open-btn, .ts-journal-head) {
+  --font-sans: "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
+  --font-serif: "Nanum Myeongjo", Georgia, serif;
+  --burgundy-950: color-mix(in srgb, var(--ts-mark) 67%, #211c1b);
+  --burgundy-900: color-mix(in srgb, var(--ts-mark) 84%, #211c1b);
+  --burgundy-800: var(--ts-mark);
+  --burgundy-700: color-mix(in srgb, var(--ts-mark) 88%, #c5a28a);
+  --burgundy-600: var(--ts-mark);
+  --crimson: var(--ts-mark);
+  --ink-primary: var(--ts-pen);
+  --ink-secondary: color-mix(in srgb, var(--ts-pen) 78%, var(--ts-sheet));
+  --ink-muted: color-mix(in srgb, var(--ts-pen) 72%, var(--ts-sheet));
+  --paper-card: var(--ts-sheet);
+  color-scheme: light;
+}
+
+:is(.ts-card, .ts-saved-card) {
+  min-inline-size: 0;
+  color: var(--ts-pen);
+  background-color: var(--ts-sheet);
+  border: 1px solid var(--ts-edge);
+  border-radius: 7px;
+  box-shadow:
+    inset 0 1px #ffffffd9,
+    0 2px var(--ts-sheet),
+    0 3px color-mix(in srgb, var(--ts-edge) 65%, var(--ts-sheet)),
+    0 var(--ts-rim) 0 var(--ts-edge),
+    2px calc(var(--ts-rim) + 3px) 8px -5px #21190f69,
+    6px 14px 25px -14px #1e1b1573;
+  font-size: 16px;
+}
+.ts-card { container: tasting-page / inline-size; }
+.ts-card .ts-ribbon {
+  background-color: var(--ts-cover);
+  background-image: var(--ts-grain);
+  background-size: auto;
+  color: #fff6da;
+  border-color: #f9e6b980;
+  box-shadow: inset 2px 0 1px #ffffff36, inset -3px 0 4px #11111137;
+}
+.ts-card .ts-content {
+  background-color: var(--ts-sheet);
+  background-image:
+    linear-gradient(90deg, #2c201016 0, transparent 14px),
+    linear-gradient(155deg, #ffffff54, transparent 35%), var(--ts-ruling);
+  background-size: auto;
+}
+.ts-card .ts-topbar { padding-top: 7px; border-color: color-mix(in srgb, var(--ts-mark) 65%, var(--ts-sheet)); }
+.ts-card .ts-section { border-color: color-mix(in srgb, var(--ts-edge) 70%, var(--ts-sheet)); }
+.ts-card .ts-tag-pill { color: #fffdf5; background: var(--ts-mark); box-shadow: inset 0 1px #ffffff35, 0 2px 3px #221a1522; }
+
+.ts-card .ts-star-picker, .ts-saved-card .ts-saved-stars {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  max-inline-size: 100%;
+  border: 1px solid color-mix(in srgb, var(--ts-edge) 75%, var(--ts-sheet));
+  border-radius: 2px 4px 5px 2px;
+  color: var(--ts-pen);
+  background: linear-gradient(113deg, #ffffff66 3%, transparent 48%, #47312009 100%), var(--ts-clip-paper);
+  box-shadow: inset 0 1px #fffdf2, 0 1px 0 #725a3f4d, 1px 3px 3px -1px #2e211852, 3px 5px 6px -4px #271c1852;
+  transform: rotate(var(--ts-clip-angle));
+  transform-origin: 15px 4px;
+}
+.ts-card .ts-star-picker { gap: 2px; padding: 5px 10px 5px 23px; }
+.ts-saved-card .ts-saved-stars { gap: 1px; margin: 7px 2px 5px; padding: 4px 9px 4px 21px; }
+.ts-star-picker::before, .ts-star-picker::after, .ts-saved-stars::before, .ts-saved-stars::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  transform: rotate(-12deg);
+}
+.ts-star-picker::before, .ts-saved-stars::before {
+  top: -9px; left: 7px; width: 9px; height: 27px;
+  border: 1.7px solid;
+  border-color: color-mix(in srgb, var(--ts-wire) 80%, white) color-mix(in srgb, var(--ts-wire) 68%, #383d39) var(--ts-wire) #d0d3bf;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: inset .7px .6px #f8f9e7cc, .7px .8px 0 #393a334d, 1.1px 2px 1.2px #554a363b;
+}
+.ts-star-picker::after, .ts-saved-stars::after {
+  top: -2px; left: 8px; width: 5px; height: 14px;
+  border: 1.4px solid;
+  border-color: transparent #a7ada1 var(--ts-wire) #ebebdd;
+  border-top: 0; border-radius: 0 0 4px 4px;
+}
+:is(body[data-concept="drawer"], body[data-concept="lightbox"], body[data-concept="rail"], body[data-concept="wall"]) :is(.ts-star-picker, .ts-saved-stars)::before {
+  top: -6px; left: 4px; width: 17px; height: 10px;
+  border: 1px solid #656b67;
+  border-radius: 3px 3px 1px 1px;
+  background: linear-gradient(171deg, #b0b7b2 1%, #e5e8db 18%, var(--ts-wire) 38%, #666c68 69%, #9ba199 96%);
+  transform: rotate(-5deg);
+  box-shadow: inset 0 1px #f5f6ef, 1px 2px 2px #302c264d;
+}
+:is(body[data-concept="drawer"], body[data-concept="lightbox"], body[data-concept="rail"], body[data-concept="wall"]) :is(.ts-star-picker, .ts-saved-stars)::after {
+  top: -13px; left: 7px; width: 10px; height: 13px;
+  border: 1.7px solid; border-color: #bdc4bc #8d958d #707671 #d9dfd6;
+  border-radius: 6px 6px 2px 2px;
+  transform: rotate(-5deg);
+  box-shadow: .6px .6px .4px #34382e55;
+}
+.ts-card .ts-star { color: #bcae98; }
+.ts-card .ts-star.on, .ts-saved-card .ts-mini-star.on { color: var(--ts-mark); }
+.ts-card .ts-star-score { font-variant-numeric: tabular-nums; }
+.ts-card .ts-photo-box, .ts-card .ts-aroma-board, .ts-card .ts-radar-wrap {
+  border-color: color-mix(in srgb, var(--ts-edge) 70%, var(--ts-sheet));
+  background-color: color-mix(in srgb, var(--ts-edge) 11%, var(--ts-sheet));
+  box-shadow: inset 1px 2px 4px #39291d0c, 0 1px #ffffffa8;
+}
+.ts-card .ts-photo-box.has-photo { background: #fffcf5; box-shadow: 0 1px 0 #c8beb1, 2px 5px 8px #21180c1c; }
+.ts-card .ts-aroma.selected, .ts-card .ts-selected-pill {
+  color: var(--ts-mark);
+  border-color: var(--ts-mark);
+  background: color-mix(in srgb, var(--ts-mark) 11%, var(--ts-sheet));
+}
+.ts-card .ts-aroma.selected .ts-aroma-name { color: var(--ts-mark); }
+.ts-card .ts-radar-wrap { min-inline-size: 0; }
+.ts-card .ts-radar { max-inline-size: 100%; block-size: auto; }
+.ts-card .ts-radar-area, .ts-saved-card .ts-radar-area { fill: color-mix(in srgb, var(--ts-mark) 24%, transparent); }
+.ts-card .ts-radar.is-interactive .ts-radar-hit:hover { fill: color-mix(in srgb, var(--ts-mark) 22%, transparent); }
+.ts-card .ts-taste-box.filled {
+  background-image: repeating-linear-gradient(-52deg, var(--ts-mark) 0 2px, color-mix(in srgb, var(--ts-mark) 25%, var(--ts-sheet)) 2.2px 5px);
+}
+.ts-card .ts-taste-box.checked { box-shadow: inset 0 0 0 1.5px var(--ts-mark); }
+.ts-card .ts-note-pad { color: var(--ts-pen); background: repeating-linear-gradient(to bottom, var(--ts-sheet) 0 27px, color-mix(in srgb, var(--ts-edge) 45%, var(--ts-sheet)) 27px 28px); }
+.ts-card .ts-custom-aroma { min-inline-size: 0; max-inline-size: 100%; }
+.ts-card .ts-custom-aroma input { min-inline-size: 0; flex: 1 1 10em; }
+.ts-card .ts-custom-aroma button { flex: 0 0 auto; }
+.ts-card :is(.ts-inline-field input, .ts-line input, .ts-note-pad) { font-size: 14px; }
+.ts-card :is(.ts-check-btn, .ts-chip, .ts-cat, .ts-key, .ts-tag-pill, .ts-aroma-name) { font-size: 12px; }
+.ts-card .ts-section-head .ts-hint { font-size: 13px; }
+.ts-saved-card .ts-saved-memo { overflow-wrap: anywhere; }
+.ts-saved-card .ts-saved-photo { max-inline-size: min(195px, 100%); }
+.ts-saved-card .ts-meta-item, .ts-saved-card .ts-aroma-tag { overflow-wrap: anywhere; }
+
+/* Preserve the original single-column break inside a narrow dialog on a wide display. */
+@container tasting-page (max-width: 670px) {
+  .ts-card .ts-upper, .ts-card .ts-line-pair, .ts-card .ts-quick-split, .ts-card .ts-taste-grid { grid-template-columns: minmax(0, 1fr); }
+  .ts-card .ts-content { padding: 14px; }
+  .ts-card .ts-photo-box { min-height: 150px; }
+  .ts-card .ts-color-bar { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .ts-card .ts-taste-row { grid-template-columns: 35px 38px minmax(0, 1fr) 32px; gap: 5px; }
+  .ts-card .ts-submit-bar { flex-wrap: wrap; }
+}
+@container tasting-page (max-width: 380px) {
+  .ts-card .ts-content { padding-inline: 10px; }
+  .ts-card .ts-star-picker { padding-inline: 20px 8px; }
+  .ts-card .ts-star { padding-inline: 2px; }
+  .ts-card .ts-star-score { min-width: 20px; }
+}
+@media (pointer: coarse) {
+  .ts-card :is(.ts-inline-field input, .ts-line input, .ts-note-pad, .ts-custom-aroma input) { font-size: 16px; }
+  .ts-card .ts-star { min-height: 34px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ts-card *, .ts-card *::before, .ts-card *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
+}

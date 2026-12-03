@@ -1,3 +1,5 @@
+import { AROMA_SVGS } from './doodles.js';
+
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export const WINE_TYPES = [
@@ -33,27 +35,6 @@ export const WINE_COLORS = [
 
 const COLOR_BY_HEX = new Map(WINE_COLORS.map(c => [c.hex.toLowerCase(), c.name]));
 
-const SVG_ICONS = {
-  lime: '<svg viewBox="0 0 28 28" aria-hidden="true"><ellipse cx="14" cy="15" rx="9" ry="7.5" fill="#88c440" stroke="#5b9122" stroke-width="1.4"/><path d="M14 7.5c1-3 4-4 6-3-1 2.5-3 3.5-6 3z" fill="#529a2e"/></svg>',
-  grapefruit: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="9.5" fill="#f38b4a" stroke="#d95f36" stroke-width="1.3"/><circle cx="14" cy="14" r="7" fill="#ff9e8a"/><path d="M14 7v14M7 14h14M9 9l10 10M19 9L9 19" stroke="#fff4ea" stroke-width="1.1"/></svg>',
-  blackberry: '<svg viewBox="0 0 28 28" aria-hidden="true"><g fill="#42325c"><circle cx="11" cy="12" r="3"/><circle cx="17" cy="12" r="3"/><circle cx="14" cy="10" r="3"/><circle cx="10.5" cy="16.5" r="3"/><circle cx="17.5" cy="16.5" r="3"/><circle cx="14" cy="15" r="3"/><circle cx="14" cy="19.5" r="3"/></g><path d="M10 8c2-2 6-2 8 0l-4 1.5z" fill="#4f9439"/></svg>',
-  plum: '<svg viewBox="0 0 28 28" aria-hidden="true"><ellipse cx="14" cy="16" rx="7.5" ry="8.5" fill="#7c3e7e"/><path d="M14 8c0-2.5 1.5-4 3-4.5" fill="none" stroke="#6c4d35" stroke-width="1.6" stroke-linecap="round"/><path d="M15 7.5c2-2 5-1.5 5.5.5-2 1.5-4 1-5.5-.5z" fill="#5aa13c"/><path d="M14 8.5c-1.8 3-1.8 11 0 15" fill="none" stroke="#5c2860" stroke-width="1.1" opacity=".55"/></svg>',
-  greenGrape: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 4v4" stroke="#6c4d35" stroke-width="1.6" stroke-linecap="round"/><g fill="#8cc63f" stroke="#619621" stroke-width=".9"><circle cx="11" cy="11" r="2.8"/><circle cx="17" cy="11" r="2.8"/><circle cx="14" cy="10" r="2.8"/><circle cx="11.5" cy="15.5" r="2.8"/><circle cx="16.5" cy="15.5" r="2.8"/><circle cx="14" cy="14.5" r="2.8"/><circle cx="14" cy="19.5" r="2.8"/></g></svg>',
-  jam: '<svg viewBox="0 0 28 28" aria-hidden="true"><rect x="7.5" y="10" width="13" height="13" rx="3" fill="#c93b4b" stroke="#8f2431" stroke-width="1.2"/><rect x="8.5" y="6" width="11" height="4" rx="1.4" fill="#d9b26f" stroke="#997538" stroke-width="1.1"/><rect x="10" y="14" width="8" height="5" rx="1" fill="#fff7ea"/></svg>',
-  almond: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 5c4.8 3.5 7 9.5 5.5 14.5-1.1 3.2-3.3 4.5-5.5 4.5s-4.4-1.3-5.5-4.5C7 14.5 9.2 8.5 14 5z" fill="#c58a51" stroke="#8b592b" stroke-width="1.3"/><path d="M12 11c-.5 3.5 0 7 .8 9.5M16 11c.5 3.5 0 7-.8 9.5" fill="none" stroke="#9c6734" stroke-width="1" stroke-linecap="round"/></svg>',
-  whiteFlower: '<svg viewBox="0 0 28 28" aria-hidden="true"><g fill="#ffffff" stroke="#d5cfc2" stroke-width=".9"><ellipse cx="14" cy="7.5" rx="2.6" ry="4.5"/><ellipse cx="14" cy="20.5" rx="2.6" ry="4.5"/><ellipse cx="7.5" cy="14" rx="4.5" ry="2.6"/><ellipse cx="20.5" cy="14" rx="4.5" ry="2.6"/><ellipse cx="9.4" cy="9.4" rx="2.5" ry="4.2" transform="rotate(-45 9.4 9.4)"/><ellipse cx="18.6" cy="18.6" rx="2.5" ry="4.2" transform="rotate(-45 18.6 18.6)"/><ellipse cx="18.6" cy="9.4" rx="2.5" ry="4.2" transform="rotate(45 18.6 9.4)"/><ellipse cx="9.4" cy="18.6" rx="2.5" ry="4.2" transform="rotate(45 9.4 18.6)"/></g><circle cx="14" cy="14" r="3.4" fill="#f2c44d"/></svg>',
-  acacia: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 5v18" stroke="#6aa348" stroke-width="1.5" stroke-linecap="round"/><g fill="#fffdf5" stroke="#d9d1bc" stroke-width=".8"><circle cx="11" cy="10" r="2.7"/><circle cx="17" cy="11.5" r="2.7"/><circle cx="11.5" cy="15" r="2.6"/><circle cx="16.5" cy="16.5" r="2.5"/><circle cx="14" cy="20" r="2.4"/></g></svg>',
-  grass: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M7 22c0-6 2-11 4-14-1 5-1 10 0 14M13 22c0-7 1-13 2-16 0 6 1 11 1 16M18 22c0-5 2-9 4-12-1 4-1 8-1 12" fill="none" stroke="#539e38" stroke-width="2" stroke-linecap="round"/><path d="M5 22h18" stroke="#6d9c47" stroke-width="1.6" stroke-linecap="round"/></svg>',
-  oak: '<svg viewBox="0 0 28 28" aria-hidden="true"><ellipse cx="14" cy="14" rx="8.5" ry="9.5" fill="#b47b47" stroke="#744923" stroke-width="1.3"/><path d="M6.2 10.5h15.6M6.2 17.5h15.6" stroke="#5a493f" stroke-width="1.8"/><path d="M11 5.5v17M17 5.5v17" stroke="#8d5b2e" stroke-width="1"/></svg>',
-  vanilla: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M7 21c4-5 10-10 14-13M9 22c5-4 10-8 13-11" fill="none" stroke="#6d4329" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="12" r="3" fill="#f7e8a9" stroke="#d6b95c" stroke-width="1"/><circle cx="12" cy="12" r="1.2" fill="#d99f2c"/></svg>',
-  caramel: '<svg viewBox="0 0 28 28" aria-hidden="true"><rect x="6" y="10" width="16" height="11" rx="2.5" fill="#cf8636" stroke="#965b1c" stroke-width="1.2"/><path d="M7 10l3-3h8l3 3" fill="#e6a652" stroke="#965b1c" stroke-width="1.1"/></svg>',
-  earth: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 21c2-5 5-9 10-9s8 4 10 9z" fill="#9a643d" stroke="#694124" stroke-width="1.2"/><circle cx="11" cy="17" r="1" fill="#5e391f"/><circle cx="16" cy="16" r="1.1" fill="#5e391f"/><circle cx="14" cy="19" r=".9" fill="#5e391f"/></svg>',
-  mineral: '<svg viewBox="0 0 28 28" aria-hidden="true"><polygon points="10,22 6,13 11,6 15,13 13,22" fill="#5da9a6" stroke="#36706d" stroke-width="1.1"/><polygon points="14,22 14,10 19,7 22,14 18,22" fill="#84cfc9" stroke="#36706d" stroke-width="1.1"/></svg>',
-  leather: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M8 6c3 1 9 1 12 0 1 3 2 5 3 7-2 2-2 5-1 8-3 1-5 2-8 2s-5-1-8-2c1-3 1-6-1-8 1-2 2-4 3-7z" fill="#9c562c" stroke="#693617" stroke-width="1.3"/></svg>',
-  cigar: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M6 19L19 9l3 3-13 10z" fill="#a87042" stroke="#6b4220" stroke-width="1.1"/><path d="M16.5 11l3 3" stroke="#d9b252" stroke-width="2.2"/><path d="M21 7c1-1.5 0-2.5 1.5-3.5" fill="none" stroke="#9ea6a1" stroke-width="1.2" stroke-linecap="round"/></svg>',
-  spice: '<svg viewBox="0 0 28 28" aria-hidden="true"><rect x="9" y="10" width="10" height="12" rx="2.5" fill="#b75534" stroke="#7d331b" stroke-width="1.2"/><rect x="10.5" y="6.5" width="7" height="3.5" rx="1" fill="#d9cbb3" stroke="#8c7d66" stroke-width="1"/><circle cx="12.5" cy="15" r="1" fill="#f7dec2"/><circle cx="15.5" cy="17" r="1" fill="#f7dec2"/></svg>',
-};
-
 export const AROMA_CATEGORIES = [
   { id: 'all', label: '전체' },
   { id: 'fruit', label: '과일' },
@@ -63,55 +44,55 @@ export const AROMA_CATEGORIES = [
 ];
 
 export const AROMAS = [
-  { name: '레몬', cat: 'fruit', emoji: '🍋' },
-  { name: '라임', cat: 'fruit', svg: SVG_ICONS.lime },
-  { name: '자몽', cat: 'fruit', svg: SVG_ICONS.grapefruit },
-  { name: '오렌지', cat: 'fruit', emoji: '🍊' },
-  { name: '사과', cat: 'fruit', emoji: '🍎' },
-  { name: '배', cat: 'fruit', emoji: '🍐' },
-  { name: '복숭아', cat: 'fruit', emoji: '🍑' },
-  { name: '청포도', cat: 'fruit', svg: SVG_ICONS.greenGrape },
-  { name: '딸기', cat: 'fruit', emoji: '🍓' },
-  { name: '체리', cat: 'fruit', emoji: '🍒' },
-  { name: '블랙베리', cat: 'fruit', svg: SVG_ICONS.blackberry },
-  { name: '자두', cat: 'fruit', svg: SVG_ICONS.plum },
-  { name: '포도', cat: 'fruit', emoji: '🍇' },
-  { name: '잼', cat: 'fruit', svg: SVG_ICONS.jam },
-  { name: '파인애플', cat: 'fruit', emoji: '🍍' },
-  { name: '멜론', cat: 'fruit', emoji: '🍈' },
-  { name: '망고', cat: 'fruit', emoji: '🥭' },
-  { name: '바나나', cat: 'fruit', emoji: '🍌' },
+  { name: '레몬', cat: 'fruit' },
+  { name: '라임', cat: 'fruit' },
+  { name: '자몽', cat: 'fruit' },
+  { name: '오렌지', cat: 'fruit' },
+  { name: '사과', cat: 'fruit' },
+  { name: '배', cat: 'fruit' },
+  { name: '복숭아', cat: 'fruit' },
+  { name: '청포도', cat: 'fruit' },
+  { name: '딸기', cat: 'fruit' },
+  { name: '체리', cat: 'fruit' },
+  { name: '블랙베리', cat: 'fruit' },
+  { name: '자두', cat: 'fruit' },
+  { name: '포도', cat: 'fruit' },
+  { name: '잼', cat: 'fruit' },
+  { name: '파인애플', cat: 'fruit' },
+  { name: '멜론', cat: 'fruit' },
+  { name: '망고', cat: 'fruit' },
+  { name: '바나나', cat: 'fruit' },
 
-  { name: '흰 꽃', cat: 'floral', svg: SVG_ICONS.whiteFlower },
-  { name: '장미', cat: 'floral', emoji: '🌹' },
-  { name: '아카시아', cat: 'floral', svg: SVG_ICONS.acacia },
-  { name: '허브', cat: 'floral', emoji: '🌿' },
-  { name: '채소', cat: 'floral', emoji: '🥕' },
-  { name: '풀', cat: 'floral', svg: SVG_ICONS.grass },
-  { name: '낙엽', cat: 'floral', emoji: '🍂' },
-  { name: '나무', cat: 'floral', emoji: '🌳' },
+  { name: '흰 꽃', cat: 'floral' },
+  { name: '장미', cat: 'floral' },
+  { name: '아카시아', cat: 'floral' },
+  { name: '허브', cat: 'floral' },
+  { name: '채소', cat: 'floral' },
+  { name: '풀', cat: 'floral' },
+  { name: '낙엽', cat: 'floral' },
+  { name: '나무', cat: 'floral' },
 
-  { name: '오크', cat: 'sweet', svg: SVG_ICONS.oak },
-  { name: '바닐라', cat: 'sweet', svg: SVG_ICONS.vanilla },
-  { name: '카라멜', cat: 'sweet', svg: SVG_ICONS.caramel },
-  { name: '꿀', cat: 'sweet', emoji: '🍯' },
-  { name: '아몬드', cat: 'sweet', svg: SVG_ICONS.almond },
-  { name: '빵', cat: 'sweet', emoji: '🥖' },
-  { name: '초콜릿', cat: 'sweet', emoji: '🍫' },
-  { name: '커피', cat: 'sweet', emoji: '☕' },
-  { name: '우유', cat: 'sweet', emoji: '🥛' },
-  { name: '생강', cat: 'sweet', emoji: '🫚' },
-  { name: '향신료', cat: 'sweet', svg: SVG_ICONS.spice },
+  { name: '오크', cat: 'sweet' },
+  { name: '바닐라', cat: 'sweet' },
+  { name: '카라멜', cat: 'sweet' },
+  { name: '꿀', cat: 'sweet' },
+  { name: '아몬드', cat: 'sweet' },
+  { name: '빵', cat: 'sweet' },
+  { name: '초콜릿', cat: 'sweet' },
+  { name: '커피', cat: 'sweet' },
+  { name: '우유', cat: 'sweet' },
+  { name: '생강', cat: 'sweet' },
+  { name: '향신료', cat: 'sweet' },
 
-  { name: '버섯', cat: 'earth', emoji: '🍄' },
-  { name: '흙', cat: 'earth', svg: SVG_ICONS.earth },
-  { name: '굴', cat: 'earth', emoji: '🦪' },
-  { name: '소금', cat: 'earth', emoji: '🧂' },
-  { name: '미네랄', cat: 'earth', svg: SVG_ICONS.mineral },
-  { name: '돌·자갈', cat: 'earth', emoji: '🪨' },
-  { name: '시가', cat: 'earth', svg: SVG_ICONS.cigar },
-  { name: '가죽', cat: 'earth', svg: SVG_ICONS.leather },
-  { name: '종이상자', cat: 'earth', emoji: '📦' },
+  { name: '버섯', cat: 'earth' },
+  { name: '흙', cat: 'earth' },
+  { name: '굴', cat: 'earth' },
+  { name: '소금', cat: 'earth' },
+  { name: '미네랄', cat: 'earth' },
+  { name: '돌·자갈', cat: 'earth' },
+  { name: '시가', cat: 'earth' },
+  { name: '가죽', cat: 'earth' },
+  { name: '종이상자', cat: 'earth' },
 ];
 
 export const TASTE_ROWS = [
@@ -250,9 +231,9 @@ export function renderSavedNote(note) {
 
   const metaParts = [
     note.price > 0 ? `${Number(note.price).toLocaleString('ko-KR')}원` : '',
-    note.where ? `📍 ${note.where}` : '',
-    note.with ? `👥 ${note.with}` : '',
-    note.pairing ? `🍽️ ${note.pairing}` : '',
+    note.where ? `장소 · ${note.where}` : '',
+    note.with ? `동반 · ${note.with}` : '',
+    note.pairing ? `페어링 · ${note.pairing}` : '',
   ].filter(Boolean);
 
   const aromaTags = splitTags(note.aromas)
@@ -261,7 +242,7 @@ export function renderSavedNote(note) {
 
   const radar = renderRadarSvg(note, false);
   const photo = String(note.photo || '').startsWith('data:image/jpeg;base64,')
-    ? `<img class="ts-saved-photo" src="${esc(note.photo)}" alt="시음 사진">`
+    ? `<div class="ts-polaroid"><img class="ts-saved-photo" src="${esc(note.photo)}" alt="시음 사진"></div>`
     : '';
 
   return `
@@ -322,11 +303,8 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
     photoFile: null,
   };
 
-  const knownAromaNames = new Set(AROMAS.map(a => a.name));
-
   function buildHtml() {
     const colorName = COLOR_BY_HEX.get(String(state.color).toLowerCase()) || '직접 선택';
-    const customAromas = [...state.aromas].filter(a => !knownAromaNames.has(a));
     const pairingSet = new Set(splitTags(state.pairing));
 
     return `
@@ -469,7 +447,7 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
               ${AROMAS.map(a => {
                 const selected = state.aromas.has(a.name);
                 const hidden = state.aromaCat !== 'all' && a.cat !== state.aromaCat;
-                const icon = a.svg ? a.svg : `<span class="ts-emoji">${a.emoji}</span>`;
+                const icon = AROMA_SVGS[a.name] || '';
                 return `<button type="button" class="ts-aroma ${selected ? 'selected' : ''} ${hidden ? 'is-hidden' : ''}" data-aroma="${a.name}" data-aroma-cat="${a.cat}" aria-pressed="${selected}">
                   ${renderCircleRing()}
                   <span class="ts-aroma-icon">${icon}</span>
@@ -480,7 +458,6 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
             <div class="ts-aroma-footer">
               <div class="ts-selected-aromas" id="tsSelectedAromas">
                 ${[...state.aromas].map(a => `<button type="button" class="ts-selected-pill" data-remove-aroma="${esc(a)}">${esc(a)} ×</button>`).join('')}
-                ${customAromas.length ? '' : ''}
               </div>
               <div class="ts-custom-aroma">
                 <input type="text" id="tsCustomAromaInput" placeholder="직접 향 추가 (예: 라벤더)">
@@ -492,7 +469,7 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
           <section class="ts-section">
             <div class="ts-section-head">
               <span class="ts-tag-pill">TASTE</span>
-              <span class="ts-hint">체크박스나 오른쪽 오각형을 클릭하면 실시간으로 반영됩니다</span>
+              <span class="ts-hint">색연필 칸이나 오른쪽 오각형을 클릭하면 실시간으로 반영됩니다</span>
               <button type="button" class="ts-btn-ghost" id="tsClearTaste">초기화</button>
             </div>
             <div class="ts-taste-grid">
@@ -505,7 +482,7 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
                     <div class="ts-taste-boxes">
                       ${[1, 2, 3, 4, 5]
                         .map(
-                          lvl => `<button type="button" class="ts-taste-box ${val === lvl ? 'checked' : ''}" data-taste-key="${row.key}" data-taste-val="${lvl}" aria-label="${row.key} ${lvl}" aria-pressed="${val === lvl}">${renderCheckMark()}</button>`
+                          lvl => `<button type="button" class="ts-taste-box ${val >= lvl ? 'filled' : ''} ${val === lvl ? 'checked' : ''}" data-taste-key="${row.key}" data-taste-val="${lvl}" aria-label="${row.key} ${lvl}" aria-pressed="${val === lvl}" title="${row.key} ${lvl}/5"></button>`
                         )
                         .join('')}
                     </div>
@@ -574,9 +551,10 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
     form.querySelectorAll('.ts-taste-box').forEach(btn => {
       const k = btn.dataset.tasteKey;
       const lvl = Number(btn.dataset.tasteVal);
-      const on = state.taste[k] === lvl;
-      btn.classList.toggle('checked', on);
-      btn.setAttribute('aria-pressed', String(on));
+      const val = state.taste[k];
+      btn.classList.toggle('filled', val >= lvl);
+      btn.classList.toggle('checked', val === lvl);
+      btn.setAttribute('aria-pressed', String(val === lvl));
     });
     const wrap = form.querySelector('#tsRadarWrap');
     wrap.innerHTML = renderRadarSvg(state.taste, true);
@@ -627,7 +605,6 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
     }
   }
 
-  // Star hover preview
   const starPicker = form.querySelector('.ts-star-picker');
   starPicker.addEventListener('mouseover', e => {
     const btn = e.target.closest('[data-star]');
@@ -635,7 +612,6 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
   });
   starPicker.addEventListener('mouseleave', () => syncStars(0));
 
-  // Photo drag & drop + click
   const photoDrop = form.querySelector('#tsPhotoDrop');
   const photoInput = form.querySelector('#tsPhotoInput');
   photoDrop.addEventListener('click', e => {
@@ -668,7 +644,6 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
     if (file) setPhotoFile(file);
   });
 
-  // Custom aroma add helper
   function addCustomAroma() {
     const inp = form.querySelector('#tsCustomAromaInput');
     const val = inp.value.trim();
@@ -684,7 +659,6 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
     }
   });
 
-  // Delegated clicks for the whole tasting sheet
   form.addEventListener('click', e => {
     const starBtn = e.target.closest('[data-star]');
     if (starBtn) {

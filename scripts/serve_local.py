@@ -2,12 +2,14 @@
 import argparse
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
+import mimetypes
 import os
 from pathlib import Path
 import queue
 import re
 import signal
 import socket
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -17,6 +19,10 @@ from urllib.error import URLError
 from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request, urlopen
 import webbrowser
+from contextlib import closing
+
+mimetypes.add_type('application/javascript', '.js')
+mimetypes.add_type('application/javascript', '.mjs')
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST_DIR = ROOT / 'dist'
@@ -45,10 +51,11 @@ CLIENT_BRIDGE_SNIPPET = """
 </style>
 <div id="cn-local-toast" role="status" aria-live="polite"><span class="dot"></span><span class="msg"></span></div>
 <script>
+window.CELLARNOTE_LOCAL = true;
 (()=>{
- const cid=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now());
  const toast=document.getElementById('cn-local-toast');
  const msgEl=toast&&toast.querySelector('.msg');
+ let cid, stream;
  let hideTimer=null;
  function showToast(state,text){
   if(!toast||!msgEl)return;
@@ -57,8 +64,7 @@ CLIENT_BRIDGE_SNIPPET = """
   msgEl.textContent=text;
   if(state==='err')hideTimer=setTimeout(()=>{toast.className=''},6000);
  }
- const es=new EventSource('/__session?cid='+encodeURIComponent(cid));
- es.addEventListener('refresh',e=>{
+ function onRefresh(e){
   try{
    const d=JSON.parse(e.data);
    if(d.state==='running'){
@@ -70,14 +76,21 @@ CLIENT_BRIDGE_SNIPPET = """
     showToast('err',d.message||'재고 갱신 실패 (기존 데이터 유지)');
    }
   }catch{}
- });
- let left=false;
+ }
+ function connect(){
+  if(stream)return;
+  cid=crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now();
+  stream=new EventSource('/__session?cid='+encodeURIComponent(cid));
+  stream.addEventListener('refresh',onRefresh);
+ }
  function leave(){
-  if(left)return;
-  left=true;
-  try{es.close();}catch{}
+  if(!stream)return;
+  stream.close();
+  stream=null;
   try{navigator.sendBeacon('/__leave?cid='+encodeURIComponent(cid));}catch{}
  }
+ connect();
+ window.addEventListener('pageshow',connect);
  window.addEventListener('pagehide',leave);
  window.addEventListener('beforeunload',leave);
 })();
@@ -267,14 +280,26 @@ class CellarHandler(SimpleHTTPRequestHandler):
             self._handle_list_entries()
             return
 
+        if path == '/__cellar/stock':
+            uri = (ROOT / 'data' / 'stock.sqlite').as_uri() + '?mode=ro'
+            try:
+                with closing(sqlite3.connect(uri, uri=True, timeout=2)) as db:
+                    stocks = {key: [status, checked, quantity] for key, status, checked, quantity in
+                              db.execute('SELECT product_id, status, checked_at, quantity FROM stock')}
+            except sqlite3.Error:
+                self._send_json({'error': 'Inventory is unavailable'}, status=503)
+            else:
+                self._send_json(stocks)
+            return
+
         if path == '/__session':
             qs = parse_qs(parsed.query)
             cid = qs.get('cid', [f'anon-{time.monotonic_ns()}'])[0]
             self._handle_sse(cid)
             return
 
-        if path in ('/', '/index.html'):
-            self._serve_index()
+        if path in ('/', '/index.html', '/catalog.html', '/tasting.html'):
+            self._serve_page('index.html' if path == '/' else path[1:])
             return
 
         super().do_GET()
@@ -363,8 +388,8 @@ class CellarHandler(SimpleHTTPRequestHandler):
 
         self._send_json({'error': 'not found'}, status=404)
 
-    def _serve_index(self):
-        html = (DIST_DIR / 'index.html').read_text(encoding='utf-8')
+    def _serve_page(self, filename):
+        html = (DIST_DIR / filename).read_text(encoding='utf-8')
         if '</html>' in html:
             html = html.replace('</html>', CLIENT_BRIDGE_SNIPPET + '</html>', 1)
         else:

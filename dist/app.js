@@ -1,3 +1,4 @@
+import { makePreferences, value, recommendation } from './wine-ranking.js';
 import {all,save,remove,syncEntries} from './storage.js';
 import {DEFAULT_GOOGLE_CLIENT_ID,disconnectDrive,getSavedClientId,isDriveConnected,syncGoogleDrive} from './gdrive.js';
 import {mountTastingSheet,renderSavedNote} from './tasting-sheet.js';
@@ -7,14 +8,11 @@ const show=x=>x==null||x===''||Array.isArray(x)&&!x.length?'미확인':typeof x=
 const byId=new Map(data.map(w=>[String(w.id),w]));
 let notes=await all(),tab='official',page=0,list=[],active,historyMap,preferences;
 function profile(){
- historyMap=new Map();preferences=new Map();
- for(const n of notes){const w=byId.get(n.wine);if(!w)continue;const arr=historyMap.get(n.wine)||[];arr.push(n);historyMap.set(n.wine,arr);
- for(const key of traits(w)){const [s,c]=preferences.get(key)||[0,0];preferences.set(key,[s+(Number(n.stars)-3),c+1])}}
+ historyMap=new Map();
+ preferences=makePreferences(notes,byId);
+ for(const n of notes){if(!byId.has(n.wine))continue;const arr=historyMap.get(n.wine)||[];arr.push(n);historyMap.set(n.wine,arr);}
 }
-function traits(w){return ['kind','country','grapes'].filter(k=>w[k]&&show(w[k])!=='미확인').map(k=>k+'='+show(w[k]))}
-function expected(price){if(price<=15000)return 3.5;if(price<=28000)return 3.5+(price-15000)*.5/13000;return Math.min(5,4+(price-28000)*.3/7000)}
-function value(w){return w.rating>0&&w.price>0?Math.round(100+100*(Number(w.rating)-expected(w.price))):null}
-function rec(w){const keys=traits(w);let signal=0;for(const k of keys){const [s,c]=preferences.get(k)||[0,0];signal+=s/(c+3)}return (value(w)??85)+25*signal/Math.max(1,keys.length)}
+const rec=w=>recommendation(w,preferences);
 function img(w){const u=String(w.img||'');return /^(https:\/\/|(?:\.\/)?(?:assets|images|thumbs)\/)/.test(u)?'<img loading="lazy" alt="" src="'+esc(u)+'">':'사진 미등록'}
 const stockLabels={in:'재고 있음',out:'품절',unknown:'재고 미확인'};
 function stock(w){return window.STOCK?.[w.id] ?? ['unknown',null]}

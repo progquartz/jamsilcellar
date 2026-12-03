@@ -1,116 +1,176 @@
 <!doctype html>
 <html lang="ko">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Cellar Notes · 와인 시음장</title>
-  <meta name="theme-color" content="#1b382a">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="와인 셀러">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
-  <link rel="apple-touch-icon" href="assets/icon-180.png">
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-  <header>
-    <strong>Cellar Notes<span> / 와인 시음장</span></strong>
-    <button id="syncOpen">기기 동기화 ↗</button>
-  </header>
-  <main>
-    <section class="mast">
-      <small>JAMSIL · WINE COLLECTION</small>
-      <h1>나의 와인 셀러</h1>
-      <p id="summary"></p>
-    </section>
-    <nav>
-      <button data-tab="official">보틀벙커 전체</button>
-      <button data-tab="jamsil">잠실점 · 데일리샷 등재</button>
-      <button data-tab="journal">시음 기록</button>
-    </nav>
-    <section class="filters">
-      <input id="search" type="search" placeholder="와인명, 품종, 생산자 검색" aria-label="검색">
-      <select id="type" aria-label="와인 종류"></select>
-      <select id="stock" aria-label="재고 상태">
-        <option value="in">재고 있음만</option>
-        <option value="">재고 전체</option>
-        <option value="out">품절만</option>
-        <option value="unknown">재고 미확인만</option>
-      </select>
-      <select id="budget" aria-label="예산">
-        <option value="">전체 가격</option>
-        <option value="20000">2만 원 이하</option>
-        <option value="30000">3만 원 이하</option>
-        <option value="50000">5만 원 이하</option>
-      </select>
-      <select id="sort" aria-label="정렬">
-        <option value="recommend">추천순</option>
-        <option value="value">가성비순</option>
-        <option value="rating">비비노순</option>
-        <option value="price">낮은 가격순</option>
-      </select>
-    </section>
-    <p id="count"></p>
-    <section id="grid"></section>
-    <div id="pager"></div>
-  </main>
-
-  <dialog id="detail">
-    <button class="close" aria-label="닫기">×</button>
-    <div id="inside"></div>
-  </dialog>
-
-  <dialog id="sync">
-    <button class="close" aria-label="닫기">×</button>
-    <h2>기기 동기화</h2>
-    <div class="sync-tabs" role="tablist">
-      <button type="button" class="sync-tab active" data-sync-tab="gdrive" role="tab" aria-selected="true">Google 드라이브</button>
-      <button type="button" class="sync-tab" data-sync-tab="s3" role="tab" aria-selected="false">S3 스토리지</button>
-    </div>
-
-    <div id="syncPanelGdrive" class="sync-panel">
-      <p class="sync-desc">본인의 Google 드라이브 <strong>CellarNote</strong> 폴더에 시음 기록을 저장·병합합니다. Gemini 앱(@Google Drive)에서 취향 분석에 쓸 수 있는 <code>나의_와인_시음기록.md</code> 요약본도 함께 갱신됩니다.</p>
-      <form id="gdriveForm">
-        <label id="gdriveClientField">Google OAuth 클라이언트 ID
-          <input name="clientId" placeholder="1234567890-xxxx.apps.googleusercontent.com" autocomplete="off" required>
-        </label>
-        <div class="sync-actions">
-          <button type="submit" id="gdriveSyncBtn">Google 드라이브 동기화</button>
-          <button type="button" id="gdriveDisconnect" class="sync-btn-sub" hidden>연결 해제</button>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#111317" />
+    <meta
+      name="description"
+      content="보틀벙커 잠실점과 전 지점 카탈로그의 와인을 3D 셀러에서 꺼내 보고 시음 노트에 기록하세요."
+    />
+    <title>3D 와인 셀러 · Cellar Notes</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="assets/icon-180.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="preload" as="font" type="font/woff" href="fonts/InstrumentSerif-Regular.woff" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="fonts/NanumMyeongjo-Regular.woff2" crossorigin />
+    <link rel="stylesheet" href="cellar.css" />
+    <link rel="stylesheet" href="tasting.css" />
+    <link rel="stylesheet" href="tasting-skin.css" />
+  </head>
+  <body class="gallery-page">
+    <header class="catalog-bar">
+      <h1 class="catalog-signature">
+        <a href="./" class="wordmark" aria-label="Cellar Notes 와인 셀러"
+          ><i aria-hidden="true"></i><span lang="en">Cellar <em>Notes</em></span></a
+        >
+      </h1>
+      <div class="collection-tools" role="search" aria-label="와인 검색 및 정렬">
+        <label class="search-field"
+          ><i aria-hidden="true"></i><span class="sr">와인 검색</span
+          ><input
+            id="cellar-search"
+            type="search"
+            placeholder="와인 검색"
+            aria-description="와인명, 품종, 산지 또는 생산자"
+            autocomplete="off"
+        /></label>
+        <div class="filter-tray" id="filter-tray">
+          <label
+            ><span class="sr">와인 유형</span
+            ><select id="kind" aria-label="와인 유형">
+              <option value="">전체 종류</option>
+            </select></label
+          >
+          <label
+            ><span class="sr">예산</span
+            ><select id="budget" aria-label="예산">
+              <option value="">전체 가격</option>
+              <option value="20000">2만 원 이하</option>
+              <option value="30000">3만 원 이하</option>
+              <option value="50000">5만 원 이하</option>
+            </select></label
+          >
+          <label
+            ><span class="sr">재고 상태</span
+            ><select id="stock" aria-label="재고 상태">
+              <option value="in">재고 있음만</option>
+              <option value="all">재고 전체</option>
+              <option value="out">품절만</option>
+              <option value="unknown">재고 미확인만</option>
+            </select></label
+          >
+          <button id="reset-filter" class="filter-reset" type="button" hidden>초기화</button>
         </div>
-      </form>
-      <details class="sync-guide">
-        <summary>최초 1회 클라이언트 ID 발급 방법 (무료 · 5분)</summary>
-        <ol>
-          <li><a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Cloud Console</a>에서 프로젝트 생성 후 <strong>Google Drive API</strong> 사용 설정</li>
-          <li><strong>Google Auth Platform → 대상(Audience)</strong>에서 테스트 사용자에 본인 Gmail 추가</li>
-          <li><strong>클라이언트 → 클라이언트 만들기 → 웹 애플리케이션</strong> 선택</li>
-          <li><strong>승인된 자바스크립트 원본</strong>에 접속 주소 추가 (예: <code>https://progquartz.github.io</code>, <code>http://127.0.0.1:8000</code>)</li>
-          <li>발급된 클라이언트 ID를 위에 붙여넣기 (브라우저에 기억되며, <code>dist/gdrive.js</code>에 넣으면 입력 없이 바로 동작)</li>
-        </ol>
-      </details>
-    </div>
-
-    <div id="syncPanelS3" class="sync-panel" hidden>
-      <p class="sync-desc">같은 버킷과 폴더를 지정하면 시음 기록과 사진을 합칩니다. 키는 이 창을 닫으면 지웁니다.</p>
-      <form id="cloud">
-        <label>HTTPS 엔드포인트<input required name="endpoint" placeholder="https://s3.ap-northeast-2.amazonaws.com"></label>
-        <label>리전<input name="region" value="ap-northeast-2" required></label>
-        <label>버킷<input name="bucket" required></label>
-        <label>폴더<input name="prefix" value="cellar-notes" required></label>
-        <label>Access key ID<input name="accessKeyId" autocomplete="off" required></label>
-        <label>Secret access key<input type="password" name="secretAccessKey" autocomplete="off" required></label>
-        <label>세션 토큰 (선택)<input type="password" name="sessionToken" autocomplete="off"></label>
-        <button>지금 동기화</button>
-      </form>
-    </div>
-
-    <p id="syncStatus" role="status"></p>
-  </dialog>
-
-  <script src="catalog.js"></script>
-  <script src="stock.js"></script>
-  <script type="module" src="app.js"></script>
-</body>
+        <label class="sort-choice"
+          ><span class="sr">정렬 우선순위</span
+          ><select id="sort" aria-label="정렬 우선순위">
+            <option value="recommend">추천순</option>
+            <option value="value">가성비순</option>
+            <option value="rating">비비노순</option>
+            <option value="price">낮은 가격순</option>
+          </select></label
+        >
+        <button
+          class="filter-button"
+          type="button"
+          id="filter-toggle"
+          aria-controls="filter-tray"
+          aria-expanded="false"
+        >
+          <i class="filter-icon" aria-hidden="true"></i>필터<span id="filter-count"></span>
+        </button>
+      </div>
+      <button
+        id="journal-open"
+        class="journal-link"
+        type="button"
+        aria-label="내 시음 기록"
+        title="내 시음 기록"
+      >
+        <i class="book-icon" aria-hidden="true"></i><span class="journal-text">시음 기록</span>
+        <span id="note-count" hidden>0</span>
+      </button>
+    </header>
+    <main class="gallery-main">
+      <section id="gallery" class="gallery" aria-label="실제 와인 진열">
+        <div id="stage" class="stage">
+          <canvas id="gallery-canvas" aria-hidden="true"></canvas>
+          <div
+            id="aisle"
+            class="aisle"
+            role="group"
+            aria-label="좌우 드래그 또는 방향키로 이동하는 와인 진열대"
+            aria-describedby="guide"
+          ></div>
+          <div id="empty" class="stage-message" hidden>
+            <p>조건에 맞는 와인이 없습니다.</p>
+            <button id="empty-reset" class="pale-button" type="button">검색과 필터 지우기</button>
+          </div>
+          <div id="loading" class="loading-line" role="status">셀러를 여는 중</div>
+          <button id="return-bottle" type="button" class="return-bottle" hidden>셀러로</button>
+          <span id="selected-photo" class="selected-photo" aria-hidden="true" hidden></span>
+        </div>
+        <article id="details" class="inspector" aria-labelledby="wine-title" hidden>
+          <header id="detail-summary" class="inspector-head"></header>
+          <div id="detail-body" class="inspector-body"></div>
+        </article>
+      </section>
+      <div id="navigation" class="gallery-navigation">
+        <div class="collection-count">
+          <label class="scope-choice">
+            <span class="sr">카탈로그 범위</span>
+            <select id="source" aria-label="카탈로그 범위">
+              <option value="jamsil">잠실점</option>
+              <option value="official">전 지점</option>
+            </select> </label
+          ><i aria-hidden="true"></i
+          ><span><span id="current-position" hidden></span><b id="cellar-total">0</b>종</span>
+        </div>
+        <div class="step-tools">
+          <button id="prev" type="button" aria-label="이전 병으로 이동" title="이전 병">
+            <i aria-hidden="true"></i>
+          </button>
+          <input
+            id="rail-position"
+            type="range"
+            min="0"
+            max="1"
+            step="1"
+            value="0"
+            aria-label="셀러 탐색 위치"
+          />
+          <button id="next" type="button" aria-label="다음 병으로 이동" title="다음 병">
+            <i aria-hidden="true"></i>
+          </button>
+        </div>
+        <a href="catalog.html" class="concept-link">목록 보기</a>
+      </div>
+      <p class="sr" id="guide">
+        옆으로 밀거나 방향키로 병을 선택하세요. 옆 병을 누르면 중앙으로 이동하고, 가운데 병을 누르면 상세
+        정보가 열립니다.
+      </p>
+      <p role="status" id="feedback" class="sr"></p>
+      <p role="alert" id="problem" hidden></p>
+    </main>
+    <dialog id="journal" class="journal-dialog" aria-labelledby="journal-title">
+      <div class="dialog-line">
+        <h2 id="journal-title">내 시음 기록</h2>
+        <button id="journal-close" type="button">닫기</button>
+      </div>
+      <div id="journal-content"></div>
+    </dialog>
+    <dialog id="photo-dialog" class="photo-dialog" aria-labelledby="photo-title">
+      <div class="dialog-line">
+        <h2 id="photo-title">원본 상품 사진</h2>
+        <button id="photo-close" type="button">닫기</button>
+      </div>
+      <img id="original-photo" alt="" />
+      <p id="photo-error" role="status" hidden>이 상품의 원본 사진을 불러올 수 없습니다.</p>
+    </dialog>
+    <script src="catalog.js"></script>
+    <script src="stock.js"></script>
+    <script type="module" src="cellar.js"></script>
+  </body>
 </html>
