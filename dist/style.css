@@ -218,7 +218,7 @@
 /* --- Compact Header & Dual Pagination Bar --- */
 header{padding:10px 5vw;gap:12px;flex-wrap:wrap}
 main{padding:12px 5vw 28px}
-.brand{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;min-width:0}
+.brand{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;min-width:0}
 .brand h1{margin:0;font:700 20px/1.2 Georgia,serif;color:#1b382a;white-space:nowrap}
 .brand h1 span{font:500 13px/1 Inter,'Malgun Gothic',sans-serif;color:#5b6d62}
 #summary{margin:0;font-size:12.5px;color:#607067}
@@ -357,12 +357,18 @@ header,.app-shell{max-width:1540px;margin:auto}
 .empty-state strong{display:block;font-size:17px;color:#1b382a;margin-bottom:6px}
 .empty-state p{margin:0;font-size:13.5px;color:#68786b}
 
+.mobile-menu-btn{display:none;align-items:center;gap:5px;padding:6px 10px;border-radius:8px;border:1.5px solid #1b382a;background:#fffef9;color:#1b382a;font-size:13px;font-weight:700;white-space:nowrap;line-height:1.2}
+#mobileMenuBtn span{display:inline}
+.mobile-menu-btn.is-open{background:#1b382a;color:#fffef9}
+
 @media(max-width:860px){
- .app-shell{grid-template-columns:1fr;gap:12px;padding:10px 4vw 24px}
- .sidebar{position:static;flex-direction:row;overflow-x:auto;gap:8px;padding:8px;border-radius:10px;-webkit-overflow-scrolling:touch}
- .sb-group{flex-direction:row;align-items:center;gap:6px;flex:none}
- .sb-title{display:none}
- .sb-item{width:auto;padding:6px 10px;font-size:13px;white-space:nowrap;border-color:#e1e3d8;background:#f8f6ef}
+ .mobile-menu-btn{display:inline-flex}
+ .app-shell{position:relative;grid-template-columns:1fr;gap:0;padding:10px 4vw 24px}
+ .sidebar{display:none;position:absolute;top:0;left:4vw;right:4vw;z-index:50;flex-direction:column;gap:12px;padding:12px;border-radius:14px;background:#fffef9;border:1.5px solid #c9cec3;box-shadow:0 16px 40px rgba(20,38,29,.22);max-height:72dvh;overflow-y:auto}
+ .sidebar.is-open{display:flex}
+ .sb-group{flex-direction:column;gap:4px}
+ .sb-title{display:block}
+ .sb-item{width:100%;padding:9px 11px;font-size:13.5px}
 }
 
 /* --- Liquor Nose / Palate / Finish Card & Hexagon Row Sizing --- */

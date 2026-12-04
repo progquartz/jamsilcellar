@@ -1,4 +1,4 @@
-import { SHEET_PROFILES, profileKeyForItem } from './tasting-sheet.js?v=20261204k';
+import { SHEET_PROFILES, profileKeyForItem } from './tasting-sheet.js?v=20261204m';
 
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

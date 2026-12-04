@@ -1,6 +1,6 @@
-import {all,save,remove,syncEntries} from './storage.js?v=20261204k';
-import {DEFAULT_GOOGLE_CLIENT_ID,disconnectDrive,getSavedClientId,isDriveConnected,syncGoogleDrive} from './gdrive.js?v=20261204k';
-import {classifyGrapes,mountTastingSheet,renderSavedNote} from './tasting-sheet.js?v=20261204k';
+import {all,save,remove,syncEntries} from './storage.js?v=20261204m';
+import {DEFAULT_GOOGLE_CLIENT_ID,disconnectDrive,getSavedClientId,isDriveConnected,syncGoogleDrive} from './gdrive.js?v=20261204m';
+import {classifyGrapes,mountTastingSheet,renderSavedNote} from './tasting-sheet.js?v=20261204m';
 import {
  countActiveCriteria,
  createEmptyFlavorFilter,
@@ -9,7 +9,7 @@ import {
  intensityDots,
  openFlavorSearchDialog,
  profileForCategory,
-} from './search-filter.js?v=20261204k';
+} from './search-filter.js?v=20261204m';
 const $=s=>document.querySelector(s), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const data=[...(window.CATALOG||[]),...(window.LIQUOR_CATALOG||[])], money=n=>n>0?Number(n).toLocaleString('ko-KR')+'원':'가격 미확인';
 const show=x=>x==null||x===''||Array.isArray(x)&&!x.length?'미확인':typeof x==='object'?JSON.stringify(x):String(x);
@@ -354,6 +354,14 @@ function renderSidebar(){
   }
  }
  counts.set('all',allTotal);
+ const mobLabel=$('#mobileMenuLabel');
+ if(mobLabel){
+  if(category==='journal')mobLabel.textContent='📝 평가한 술';
+  else{
+   const curMeta=CATEGORIES.find(c=>c.id===category);
+   mobLabel.textContent=curMeta?(curMeta.icon+' '+curMeta.label):'메뉴';
+  }
+ }
  $('#sidebar').innerHTML=
   '<div class="sb-group">'
    +'<div class="sb-title">MY CELLAR</div>'
@@ -450,10 +458,26 @@ function render(){
  for(const b of document.querySelectorAll('[data-tab]'))b.classList.toggle('active',b.dataset.tab===tab)
 }
 profile();render();
+let mobileMenuOpen=false;
+function setMobileMenu(open){
+ mobileMenuOpen=Boolean(open);
+ const sb=$('#sidebar'),btn=$('#mobileMenuBtn');
+ if(sb)sb.classList.toggle('is-open',mobileMenuOpen);
+ if(btn){
+  btn.classList.toggle('is-open',mobileMenuOpen);
+  btn.setAttribute('aria-expanded',String(mobileMenuOpen));
+ }
+}
+$('#mobileMenuBtn')?.addEventListener('click',e=>{
+ e.stopPropagation();
+ closeSearchPopover();
+ setMobileMenu(!mobileMenuOpen);
+});
 $('#sidebar').onclick=e=>{
  const btn=e.target.closest('[data-cat]');
  if(!btn)return;
  const next=btn.dataset.cat;
+ setMobileMenu(false);
  if(next===category)return;
  if(category==='journal'&&next!=='journal')$('#stock').value='in';
  category=next;
@@ -484,6 +508,10 @@ $('#searchPopover').onclick=e=>{
 };
 document.addEventListener('click',e=>{
  if(searchPopoverOpen&&!e.target.closest('#searchWrap'))closeSearchPopover();
+ if(mobileMenuOpen&&!e.target.closest('#sidebar')&&!e.target.closest('#mobileMenuBtn'))setMobileMenu(false);
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&mobileMenuOpen)setMobileMenu(false);
 });
 $('#grid').onclick=e=>{const b=e.target.closest('[data-i]');if(b)openWine(list[page*pageSize+Number(b.dataset.i)])};
 $('#sourceTabs').onclick=e=>{if(e.target.dataset.tab){tab=e.target.dataset.tab;page=0;$('#type').value='';render()}};
