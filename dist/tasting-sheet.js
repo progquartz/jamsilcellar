@@ -234,11 +234,53 @@ function renderCircleRing() {
   return '<svg class="ts-ring-svg" viewBox="0 0 80 74" preserveAspectRatio="none" aria-hidden="true"><path d="M39 5 C61 4, 76 16, 75 37 C74 58, 58 70, 38 69 C16 68, 4 55, 6 35 C7 16, 22 6, 44 6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>';
 }
 
+function clampTenths(v) {
+  const n = Math.round(Number(v) * 10);
+  if (!Number.isFinite(n)) return 40;
+  return Math.max(0, Math.min(50, n));
+}
+
+function parseOptionalTenths(v) {
+  if (v == null || v === '' || v === '미기록') return null;
+  const n = Math.round(Number(v) * 10);
+  if (!Number.isFinite(n)) return null;
+  return Math.max(0, Math.min(50, n));
+}
+
+function formatTenths(tenths) {
+  return (tenths / 10).toFixed(1);
+}
+
+function renderStarControl({ key, label, tenths, optional = false }) {
+  const hasVal = tenths !== null;
+  const pct = hasVal ? (tenths * 2).toFixed(1) : '0.0';
+  const text = hasVal ? formatTenths(tenths) : '';
+  return `<div class="ts-star-picker ${optional ? 'is-sub' : ''} ${hasVal ? '' : 'is-empty'}" data-star-group="${key}" aria-label="${label} (0.1 단위)">
+    <span class="ts-star-label">${label}</span>
+    <div class="ts-star-track" tabindex="0" role="slider" aria-label="${label} 별점 선택" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${text || '0'}" title="클릭하거나 드래그해서 0.1 단위로 평점 선택">
+      <span class="ts-stars-bg" aria-hidden="true">★★★★★</span>
+      <span class="ts-stars-fill" style="width:${pct}%" aria-hidden="true">★★★★★</span>
+    </div>
+    <div class="ts-star-stepper">
+      <button type="button" class="ts-star-step" data-step="-1" aria-label="${label} 0.1점 내리기">−</button>
+      <input type="number" class="ts-star-input" min="0" max="5" step="0.1" value="${text}" placeholder="—" aria-label="${label} 직접 입력">
+      <button type="button" class="ts-star-step" data-step="1" aria-label="${label} 0.1점 올리기">+</button>
+      ${optional ? `<button type="button" class="ts-star-clear" data-step="clear" title="미기록으로 비우기" aria-label="${label} 초기화" ${hasVal ? '' : 'hidden'}>×</button>` : ''}
+    </div>
+  </div>`;
+}
+
 export function renderSavedNote(note) {
-  const stars = Number(note.stars) || 0;
-  const starHtml = [1, 2, 3, 4, 5]
-    .map(i => `<span class="ts-mini-star ${i <= stars ? 'on' : ''}">${i <= stars ? '★' : '☆'}</span>`)
-    .join('');
+  const tenths = note.stars != null && note.stars !== '' ? clampTenths(note.stars) : 0;
+  const starText = formatTenths(tenths);
+  const pct = (tenths * 2).toFixed(1);
+  const starHtml = `<span class="ts-mini-stars"><span class="ts-mini-stars-bg">★★★★★</span><span class="ts-mini-stars-fill" style="width:${pct}%">★★★★★</span></span><strong class="ts-mini-score">${starText}</strong>`;
+  const aromaT = parseOptionalTenths(note.aromaStars);
+  const tasteT = parseOptionalTenths(note.tasteStars);
+  const subRatings = [
+    aromaT !== null ? `<span class="ts-sub-score">향 ★ ${formatTenths(aromaT)}</span>` : '',
+    tasteT !== null ? `<span class="ts-sub-score">맛 ★ ${formatTenths(tasteT)}</span>` : '',
+  ].filter(Boolean).join('');
   const colorName = COLOR_BY_HEX.get(String(note.color || '').toLowerCase());
   const colorPill = note.color
     ? `<span class="ts-color-chip"><i style="background:${esc(note.color)}"></i>${esc(colorName || note.color)}</span>`
@@ -270,7 +312,8 @@ export function renderSavedNote(note) {
         <div>
           <span class="ts-saved-date">${esc(note.date)}</span>
           <span class="ts-saved-no">BOTTLE NO. ${esc(note.number || '-')}</span>
-          <span class="ts-saved-stars" aria-label="평점 ${stars}점">${starHtml}</span>
+          <span class="ts-saved-stars" aria-label="전체 평점 ${starText}점">${starHtml}</span>
+          ${subRatings}
         </div>
         <div class="ts-saved-actions">
           <button type="button" class="ts-btn-ghost" data-edit-note="${esc(note.id)}">수정</button>
@@ -289,13 +332,18 @@ export function renderSavedNote(note) {
     </article>`;
 }
 
-export function mountTastingSheet(container, { wine, nextNumber, initialNote = null, onSubmit, onCancel }) {
+export function mountTastingSheet(container, { wine, nextNumber, initialNote = null, officialPairings = [], onSubmit, onCancel }) {
+  const pairingOptions = [...new Set([...officialPairings.slice(0, 5), ...QUICK_PAIRING])];
   const inferredType = inferType(initialNote?.kind || wine.kind);
   const state = {
     id: initialNote?.id || null,
     date: initialNote?.date || todayISO(),
     number: initialNote?.number || nextNumber,
-    stars: Number(initialNote?.stars) || 4,
+    ratings: {
+      overall: initialNote?.stars != null && initialNote.stars !== '' ? clampTenths(initialNote.stars) : 40,
+      aroma: parseOptionalTenths(initialNote?.aromaStars),
+      taste: parseOptionalTenths(initialNote?.tasteStars),
+    },
     name: initialNote?.name || wine.name || '',
     kind: inferredType || initialNote?.kind || wine.kind || '',
     method: initialNote?.method && initialNote.method !== '미확인' ? initialNote.method : inferMethod(wine.kind),
@@ -338,14 +386,7 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
               <span class="ts-key">TASTING DATE</span>
               <input type="date" name="date" value="${esc(state.date)}" required>
             </label>
-            <div class="ts-star-picker" role="radiogroup" aria-label="나의 평점">
-              ${[1, 2, 3, 4, 5]
-                .map(
-                  n => `<button type="button" class="ts-star ${n <= state.stars ? 'on' : ''}" data-star="${n}" aria-label="${n}점" aria-checked="${n === state.stars}">★</button>`
-                )
-                .join('')}
-              <span class="ts-star-score">${state.stars}.0</span>
-            </div>
+            ${renderStarControl({ key: 'overall', label: '총평', tenths: state.ratings.overall, optional: false })}
             <label class="ts-inline-field ts-no-field">
               <span class="ts-key">BOTTLE NO.</span>
               <input type="number" name="number" min="1" value="${esc(state.number)}" required>
@@ -417,8 +458,11 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
                   <input type="text" name="where" value="${esc(state.where)}" placeholder="시음 장소">
                 </label>
               </div>
-              <div class="ts-quick-row">
-                ${QUICK_WHERE.map(v => `<button type="button" class="ts-chip ${state.where === v ? 'on' : ''}" data-quick-where="${v}">${v}</button>`).join('')}
+              <div class="ts-quick-split">
+                <div></div>
+                <div class="ts-quick-row">
+                  ${QUICK_WHERE.map(v => `<button type="button" class="ts-chip ${state.where === v ? 'on' : ''}" data-quick-where="${v}">${v}</button>`).join('')}
+                </div>
               </div>
 
               <div class="ts-line-pair">
@@ -436,7 +480,7 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
                   ${QUICK_WITH.map(v => `<button type="button" class="ts-chip ${state.with === v ? 'on' : ''}" data-quick-with="${v}">${v}</button>`).join('')}
                 </div>
                 <div class="ts-quick-row">
-                  ${QUICK_PAIRING.map(v => `<button type="button" class="ts-chip ${pairingSet.has(v) ? 'on' : ''}" data-quick-pairing="${v}">${v}</button>`).join('')}
+                  ${pairingOptions.map(v => `<button type="button" class="ts-chip ${pairingSet.has(v) ? 'on' : ''}" data-quick-pairing="${esc(v)}">${esc(v)}</button>`).join('')}
                 </div>
               </div>
             </div>
@@ -460,6 +504,7 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
           <section class="ts-section">
             <div class="ts-section-head">
               <span class="ts-tag-pill">SMELL</span>
+              ${renderStarControl({ key: 'aroma', label: '향 평점', tenths: state.ratings.aroma, optional: true })}
               <span class="ts-hint" id="tsAromaCount">${state.aromas.size ? `${state.aromas.size}개 향 선택됨` : '느껴지는 향을 클릭해 동그라미 치세요'}</span>
               <div class="ts-cat-tabs">
                 ${AROMA_CATEGORIES.map(c => `<button type="button" class="ts-cat ${state.aromaCat === c.id ? 'active' : ''}" data-cat="${c.id}">${c.label}</button>`).join('')}
@@ -492,6 +537,7 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
           <section class="ts-section">
             <div class="ts-section-head">
               <span class="ts-tag-pill">TASTE</span>
+              ${renderStarControl({ key: 'taste', label: '맛 평점', tenths: state.ratings.taste, optional: true })}
               <span class="ts-hint">체크박스나 오른쪽 오각형을 클릭하면 실시간으로 반영됩니다</span>
               <button type="button" class="ts-btn-ghost" id="tsClearTaste">초기화</button>
             </div>
@@ -545,15 +591,30 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
   container.innerHTML = buildHtml();
   const form = container.querySelector('#taste');
 
-  function syncStars(hoverVal = 0) {
-    const activeVal = hoverVal || state.stars;
-    form.querySelectorAll('.ts-star').forEach(btn => {
-      const n = Number(btn.dataset.star);
-      btn.classList.toggle('on', n <= activeVal);
-      btn.setAttribute('aria-checked', String(n === state.stars));
-    });
-    const score = form.querySelector('.ts-star-score');
-    if (score) score.textContent = `${activeVal}.0`;
+  function syncStarControl(key, previewTenths = undefined) {
+    const picker = form.querySelector(`[data-star-group="${key}"]`);
+    if (!picker) return;
+    const val = previewTenths !== undefined ? previewTenths : state.ratings[key];
+    const hasVal = val !== null;
+    const fill = picker.querySelector('.ts-stars-fill');
+    const inp = picker.querySelector('.ts-star-input');
+    const track = picker.querySelector('.ts-star-track');
+    const clearBtn = picker.querySelector('.ts-star-clear');
+    const text = hasVal ? formatTenths(val) : '';
+    picker.classList.toggle('is-empty', !hasVal);
+    if (fill) fill.style.width = hasVal ? `${(val * 2).toFixed(1)}%` : '0.0%';
+    if (inp && document.activeElement !== inp) inp.value = text;
+    if (track) track.setAttribute('aria-valuenow', text || '0');
+    if (clearBtn) clearBtn.hidden = state.ratings[key] === null;
+  }
+
+  function setRatingTenths(key, nextTenths) {
+    if (nextTenths === null) {
+      state.ratings[key] = null;
+    } else {
+      state.ratings[key] = Math.max(0, Math.min(50, Math.round(nextTenths)));
+    }
+    syncStarControl(key);
   }
 
   function syncAromaUI() {
@@ -627,13 +688,76 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
     }
   }
 
-  // Star hover preview
-  const starPicker = form.querySelector('.ts-star-picker');
-  starPicker.addEventListener('mouseover', e => {
-    const btn = e.target.closest('[data-star]');
-    if (btn) syncStars(Number(btn.dataset.star));
+  // Bind fractional 0.1-step star controls independently (overall, aroma, taste)
+  form.querySelectorAll('[data-star-group]').forEach(picker => {
+    const key = picker.dataset.starGroup;
+    const optional = key !== 'overall';
+    const track = picker.querySelector('.ts-star-track');
+    const inp = picker.querySelector('.ts-star-input');
+    let dragging = false;
+
+    function tenthsFromClientX(clientX) {
+      const rect = track.getBoundingClientRect();
+      if (!rect.width) return state.ratings[key] ?? 40;
+      const ratio = (clientX - rect.left) / rect.width;
+      if (ratio <= 0.01) return 0;
+      return Math.max(1, Math.min(50, Math.round(ratio * 50)));
+    }
+
+    track.addEventListener('pointerdown', e => {
+      dragging = true;
+      try { track.setPointerCapture(e.pointerId); } catch {}
+      setRatingTenths(key, tenthsFromClientX(e.clientX));
+    });
+    track.addEventListener('pointermove', e => {
+      const t = tenthsFromClientX(e.clientX);
+      if (dragging) setRatingTenths(key, t);
+      else syncStarControl(key, t);
+    });
+    track.addEventListener('pointerup', e => {
+      if (!dragging) return;
+      dragging = false;
+      setRatingTenths(key, tenthsFromClientX(e.clientX));
+    });
+    track.addEventListener('pointercancel', () => {
+      dragging = false;
+      syncStarControl(key);
+    });
+    track.addEventListener('mouseleave', () => {
+      if (!dragging) syncStarControl(key);
+    });
+    track.addEventListener('keydown', e => {
+      const base = state.ratings[key] ?? 30;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        setRatingTenths(key, base + 1);
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        setRatingTenths(key, base - 1);
+      }
+    });
+    inp.addEventListener('input', () => {
+      if (optional && inp.value.trim() === '') {
+        state.ratings[key] = null;
+        const fill = picker.querySelector('.ts-stars-fill');
+        if (fill) fill.style.width = '0.0%';
+        picker.classList.add('is-empty');
+        const clearBtn = picker.querySelector('.ts-star-clear');
+        if (clearBtn) clearBtn.hidden = true;
+        return;
+      }
+      const val = Number(inp.value);
+      if (Number.isFinite(val)) {
+        state.ratings[key] = clampTenths(val);
+        const fill = picker.querySelector('.ts-stars-fill');
+        if (fill) fill.style.width = `${(state.ratings[key] * 2).toFixed(1)}%`;
+        picker.classList.remove('is-empty');
+        const clearBtn = picker.querySelector('.ts-star-clear');
+        if (clearBtn) clearBtn.hidden = false;
+      }
+    });
+    inp.addEventListener('blur', () => syncStarControl(key));
   });
-  starPicker.addEventListener('mouseleave', () => syncStars(0));
 
   // Photo drag & drop + click
   const photoDrop = form.querySelector('#tsPhotoDrop');
@@ -686,10 +810,19 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
 
   // Delegated clicks for the whole tasting sheet
   form.addEventListener('click', e => {
-    const starBtn = e.target.closest('[data-star]');
-    if (starBtn) {
-      state.stars = Number(starBtn.dataset.star);
-      syncStars(0);
+    const stepBtn = e.target.closest('[data-step]');
+    if (stepBtn) {
+      const picker = stepBtn.closest('[data-star-group]');
+      if (picker) {
+        const key = picker.dataset.starGroup;
+        if (stepBtn.dataset.step === 'clear') {
+          setRatingTenths(key, null);
+        } else {
+          const delta = Number(stepBtn.dataset.step);
+          const cur = state.ratings[key];
+          setRatingTenths(key, cur === null ? (delta > 0 ? 35 : 25) : cur + delta);
+        }
+      }
       return;
     }
 
@@ -843,7 +976,9 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
         wine: String(wine.id),
         date: form.elements.date.value || todayISO(),
         number: form.elements.number.value || String(nextNumber),
-        stars: String(state.stars),
+        stars: formatTenths(state.ratings.overall),
+        ...(state.ratings.aroma !== null ? { aromaStars: formatTenths(state.ratings.aroma) } : {}),
+        ...(state.ratings.taste !== null ? { tasteStars: formatTenths(state.ratings.taste) } : {}),
         name: form.elements.name.value.trim() || wine.name,
         kind: state.kind || wine.kind || '',
         method: state.method || '미확인',

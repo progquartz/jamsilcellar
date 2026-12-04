@@ -205,9 +205,10 @@ export function buildGeminiSummaryMarkdown(entries) {
   ];
 
   for (const n of sorted) {
-    const stars = Number(n.stars) || 0;
-    const starText = '★'.repeat(stars) + '☆'.repeat(Math.max(0, 5 - stars));
-    lines.push(`## ${n.date || '날짜 미상'} · ${n.name || n.wine} (${starText} ${stars}/5)`);
+    const stars = Math.max(0, Math.min(5, Number(n.stars) || 0));
+    const rounded = Math.round(stars);
+    const starText = '★'.repeat(rounded) + '☆'.repeat(5 - rounded);
+    lines.push(`## ${n.date || '날짜 미상'} · ${n.name || n.wine} (${starText} ${stars.toFixed(1)}/5)`);
     const meta = [];
     if (n.number) meta.push(`No.${n.number}`);
     if (n.kind) meta.push(`타입: ${n.kind}`);
@@ -224,12 +225,18 @@ export function buildGeminiSummaryMarkdown(entries) {
     if (n.pairing) context.push(`페어링: ${n.pairing}`);
     if (context.length) lines.push(`- **상황**: ${context.join(' / ')}`);
 
-    if (n.aromas) lines.push(`- **향(Aromas)**: ${n.aromas}`);
+    if (n.aromas || n.aromaStars) {
+      const aScore = n.aromaStars ? ` (향 평점 ${Number(n.aromaStars).toFixed(1)}/5)` : '';
+      lines.push(`- **향(Aromas)**${aScore}: ${n.aromas || '미기록'}`);
+    }
 
     const taste = ['당도', '산도', '타닌', '바디', '여운']
       .filter(k => Number(n[k]) >= 1 && Number(n[k]) <= 5)
       .map(k => `${k} ${n[k]}/5`);
-    if (taste.length) lines.push(`- **맛(Taste)**: ${taste.join(' · ')}`);
+    if (taste.length || n.tasteStars) {
+      const tScore = n.tasteStars ? ` (맛 평점 ${Number(n.tasteStars).toFixed(1)}/5)` : '';
+      lines.push(`- **맛(Taste)**${tScore}: ${taste.join(' · ') || '미기록'}`);
+    }
 
     if (n.memo) lines.push(`- **노트**: ${String(n.memo).replace(/\n+/g, ' ')}`);
     lines.push('');
