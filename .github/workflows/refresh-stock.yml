@@ -32,18 +32,21 @@ jobs:
       - name: Refresh stock data
         run: python3 scripts/refresh_stock.py
 
+      - name: Refresh missing wine taste profiles
+        run: python3 scripts/refresh_taste.py --in-stock-only --workers 6 --limit 800
+
       - name: Commit updated stock
         id: commit
         run: |
-          if git diff --quiet data/stock.sqlite dist/stock.js; then
+          if git diff --quiet data/stock.sqlite dist/stock.js dist/taste.js; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "No stock changes detected."
+            echo "No stock or taste changes detected."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/stock.sqlite dist/stock.js
-          git commit -m "data: 보틀벙커 재고 자동 갱신 ($(TZ=Asia/Seoul date +%Y-%m-%d))"
+          git add data/stock.sqlite dist/stock.js dist/taste.js
+          git commit -m "data: 보틀벙커 재고 및 맛 프로필 자동 갱신 ($(TZ=Asia/Seoul date +%Y-%m-%d))"
           git push
           echo "changed=true" >> "$GITHUB_OUTPUT"
 

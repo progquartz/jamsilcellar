@@ -8,6 +8,7 @@ import queue
 import re
 import signal
 import socket
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -267,6 +268,11 @@ class CellarHandler(SimpleHTTPRequestHandler):
             self._handle_list_entries()
             return
 
+        if path == '/wine-detail':
+            qs = parse_qs(parsed.query)
+            self._handle_wine_detail(qs)
+            return
+
         if path == '/__session':
             qs = parse_qs(parsed.query)
             cid = qs.get('cid', [f'anon-{time.monotonic_ns()}'])[0]
@@ -338,6 +344,67 @@ class CellarHandler(SimpleHTTPRequestHandler):
                     except (OSError, ValueError):
                         continue
         self._send_json({'storage': 'file', 'dir': str(USER_ENTRIES_DIR), 'entries': entries})
+
+    def _handle_wine_detail(self, qs):
+        item_cd = (qs.get('item_cd') or [''])[0].strip()
+        if not item_cd:
+            wid = (qs.get('id') or [''])[0].strip()
+            if wid.startswith('official-'):
+                item_cd = wid[len('official-'):]
+        if not item_cd.isdigit():
+            self._send_json({'error': 'invalid item_cd'}, status=400)
+            return
+
+        db_path = ROOT / 'data' / 'stock.sqlite'
+        row = None
+        try:
+            with sqlite3.connect(db_path) as db:
+                db.execute(
+                    'CREATE TABLE IF NOT EXISTS wine_profile('
+                    'item_code TEXT PRIMARY KEY, sugar INTEGER, acidity INTEGER, tannin INTEGER, '
+                    'body INTEGER, tasting_note TEXT, pairings TEXT, region TEXT, grapes TEXT, '
+                    'vintage TEXT, alcohol REAL, checked_at TEXT)'
+                )
+                row = db.execute(
+                    'SELECT sugar, acidity, tannin, body, tasting_note, pairings, region, grapes, vintage, alcohol '
+                    'FROM wine_profile WHERE item_code = ?',
+                    (item_cd,),
+                ).fetchone()
+        except sqlite3.Error:
+            row = None
+
+        if row is None:
+            try:
+                sys.path.insert(0, str(ROOT / 'scripts'))
+                from refresh_taste import fetch_wine_profile
+                fetched = fetch_wine_profile(item_cd)
+                if fetched is not None:
+                    with sqlite3.connect(db_path) as db:
+                        db.execute('INSERT OR REPLACE INTO wine_profile VALUES(?,?,?,?,?,?,?,?,?,?,?,?)', fetched)
+                        db.commit()
+                    row = fetched[1:11]
+            except Exception:
+                row = None
+
+        if row is None:
+            self._send_json({'error': 'not found'}, status=404)
+            return
+
+        sugar, acidity, tannin, body, note, pairings, region, grapes, vintage, alc = row
+        self._send_json({
+            'bunkerTaste': {
+                'sugar': sugar,
+                'acidity': acidity,
+                'tannin': tannin,
+                'body': body,
+                'pairings': pairings or '',
+                'note': note or '',
+            },
+            'region': region,
+            'grapes': grapes,
+            'vintage': vintage,
+            'alc': alc,
+        })
 
     def do_POST(self):
         parsed = urlsplit(self.path)
