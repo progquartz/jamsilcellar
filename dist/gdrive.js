@@ -230,7 +230,12 @@ export function buildGeminiSummaryMarkdown(entries) {
       lines.push(`- **향(Aromas)**${aScore}: ${n.aromas || '미기록'}`);
     }
 
-    const taste = ['당도', '산도', '타닌', '바디', '여운']
+    const axisKeys = n.profileType === 'whisky'
+      ? ['단맛', '과일·꽃', '스파이시', '스모키', '오크·바디', '여운']
+      : n.profileType === 'sake'
+        ? ['단맛', '향화려함', '산미', '감칠맛', '바디', '여운']
+        : ['당도', '산도', '타닌', '바디', '여운'];
+    const taste = axisKeys
       .filter(k => Number(n[k]) >= 1 && Number(n[k]) <= 5)
       .map(k => `${k} ${n[k]}/5`);
     if (taste.length || n.tasteStars) {

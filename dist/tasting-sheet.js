@@ -1,38 +1,5 @@
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-export const WINE_TYPES = [
-  { value: 'RED', label: 'RED' },
-  { value: 'WHITE', label: 'WHITE' },
-  { value: 'ROSE', label: 'ROSE' },
-  { value: 'ORANGE', label: 'ORANGE' },
-  { value: 'SPARKLING', label: 'SPARKLING' },
-];
-
-export const WINE_METHODS = [
-  { value: 'NATURAL', label: 'NATURAL' },
-  { value: 'CONVENTIONAL', label: 'CONVENTIONAL' },
-];
-
-export const WINE_COLORS = [
-  { hex: '#f4f1df', name: '연한 밀짚' },
-  { hex: '#ece6c5', name: '페일 레몬' },
-  { hex: '#e9deaa', name: '레몬' },
-  { hex: '#e8d78e', name: '라이트 골드' },
-  { hex: '#ecd27d', name: '골드' },
-  { hex: '#e8c451', name: '딥 골드' },
-  { hex: '#e2a94d', name: '앰버' },
-  { hex: '#ebb99f', name: '페일 연어' },
-  { hex: '#e0898e', name: '로제 핑크' },
-  { hex: '#d45f6f', name: '코랄 로제' },
-  { hex: '#b3324c', name: '라이트 루비' },
-  { hex: '#941e3a', name: '루비' },
-  { hex: '#751530', name: '딥 루비' },
-  { hex: '#55122f', name: '딥 퍼플' },
-  { hex: '#8b4926', name: '타우니' },
-];
-
-const COLOR_BY_HEX = new Map(WINE_COLORS.map(c => [c.hex.toLowerCase(), c.name]));
-
 const SVG_ICONS = {
   lime: '<svg viewBox="0 0 28 28" aria-hidden="true"><ellipse cx="14" cy="15" rx="9" ry="7.5" fill="#88c440" stroke="#5b9122" stroke-width="1.4"/><path d="M14 7.5c1-3 4-4 6-3-1 2.5-3 3.5-6 3z" fill="#529a2e"/></svg>',
   grapefruit: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="9.5" fill="#f38b4a" stroke="#d95f36" stroke-width="1.3"/><circle cx="14" cy="14" r="7" fill="#ff9e8a"/><path d="M14 7v14M7 14h14M9 9l10 10M19 9L9 19" stroke="#fff4ea" stroke-width="1.1"/></svg>',
@@ -52,110 +19,429 @@ const SVG_ICONS = {
   leather: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M8 6c3 1 9 1 12 0 1 3 2 5 3 7-2 2-2 5-1 8-3 1-5 2-8 2s-5-1-8-2c1-3 1-6-1-8 1-2 2-4 3-7z" fill="#9c562c" stroke="#693617" stroke-width="1.3"/></svg>',
   cigar: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M6 19L19 9l3 3-13 10z" fill="#a87042" stroke="#6b4220" stroke-width="1.1"/><path d="M16.5 11l3 3" stroke="#d9b252" stroke-width="2.2"/><path d="M21 7c1-1.5 0-2.5 1.5-3.5" fill="none" stroke="#9ea6a1" stroke-width="1.2" stroke-linecap="round"/></svg>',
   spice: '<svg viewBox="0 0 28 28" aria-hidden="true"><rect x="9" y="10" width="10" height="12" rx="2.5" fill="#b75534" stroke="#7d331b" stroke-width="1.2"/><rect x="10.5" y="6.5" width="7" height="3.5" rx="1" fill="#d9cbb3" stroke="#8c7d66" stroke-width="1"/><circle cx="12.5" cy="15" r="1" fill="#f7dec2"/><circle cx="15.5" cy="17" r="1" fill="#f7dec2"/></svg>',
+  smoke: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M9 22c-2-3 1-5 0-8-1-2 1-5 3-6M15 22c-2-3 1-6 0-9-1-2 1-5 3-6M20 21c-1.5-2.5.8-4.5 0-7" fill="none" stroke="#6c757d" stroke-width="2.1" stroke-linecap="round"/><ellipse cx="14" cy="23" rx="8" ry="2" fill="#9aa1a6" opacity=".45"/></svg>',
+  peat: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 21l4-8 6 2 5-6 5 12z" fill="#5e4934" stroke="#3c2e20" stroke-width="1.2"/><path d="M10 11c0-3 2-5 4-6M16 9c1-2 3-3 4-3" fill="none" stroke="#768572" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  malt: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 23V6" stroke="#b88935" stroke-width="1.7" stroke-linecap="round"/><g fill="#e5bd5a" stroke="#a67923" stroke-width=".9"><ellipse cx="11" cy="10" rx="2.2" ry="3.5" transform="rotate(-25 11 10)"/><ellipse cx="17" cy="10" rx="2.2" ry="3.5" transform="rotate(25 17 10)"/><ellipse cx="11" cy="16" rx="2.2" ry="3.5" transform="rotate(-25 11 16)"/><ellipse cx="17" cy="16" rx="2.2" ry="3.5" transform="rotate(25 17 16)"/></g></svg>',
+  juniper: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M8 21l12-13" stroke="#477a4d" stroke-width="1.8" stroke-linecap="round"/><g fill="#3a527a" stroke="#223452" stroke-width=".9"><circle cx="11" cy="14" r="3"/><circle cx="16" cy="11" r="3"/><circle cx="16" cy="17" r="3"/></g></svg>',
+  koji: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="15" r="8.5" fill="#f7f2df" stroke="#c8bfa4" stroke-width="1.2"/><g fill="#fffdf6" stroke="#d5cca9" stroke-width=".8"><ellipse cx="11" cy="13" rx="2.4" ry="1.4" transform="rotate(-20 11 13)"/><ellipse cx="16.5" cy="13.5" rx="2.4" ry="1.4" transform="rotate(25 16.5 13.5)"/><ellipse cx="13.5" cy="17.5" rx="2.5" ry="1.4"/></g></svg>',
+  cinnamon: '<svg viewBox="0 0 28 28" aria-hidden="true"><rect x="6" y="12" width="16" height="4.5" rx="2" transform="rotate(-28 14 14)" fill="#a4572c" stroke="#6b3416" stroke-width="1.1"/><rect x="6" y="14" width="16" height="4.5" rx="2" transform="rotate(18 14 16)" fill="#bd6937" stroke="#6b3416" stroke-width="1.1"/></svg>',
 };
 
-export const AROMA_CATEGORIES = [
-  { id: 'all', label: '전체' },
-  { id: 'fruit', label: '과일' },
-  { id: 'floral', label: '꽃·허브' },
-  { id: 'sweet', label: '오크·디저트' },
-  { id: 'earth', label: '미네랄·어시' },
+const SHEET_PROFILES = {
+  wine: {
+    id: 'wine',
+    ribbon: 'SIP BACK AND RELAX · WINE TASTING NOTE',
+    colors: [
+      { hex: '#f4f1df', name: '연한 밀짚' },
+      { hex: '#ece6c5', name: '페일 레몬' },
+      { hex: '#e9deaa', name: '레몬' },
+      { hex: '#e8d78e', name: '라이트 골드' },
+      { hex: '#ecd27d', name: '골드' },
+      { hex: '#e8c451', name: '딥 골드' },
+      { hex: '#e2a94d', name: '앰버' },
+      { hex: '#ebb99f', name: '페일 연어' },
+      { hex: '#e0898e', name: '로제 핑크' },
+      { hex: '#d45f6f', name: '코랄 로제' },
+      { hex: '#b3324c', name: '라이트 루비' },
+      { hex: '#941e3a', name: '루비' },
+      { hex: '#751530', name: '딥 루비' },
+      { hex: '#55122f', name: '딥 퍼플' },
+      { hex: '#8b4926', name: '타우니' },
+    ],
+    typeLabel: 'TYPE',
+    types: [
+      { value: 'RED', label: 'RED' },
+      { value: 'WHITE', label: 'WHITE' },
+      { value: 'ROSE', label: 'ROSE' },
+      { value: 'ORANGE', label: 'ORANGE' },
+      { value: 'SPARKLING', label: 'SPARKLING' },
+    ],
+    subLabel: 'METHOD',
+    subOptions: [
+      { value: 'NATURAL', label: 'NATURAL' },
+      { value: 'CONVENTIONAL', label: 'CONVENTIONAL' },
+    ],
+    fieldLabels: {
+      grapes: { label: 'GRAPE', placeholder: '품종' },
+      region: { label: 'FROM', placeholder: '지역 · 국가' },
+      vintage: { label: 'VINTAGE', placeholder: '빈티지' },
+      alc: { label: 'ALC.', placeholder: '%' },
+    },
+    extraChipsField: null,
+    extraChips: [],
+    aromaCategories: [
+      { id: 'all', label: '전체' },
+      { id: 'fruit', label: '과일' },
+      { id: 'floral', label: '꽃·허브' },
+      { id: 'sweet', label: '오크·디저트' },
+      { id: 'earth', label: '미네랄·어시' },
+    ],
+    aromas: [
+      { name: '레몬', cat: 'fruit', emoji: '🍋' },
+      { name: '라임', cat: 'fruit', svg: SVG_ICONS.lime },
+      { name: '자몽', cat: 'fruit', svg: SVG_ICONS.grapefruit },
+      { name: '오렌지', cat: 'fruit', emoji: '🍊' },
+      { name: '사과', cat: 'fruit', emoji: '🍎' },
+      { name: '배', cat: 'fruit', emoji: '🍐' },
+      { name: '복숭아', cat: 'fruit', emoji: '🍑' },
+      { name: '청포도', cat: 'fruit', svg: SVG_ICONS.greenGrape },
+      { name: '딸기', cat: 'fruit', emoji: '🍓' },
+      { name: '체리', cat: 'fruit', emoji: '🍒' },
+      { name: '블랙베리', cat: 'fruit', svg: SVG_ICONS.blackberry },
+      { name: '자두', cat: 'fruit', svg: SVG_ICONS.plum },
+      { name: '포도', cat: 'fruit', emoji: '🍇' },
+      { name: '잼', cat: 'fruit', svg: SVG_ICONS.jam },
+      { name: '파인애플', cat: 'fruit', emoji: '🍍' },
+      { name: '멜론', cat: 'fruit', emoji: '🍈' },
+      { name: '망고', cat: 'fruit', emoji: '🥭' },
+      { name: '바나나', cat: 'fruit', emoji: '🍌' },
+      { name: '흰 꽃', cat: 'floral', svg: SVG_ICONS.whiteFlower },
+      { name: '장미', cat: 'floral', emoji: '🌹' },
+      { name: '아카시아', cat: 'floral', svg: SVG_ICONS.acacia },
+      { name: '허브', cat: 'floral', emoji: '🌿' },
+      { name: '채소', cat: 'floral', emoji: '🥕' },
+      { name: '풀', cat: 'floral', svg: SVG_ICONS.grass },
+      { name: '낙엽', cat: 'floral', emoji: '🍂' },
+      { name: '나무', cat: 'floral', emoji: '🌳' },
+      { name: '오크', cat: 'sweet', svg: SVG_ICONS.oak },
+      { name: '바닐라', cat: 'sweet', svg: SVG_ICONS.vanilla },
+      { name: '카라멜', cat: 'sweet', svg: SVG_ICONS.caramel },
+      { name: '꿀', cat: 'sweet', emoji: '🍯' },
+      { name: '아몬드', cat: 'sweet', svg: SVG_ICONS.almond },
+      { name: '빵', cat: 'sweet', emoji: '🥖' },
+      { name: '초콜릿', cat: 'sweet', emoji: '🍫' },
+      { name: '커피', cat: 'sweet', emoji: '☕' },
+      { name: '우유', cat: 'sweet', emoji: '🥛' },
+      { name: '생강', cat: 'sweet', emoji: '🫚' },
+      { name: '향신료', cat: 'sweet', svg: SVG_ICONS.spice },
+      { name: '버섯', cat: 'earth', emoji: '🍄' },
+      { name: '흙', cat: 'earth', svg: SVG_ICONS.earth },
+      { name: '굴', cat: 'earth', emoji: '🦪' },
+      { name: '소금', cat: 'earth', emoji: '🧂' },
+      { name: '미네랄', cat: 'earth', svg: SVG_ICONS.mineral },
+      { name: '돌·자갈', cat: 'earth', emoji: '🪨' },
+      { name: '시가', cat: 'earth', svg: SVG_ICONS.cigar },
+      { name: '가죽', cat: 'earth', svg: SVG_ICONS.leather },
+      { name: '종이상자', cat: 'earth', emoji: '📦' },
+    ],
+    tasteRows: [
+      { key: '당도', low: '드라이', high: '달콤' },
+      { key: '산도', low: '낮음', high: '높음' },
+      { key: '타닌', low: '낮음', high: '높음' },
+      { key: '바디', low: '라이트', high: '풀' },
+      { key: '여운', low: '짧음', high: '긴' },
+    ],
+    radarOrder: ['당도', '여운', '바디', '타닌', '산도'],
+    shapeLabel: '오각형',
+    quickPairing: ['치즈', '스테이크', '파스타', '해산물', '과일', '샤퀴테리', '디저트'],
+    quickNotes: ['상쾌한 산미', '부드러운 타닌', '과실향 풍부', '밸런스 좋음', '여운이 길다', '음식과 잘 어울림', '가성비 최고', '재구매 의사 있음'],
+  },
+
+  whisky: {
+    id: 'whisky',
+    ribbon: 'SIP BACK AND RELAX · WHISKY & SPIRITS NOTE',
+    colors: [
+      { hex: '#f4f7f8', name: '크리스탈 투명' },
+      { hex: '#f2eac7', name: '페일 스트로' },
+      { hex: '#eedb93', name: '옐로우 골드' },
+      { hex: '#e7c35e', name: '허니 골드' },
+      { hex: '#dfa83e', name: '딥 골드' },
+      { hex: '#d48a29', name: '앰버' },
+      { hex: '#c36d21', name: '번트 앰버' },
+      { hex: '#ae521d', name: '코퍼' },
+      { hex: '#933b19', name: '올드 오크' },
+      { hex: '#732814', name: '마호가니' },
+      { hex: '#511a0e', name: '딥 셰리' },
+      { hex: '#2f0f09', name: '트리클' },
+    ],
+    typeLabel: 'TYPE',
+    types: [
+      { value: 'SINGLE MALT', label: '싱글몰트' },
+      { value: 'BLENDED', label: '블렌디드' },
+      { value: 'BOURBON', label: '버번·라이' },
+      { value: 'JAPANESE', label: '재패니즈' },
+      { value: 'GIN·VODKA', label: '진·보드카' },
+      { value: 'RUM·TEQUILA', label: '럼·데킬라' },
+      { value: 'BRANDY·LIQUEUR', label: '브랜디·리큐르' },
+    ],
+    subLabel: 'SERVE',
+    subOptions: [
+      { value: '니트', label: '니트' },
+      { value: '온더락', label: '온더락' },
+      { value: '하이볼', label: '하이볼' },
+      { value: '물 몇 방울', label: '물 몇 방울' },
+      { value: '칵테일', label: '칵테일' },
+    ],
+    fieldLabels: {
+      grapes: { label: 'CASK', placeholder: '캐스크 (버번, 셰리 등)' },
+      region: { label: 'DISTILLERY', placeholder: '증류소 · 국가' },
+      vintage: { label: 'AGE', placeholder: '숙성 연수 (12Y / NAS)' },
+      alc: { label: 'ABV', placeholder: '%' },
+    },
+    extraChipsField: 'grapes',
+    extraChips: ['버번 캐스크', '셰리 캐스크', '더블우드', '포트 캐스크', '미즈나라', '피트'],
+    aromaCategories: [
+      { id: 'all', label: '전체' },
+      { id: 'sweet', label: '달콤·몰트' },
+      { id: 'fruit', label: '과일·꽃' },
+      { id: 'wood', label: '스파이스·우디' },
+      { id: 'peat', label: '피트·어시' },
+    ],
+    aromas: [
+      { name: '바닐라', cat: 'sweet', svg: SVG_ICONS.vanilla },
+      { name: '꿀', cat: 'sweet', emoji: '🍯' },
+      { name: '카라멜', cat: 'sweet', svg: SVG_ICONS.caramel },
+      { name: '버터스카치', cat: 'sweet', emoji: '🧈' },
+      { name: '초콜릿', cat: 'sweet', emoji: '🍫' },
+      { name: '커피', cat: 'sweet', emoji: '☕' },
+      { name: '몰트', cat: 'sweet', svg: SVG_ICONS.malt },
+      { name: '비스킷', cat: 'sweet', emoji: '🍪' },
+      { name: '견과류', cat: 'sweet', emoji: '🥜' },
+      { name: '아몬드', cat: 'sweet', svg: SVG_ICONS.almond },
+      { name: '오렌지', cat: 'fruit', emoji: '🍊' },
+      { name: '레몬', cat: 'fruit', emoji: '🍋' },
+      { name: '사과', cat: 'fruit', emoji: '🍎' },
+      { name: '배', cat: 'fruit', emoji: '🍐' },
+      { name: '건포도', cat: 'fruit', emoji: '🍇' },
+      { name: '자두', cat: 'fruit', svg: SVG_ICONS.plum },
+      { name: '체리', cat: 'fruit', emoji: '🍒' },
+      { name: '열대과일', cat: 'fruit', emoji: '🍍' },
+      { name: '꽃', cat: 'fruit', svg: SVG_ICONS.whiteFlower },
+      { name: '시나몬', cat: 'wood', svg: SVG_ICONS.cinnamon },
+      { name: '후추', cat: 'wood', svg: SVG_ICONS.spice },
+      { name: '생강', cat: 'wood', emoji: '🫚' },
+      { name: '오크', cat: 'wood', svg: SVG_ICONS.oak },
+      { name: '삼나무', cat: 'wood', emoji: '🌲' },
+      { name: '허브', cat: 'wood', emoji: '🌿' },
+      { name: '주니퍼', cat: 'wood', svg: SVG_ICONS.juniper },
+      { name: '민트', cat: 'wood', emoji: '🍃' },
+      { name: '스모키', cat: 'peat', svg: SVG_ICONS.smoke },
+      { name: '피트', cat: 'peat', svg: SVG_ICONS.peat },
+      { name: '요오드', cat: 'peat', emoji: '🧪' },
+      { name: '바다소금', cat: 'peat', emoji: '🧂' },
+      { name: '가죽', cat: 'peat', svg: SVG_ICONS.leather },
+      { name: '시가', cat: 'peat', svg: SVG_ICONS.cigar },
+      { name: '흙', cat: 'peat', svg: SVG_ICONS.earth },
+      { name: '탄나무', cat: 'peat', emoji: '🪵' },
+      { name: '건초', cat: 'peat', emoji: '🌾' },
+    ],
+    tasteRows: [
+      { key: '단맛', low: '드라이', high: '달콤' },
+      { key: '과일·꽃', low: '은은', high: '화려' },
+      { key: '스파이시', low: '부드러움', high: '강렬' },
+      { key: '스모키', low: '논피트', high: '피트' },
+      { key: '오크·바디', low: '라이트', high: '풀' },
+      { key: '여운', low: '짧음', high: '긴' },
+    ],
+    radarOrder: ['단맛', '과일·꽃', '스파이시', '여운', '오크·바디', '스모키'],
+    shapeLabel: '육각형',
+    quickPairing: ['다크초콜릿', '견과류', '건과일', '치즈', '스테이크', '하몽', '단독 음용'],
+    quickNotes: ['알코올 부즈 적음', '셰리 풍미 진함', '부드러운 목넘김', '피트향 매력적', '에어링 기대됨', '하이볼에 찰떡', '가성비 좋음', '재구매 의사 있음'],
+  },
+
+  sake: {
+    id: 'sake',
+    ribbon: 'SIP BACK AND RELAX · SAKE & ORIENTAL NOTE',
+    colors: [
+      { hex: '#f6f8f9', name: '무색 투명' },
+      { hex: '#f2f4ef', name: '수정빛' },
+      { hex: '#f4f1df', name: '연한 상아' },
+      { hex: '#eceee9', name: '유백색(니고리)' },
+      { hex: '#ece7c8', name: '페일 옐로우' },
+      { hex: '#e7da9e', name: '연금색' },
+      { hex: '#e2c46c', name: '황금빛' },
+      { hex: '#d69e46', name: '호박색(고슈)' },
+      { hex: '#b7752c', name: '딥 앰버' },
+      { hex: '#844b1e', name: '숙성 브라운' },
+    ],
+    typeLabel: 'STYLE',
+    types: [
+      { value: '훈주(향화려)', label: '훈주(향화려)' },
+      { value: '상주(깔끔)', label: '상주(깔끔)' },
+      { value: '순주(감칠맛)', label: '순주(감칠맛)' },
+      { value: '숙주(숙성)', label: '숙주(숙성)' },
+      { value: '백주(고량주)', label: '백주(고량주)' },
+    ],
+    subLabel: 'TEMP',
+    subOptions: [
+      { value: '설냉(5℃)', label: '설냉 5℃' },
+      { value: '화냉(10℃)', label: '화냉 10℃' },
+      { value: '상온(20℃)', label: '상온 20℃' },
+      { value: '누루칸(40℃)', label: '누루칸 40℃' },
+      { value: '아츠칸(50℃)', label: '아츠칸 50℃' },
+    ],
+    fieldLabels: {
+      grapes: { label: 'POLISH %', placeholder: '정미보합률 (예: 50%)' },
+      region: { label: 'BREWERY', placeholder: '양조장 · 지역' },
+      vintage: { label: 'SMV', placeholder: '일본주도 (예: +3)' },
+      alc: { label: 'ALC.', placeholder: '%' },
+    },
+    extraChipsField: 'grapes',
+    extraChips: ['정미 35%', '정미 50%', '정미 60%', '준마이 다이긴조', '준마이 긴조', '나마자케'],
+    aromaCategories: [
+      { id: 'all', label: '전체' },
+      { id: 'fruit', label: '과일(긴죠)' },
+      { id: 'floral', label: '꽃·허브' },
+      { id: 'rice', label: '쌀·유산균' },
+      { id: 'aged', label: '숙성·기타' },
+    ],
+    aromas: [
+      { name: '청사과', cat: 'fruit', emoji: '🍏' },
+      { name: '배', cat: 'fruit', emoji: '🍐' },
+      { name: '멜론', cat: 'fruit', emoji: '🍈' },
+      { name: '바나나', cat: 'fruit', emoji: '🍌' },
+      { name: '복숭아', cat: 'fruit', emoji: '🍑' },
+      { name: '파인애플', cat: 'fruit', emoji: '🍍' },
+      { name: '감귤', cat: 'fruit', emoji: '🍊' },
+      { name: '딸기', cat: 'fruit', emoji: '🍓' },
+      { name: '포도', cat: 'fruit', emoji: '🍇' },
+      { name: '레몬', cat: 'fruit', emoji: '🍋' },
+      { name: '흰 꽃', cat: 'floral', svg: SVG_ICONS.whiteFlower },
+      { name: '아카시아', cat: 'floral', svg: SVG_ICONS.acacia },
+      { name: '허브', cat: 'floral', emoji: '🌿' },
+      { name: '대나무', cat: 'floral', emoji: '🎋' },
+      { name: '풀', cat: 'floral', svg: SVG_ICONS.grass },
+      { name: '갓 지은 밥', cat: 'rice', emoji: '🍚' },
+      { name: '누룩(코지)', cat: 'rice', svg: SVG_ICONS.koji },
+      { name: '떡(모찌)', cat: 'rice', emoji: '🍡' },
+      { name: '요거트', cat: 'rice', emoji: '🥛' },
+      { name: '치즈', cat: 'rice', emoji: '🧀' },
+      { name: '견과류', cat: 'rice', emoji: '🥜' },
+      { name: '아몬드', cat: 'rice', svg: SVG_ICONS.almond },
+      { name: '삼나무', cat: 'aged', emoji: '🌲' },
+      { name: '버섯', cat: 'aged', emoji: '🍄' },
+      { name: '카라멜', cat: 'aged', svg: SVG_ICONS.caramel },
+      { name: '꿀', cat: 'aged', emoji: '🍯' },
+      { name: '향신료', cat: 'aged', svg: SVG_ICONS.spice },
+      { name: '미네랄', cat: 'aged', svg: SVG_ICONS.mineral },
+      { name: '오크', cat: 'aged', svg: SVG_ICONS.oak },
+      { name: '건과일', cat: 'aged', emoji: '🍇' },
+    ],
+    tasteRows: [
+      { key: '단맛', low: '카라구치', high: '아마구치' },
+      { key: '향화려함', low: '은은', high: '화려' },
+      { key: '산미', low: '부드러움', high: '상쾌' },
+      { key: '감칠맛', low: '깔끔', high: '진함' },
+      { key: '바디', low: '라이트', high: '풀' },
+      { key: '여운', low: '키레·짧음', high: '긴 여운' },
+    ],
+    radarOrder: ['단맛', '향화려함', '산미', '여운', '바디', '감칠맛'],
+    shapeLabel: '육각형',
+    quickPairing: ['사시미', '스시', '야키토리', '튀김', '나베', '치즈', '중식'],
+    quickNotes: ['깔끔한 키레', '화려한 긴죠향', '쌀의 감칠맛', '차갑게 마시면 최고', '데워 마셔도 좋음', '회와 찰떡', '부드러운 목넘김', '재구매 의사 있음'],
+  },
+};
+
+const ALL_COLOR_BY_HEX = new Map();
+for (const p of Object.values(SHEET_PROFILES)) {
+  for (const c of p.colors) {
+    if (!ALL_COLOR_BY_HEX.has(c.hex.toLowerCase())) {
+      ALL_COLOR_BY_HEX.set(c.hex.toLowerCase(), c.name);
+    }
+  }
+}
+
+export function profileKeyForItem(item) {
+  const cat = item?.category || 'wine';
+  if (cat === 'sake') return 'sake';
+  if (cat === 'whisky' || cat === 'spirits' || cat === 'etc' || item?.itemTp === 'LIQUOR') return 'whisky';
+  return 'wine';
+}
+
+const RED_GRAPE_HINTS = [
+  'cabernet sauvignon', 'cabernet franc', 'merlot', 'pinot noir', 'syrah', 'shiraz', 'malbec',
+  'sangiovese', 'nebbiolo', 'tempranillo', 'grenache', 'garnacha', 'zinfandel', 'primitivo',
+  'barbera', 'gamay', 'carmenere', 'carménère', 'pinotage', 'mourvedre', 'mourvèdre', 'monastrell',
+  'petit verdot', 'petite sirah', 'tannat', 'dolcetto', 'corvina', 'montepulciano', 'negroamaro',
+  'nero d', 'dornfelder', 'touriga', 'aglianico', 'cinsault', 'carignan', 'mencia', 'mencía',
+  'blaufrankisch', 'blaufränkisch', 'zweigelt', 'spätburgunder', 'spatburgunder', 'nerello',
+  'lambrusco', 'brachetto', 'bonarda', 'bobal', 'tinta', 'tinto', 'castelao', 'sagrantino',
+  '카베르네', '까베르네', '메를로', '멜롯', '피노 누아', '피노누아', '쉬라즈', '시라', '말벡',
+  '산지오베제', '네비올로', '템프라니요', '그르나슈', '가르나차', '진판델', '프리미티보',
+  '바르베라', '가메', '카르메네르', '피노타주', '무르베드르', '모나스트렐', '몬테풀치아노',
+  '네그로아마로', '돈펠더', '네로 다볼라', '람브루스코', '투리가', '코르비나', '알리아니코',
 ];
 
-export const AROMAS = [
-  { name: '레몬', cat: 'fruit', emoji: '🍋' },
-  { name: '라임', cat: 'fruit', svg: SVG_ICONS.lime },
-  { name: '자몽', cat: 'fruit', svg: SVG_ICONS.grapefruit },
-  { name: '오렌지', cat: 'fruit', emoji: '🍊' },
-  { name: '사과', cat: 'fruit', emoji: '🍎' },
-  { name: '배', cat: 'fruit', emoji: '🍐' },
-  { name: '복숭아', cat: 'fruit', emoji: '🍑' },
-  { name: '청포도', cat: 'fruit', svg: SVG_ICONS.greenGrape },
-  { name: '딸기', cat: 'fruit', emoji: '🍓' },
-  { name: '체리', cat: 'fruit', emoji: '🍒' },
-  { name: '블랙베리', cat: 'fruit', svg: SVG_ICONS.blackberry },
-  { name: '자두', cat: 'fruit', svg: SVG_ICONS.plum },
-  { name: '포도', cat: 'fruit', emoji: '🍇' },
-  { name: '잼', cat: 'fruit', svg: SVG_ICONS.jam },
-  { name: '파인애플', cat: 'fruit', emoji: '🍍' },
-  { name: '멜론', cat: 'fruit', emoji: '🍈' },
-  { name: '망고', cat: 'fruit', emoji: '🥭' },
-  { name: '바나나', cat: 'fruit', emoji: '🍌' },
-
-  { name: '흰 꽃', cat: 'floral', svg: SVG_ICONS.whiteFlower },
-  { name: '장미', cat: 'floral', emoji: '🌹' },
-  { name: '아카시아', cat: 'floral', svg: SVG_ICONS.acacia },
-  { name: '허브', cat: 'floral', emoji: '🌿' },
-  { name: '채소', cat: 'floral', emoji: '🥕' },
-  { name: '풀', cat: 'floral', svg: SVG_ICONS.grass },
-  { name: '낙엽', cat: 'floral', emoji: '🍂' },
-  { name: '나무', cat: 'floral', emoji: '🌳' },
-
-  { name: '오크', cat: 'sweet', svg: SVG_ICONS.oak },
-  { name: '바닐라', cat: 'sweet', svg: SVG_ICONS.vanilla },
-  { name: '카라멜', cat: 'sweet', svg: SVG_ICONS.caramel },
-  { name: '꿀', cat: 'sweet', emoji: '🍯' },
-  { name: '아몬드', cat: 'sweet', svg: SVG_ICONS.almond },
-  { name: '빵', cat: 'sweet', emoji: '🥖' },
-  { name: '초콜릿', cat: 'sweet', emoji: '🍫' },
-  { name: '커피', cat: 'sweet', emoji: '☕' },
-  { name: '우유', cat: 'sweet', emoji: '🥛' },
-  { name: '생강', cat: 'sweet', emoji: '🫚' },
-  { name: '향신료', cat: 'sweet', svg: SVG_ICONS.spice },
-
-  { name: '버섯', cat: 'earth', emoji: '🍄' },
-  { name: '흙', cat: 'earth', svg: SVG_ICONS.earth },
-  { name: '굴', cat: 'earth', emoji: '🦪' },
-  { name: '소금', cat: 'earth', emoji: '🧂' },
-  { name: '미네랄', cat: 'earth', svg: SVG_ICONS.mineral },
-  { name: '돌·자갈', cat: 'earth', emoji: '🪨' },
-  { name: '시가', cat: 'earth', svg: SVG_ICONS.cigar },
-  { name: '가죽', cat: 'earth', svg: SVG_ICONS.leather },
-  { name: '종이상자', cat: 'earth', emoji: '📦' },
+const WHITE_GRAPE_HINTS = [
+  'chardonnay', 'sauvignon blanc', 'riesling', 'pinot grigio', 'pinot gris', 'moscato', 'muscat',
+  'chenin blanc', 'gewurztraminer', 'gewürztraminer', 'semillon', 'sémillon', 'viognier',
+  'albarino', 'albariño', 'alvarinho', 'verdejo', 'gruner veltliner', 'grüner veltliner',
+  'trebbiano', 'ugni blanc', 'garganega', 'vermentino', 'pinot blanc', 'pinot bianco', 'cortese',
+  'torrontes', 'torrontés', 'furmint', 'glera', 'prosecco', 'macabeo', 'viura', 'xarel', 'parellada',
+  'melon de bourgogne', 'muscadet', 'marsanne', 'roussanne', 'silvaner', 'sylvaner', 'muller-thurgau',
+  'müller-thurgau', 'colombard', 'arneis', 'fiano', 'greco', 'assyrtiko', 'picpoul', 'piquepoul',
+  'godello', 'loureiro', 'pedro ximenez', 'palomino', 'verdicchio', 'pecorino', 'falanghina',
+  'treixadura', 'savagnin', 'chasselas', 'huxelrebe', 'bacchus', 'scheurebe', 'weissburgunder',
+  '샤르도네', '샤도네이', '소비뇽 블랑', '소비뇽블랑', '리슬링', '피노 그리', '피노그리',
+  '모스카토', '뮈스까', '머스캣', '슈냉 블랑', '게뷔르츠', '세미용', '비오니에', '알바리뇨',
+  '베르데호', '그뤼너 벨트리너', '트레비아노', '베르멘티노', '피노 블랑', '코르테제', '토론테스',
+  '글레라', '마카베오', '실바너', '콜롱바르', '아시르티코', '베르디키오', '파랑기나', '피아노',
 ];
 
-export const TASTE_ROWS = [
-  { key: '당도', low: '드라이', high: '달콤' },
-  { key: '산도', low: '낮음', high: '높음' },
-  { key: '타닌', low: '낮음', high: '높음' },
-  { key: '바디', low: '라이트', high: '풀' },
-  { key: '여운', low: '짧음', high: '긴' },
-];
+export function classifyGrapes(grapesStr = '', fallbackText = '') {
+  const hay = `${grapesStr || ''}`.toLowerCase();
+  const check = text => {
+    const hasRed = RED_GRAPE_HINTS.some(k => text.includes(k));
+    const hasWhite = WHITE_GRAPE_HINTS.some(k => text.includes(k));
+    if (hasRed && hasWhite) return { type: 'BLEND', label: '적·청포도 블렌딩', kindKo: '' };
+    if (hasRed) return { type: 'RED', label: '적포도(레드)', kindKo: '레드와인' };
+    if (hasWhite) return { type: 'WHITE', label: '청포도(화이트)', kindKo: '화이트와인' };
+    return null;
+  };
+  const direct = hay.trim() ? check(hay) : null;
+  if (direct) return direct;
+  const fb = `${fallbackText || ''}`.toLowerCase();
+  if (fb.includes('champagne') || fb.includes('crémant') || fb.includes('cremant') || fb.includes('cava') || fb.includes('prosecco') || fb.includes('brut') || fb.includes('스파클링') || fb.includes('샴페인') || fb.includes('크레망') || fb.includes('까바') || fb.includes('프로세코')) {
+    return { type: 'SPARKLING', label: '스파클링', kindKo: '스파클링와인' };
+  }
+  if (fb.includes('rosé') || fb.includes('rose') || fb.includes('로제')) {
+    return { type: 'ROSE', label: '로제', kindKo: '로제와인' };
+  }
+  return fb.trim() ? check(fb) : null;
+}
 
-// Clockwise from top (matches the paper tasting card layout)
-export const RADAR_ORDER = ['당도', '여운', '바디', '타닌', '산도'];
-
-const QUICK_WHERE = ['집', '레스토랑', '와인바', '피크닉', '모임'];
-const QUICK_WITH = ['혼자', '연인', '가족', '친구', '동료'];
-const QUICK_PAIRING = ['치즈', '스테이크', '파스타', '해산물', '과일', '샤퀴테리', '디저트'];
-const QUICK_NOTES = [
-  '상쾌한 산미',
-  '부드러운 타닌',
-  '과실향 풍부',
-  '밸런스 좋음',
-  '여운이 길다',
-  '음식과 잘 어울림',
-  '가성비 최고',
-  '재구매 의사 있음',
-];
-
-export function inferType(kind = '') {
+export function inferType(kind = '', profileId = 'wine', grapes = '', nameText = '') {
   const s = String(kind || '').toUpperCase();
-  if (s.includes('SPARK') || s.includes('스파클링') || s.includes('샴페인')) return 'SPARKLING';
-  if (s.includes('ROSE') || s.includes('로제')) return 'ROSE';
-  if (s.includes('ORANGE') || s.includes('오렌지')) return 'ORANGE';
-  if (s.includes('WHITE') || s.includes('화이트')) return 'WHITE';
-  if (s.includes('RED') || s.includes('레드')) return 'RED';
+  if (profileId === 'wine') {
+    if (s.includes('SPARK') || s.includes('스파클링') || s.includes('샴페인')) return 'SPARKLING';
+    if (s.includes('ROSE') || s.includes('로제')) return 'ROSE';
+    if (s.includes('ORANGE') || s.includes('오렌지')) return 'ORANGE';
+    if (s.includes('WHITE') || s.includes('화이트')) return 'WHITE';
+    if (s.includes('RED') || s.includes('레드')) return 'RED';
+    const inferred = classifyGrapes(grapes, nameText);
+    if (inferred && inferred.type !== 'BLEND') return inferred.type;
+    return '';
+  }
+  if (profileId === 'sake') {
+    if (s.includes('중국') || s.includes('백주') || s.includes('고량')) return '백주(고량주)';
+    return '';
+  }
+  if (s.includes('싱글몰트') || s.includes('SINGLE MALT')) return 'SINGLE MALT';
+  if (s.includes('블렌디드') || s.includes('BLENDED')) return 'BLENDED';
+  if (s.includes('버번') || s.includes('BOURBON') || s.includes('라이')) return 'BOURBON';
+  if (s.includes('일본') || s.includes('JAPAN')) return 'JAPANESE';
+  if (s.includes('진') || s.includes('보드카') || s.includes('GIN') || s.includes('VODKA')) return 'GIN·VODKA';
+  if (s.includes('럼') || s.includes('데킬라') || s.includes('RUM') || s.includes('TEQUILA')) return 'RUM·TEQUILA';
+  if (s.includes('브랜디') || s.includes('리큐르') || s.includes('BRANDY') || s.includes('LIQUEUR')) return 'BRANDY·LIQUEUR';
   return '';
 }
 
-export function inferMethod(kind = '') {
-  const s = String(kind || '');
-  if (s.includes('내추럴') || s.includes('내츄럴') || s.toUpperCase().includes('NATURAL')) return 'NATURAL';
-  return 'CONVENTIONAL';
+export function inferSubOption(kind = '', profileId = 'wine') {
+  if (profileId === 'wine') {
+    const s = String(kind || '');
+    if (s.includes('내추럴') || s.includes('내츄럴') || s.toUpperCase().includes('NATURAL')) return 'NATURAL';
+    return 'CONVENTIONAL';
+  }
+  if (profileId === 'sake') return '화냉(10℃)';
+  return '니트';
 }
 
-export function defaultColorForType(type) {
+export function defaultColorForProfile(profileId, type) {
+  if (profileId === 'sake') return '#f6f8f9';
+  if (profileId === 'whisky') {
+    if (type === 'GIN·VODKA') return '#f4f7f8';
+    return '#dfa83e';
+  }
   if (type === 'WHITE') return '#ece6c5';
   if (type === 'SPARKLING') return '#f4f1df';
   if (type === 'ROSE') return '#e0898e';
@@ -163,31 +449,37 @@ export function defaultColorForType(type) {
   return '#941e3a';
 }
 
+const QUICK_WHERE = ['집', '레스토랑', '와인바', '위스키바', '이자카야', '모임'];
+const QUICK_WITH = ['혼자', '연인', '가족', '친구', '동료'];
+
 function todayISO() {
   return new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
 
-function radarCoord(index, radius) {
-  const angle = (2 * Math.PI * index) / 5;
-  return [110 + radius * Math.sin(angle), 106 - radius * Math.cos(angle)];
+function polygonCoord(index, total, radius) {
+  const angle = (2 * Math.PI * index) / total;
+  return [115 + radius * Math.sin(angle), 108 - radius * Math.cos(angle)];
 }
 
-export function renderRadarSvg(values, interactive = false) {
-  const vals = RADAR_ORDER.map(k => {
+export function renderRadarSvg(values, interactive = false, axes = SHEET_PROFILES.wine.radarOrder) {
+  const total = axes.length;
+  const vals = axes.map(k => {
     const v = Number(values[k]);
     return v >= 1 && v <= 5 ? v : 0;
   });
   const hasAny = vals.some(v => v > 0);
   if (!interactive && !hasAny) return '';
 
-  const polyPoints = arr => arr.map((r, i) => radarCoord(i, r).map(n => n.toFixed(1)).join(',')).join(' ');
+  const polyPoints = arr => arr.map((r, i) => polygonCoord(i, total, r).map(n => n.toFixed(1)).join(',')).join(' ');
   const grids = [14, 28, 42, 56, 70]
-    .map(r => `<polygon class="ts-radar-grid" points="${polyPoints([r, r, r, r, r])}"/>`)
+    .map(r => `<polygon class="ts-radar-grid" points="${polyPoints(axes.map(() => r))}"/>`)
     .join('');
-  const spokes = RADAR_ORDER.map((_, i) => {
-    const [x, y] = radarCoord(i, 70);
-    return `<line class="ts-radar-spoke" x1="110" y1="106" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`;
-  }).join('');
+  const spokes = axes
+    .map((_, i) => {
+      const [x, y] = polygonCoord(i, total, 70);
+      return `<line class="ts-radar-spoke" x1="115" y1="108" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`;
+    })
+    .join('');
 
   const dataPoly = hasAny
     ? `<polygon class="ts-radar-area" points="${polyPoints(vals.map(v => v * 14))}"/>`
@@ -195,28 +487,32 @@ export function renderRadarSvg(values, interactive = false) {
   const dataDots = vals
     .map((v, i) => {
       if (v <= 0) return '';
-      const [x, y] = radarCoord(i, v * 14);
+      const [x, y] = polygonCoord(i, total, v * 14);
       return `<circle class="ts-radar-dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4"/>`;
     })
     .join('');
 
   const hitTargets = interactive
-    ? RADAR_ORDER.map((key, i) =>
-        [1, 2, 3, 4, 5]
-          .map(lvl => {
-            const [x, y] = radarCoord(i, lvl * 14);
-            return `<circle class="ts-radar-hit" data-axis="${key}" data-level="${lvl}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9"><title>${key} ${lvl}</title></circle>`;
-          })
-          .join('')
-      ).join('')
+    ? axes
+        .map((key, i) =>
+          [1, 2, 3, 4, 5]
+            .map(lvl => {
+              const [x, y] = polygonCoord(i, total, lvl * 14);
+              return `<circle class="ts-radar-hit" data-axis="${key}" data-level="${lvl}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9"><title>${key} ${lvl}</title></circle>`;
+            })
+            .join('')
+        )
+        .join('')
     : '';
 
-  const labels = RADAR_ORDER.map((k, i) => {
-    const [x, y] = radarCoord(i, 89);
-    return `<text class="ts-radar-label" x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle">${k}</text>`;
-  }).join('');
+  const labels = axes
+    .map((k, i) => {
+      const [x, y] = polygonCoord(i, total, 90);
+      return `<text class="ts-radar-label" x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle">${k}</text>`;
+    })
+    .join('');
 
-  return `<svg class="ts-radar ${interactive ? 'is-interactive' : ''}" viewBox="0 0 220 212" role="img" aria-label="시음 오각형 차트">${grids}${spokes}${dataPoly}${dataDots}${hitTargets}${labels}</svg>`;
+  return `<svg class="ts-radar ${interactive ? 'is-interactive' : ''}" viewBox="0 0 230 218" role="img" aria-label="시음 ${total}각형 차트">${grids}${spokes}${dataPoly}${dataDots}${hitTargets}${labels}</svg>`;
 }
 
 function splitTags(str) {
@@ -271,6 +567,7 @@ function renderStarControl({ key, label, tenths, optional = false }) {
 }
 
 export function renderSavedNote(note) {
+  const profile = SHEET_PROFILES[note.profileType] || SHEET_PROFILES.wine;
   const tenths = note.stars != null && note.stars !== '' ? clampTenths(note.stars) : 0;
   const starText = formatTenths(tenths);
   const pct = (tenths * 2).toFixed(1);
@@ -280,8 +577,10 @@ export function renderSavedNote(note) {
   const subRatings = [
     aromaT !== null ? `<span class="ts-sub-score">향 ★ ${formatTenths(aromaT)}</span>` : '',
     tasteT !== null ? `<span class="ts-sub-score">맛 ★ ${formatTenths(tasteT)}</span>` : '',
-  ].filter(Boolean).join('');
-  const colorName = COLOR_BY_HEX.get(String(note.color || '').toLowerCase());
+  ]
+    .filter(Boolean)
+    .join('');
+  const colorName = ALL_COLOR_BY_HEX.get(String(note.color || '').toLowerCase());
   const colorPill = note.color
     ? `<span class="ts-color-chip"><i style="background:${esc(note.color)}"></i>${esc(colorName || note.color)}</span>`
     : '';
@@ -301,7 +600,7 @@ export function renderSavedNote(note) {
     .map(a => `<span class="ts-aroma-tag">${esc(a)}</span>`)
     .join('');
 
-  const radar = renderRadarSvg(note, false);
+  const radar = renderRadarSvg(note, false, profile.radarOrder);
   const photo = String(note.photo || '').startsWith('data:image/jpeg;base64,')
     ? `<img class="ts-saved-photo" src="${esc(note.photo)}" alt="시음 사진">`
     : '';
@@ -332,11 +631,47 @@ export function renderSavedNote(note) {
     </article>`;
 }
 
-export function mountTastingSheet(container, { wine, nextNumber, initialNote = null, officialPairings = [], onSubmit, onCancel }) {
-  const pairingOptions = [...new Set([...officialPairings.slice(0, 5), ...QUICK_PAIRING])];
-  const inferredType = inferType(initialNote?.kind || wine.kind);
+export function mountTastingSheet(
+  container,
+  { wine, nextNumber, initialNote = null, officialPairings = [], officialProfile = null, onSubmit, onCancel }
+) {
+  const profileId = initialNote?.profileType || profileKeyForItem(wine);
+  const profile = SHEET_PROFILES[profileId] || SHEET_PROFILES.wine;
+  const pairingOptions = [...new Set([...officialPairings.slice(0, 5), ...profile.quickPairing])];
+  const inferredType = inferType(
+    initialNote?.kind || wine.kind,
+    profileId,
+    initialNote?.grapes || wine.grapes || '',
+    `${wine.name || ''} ${wine.en || ''}`
+  );
+
+  // Pre-fill category-appropriate metadata from catalog + Bottle Bunker official profile
+  const defaultRegion =
+    profileId === 'wine'
+      ? wine.region || wine.country || ''
+      : [officialProfile?.dist, officialProfile?.country || wine.country].filter(Boolean).join(' · ');
+  const defaultGrapes =
+    profileId === 'sake'
+      ? officialProfile?.ricePr != null
+        ? `${officialProfile.ricePr}%`
+        : ''
+      : wine.grapes || '';
+  const defaultVintage =
+    profileId === 'sake'
+      ? officialProfile?.smv != null
+        ? (officialProfile.smv > 0 ? `+${officialProfile.smv}` : String(officialProfile.smv))
+        : ''
+      : wine.vintage || '';
+  const defaultAlc = officialProfile?.alc || wine.alc || '';
+
+  const tasteInit = {};
+  for (const row of profile.tasteRows) {
+    tasteInit[row.key] = Number(initialNote?.[row.key]) || 0;
+  }
+
   const state = {
     id: initialNote?.id || null,
+    profileType: profileId,
     date: initialNote?.date || todayISO(),
     number: initialNote?.number || nextNumber,
     ratings: {
@@ -346,40 +681,38 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
     },
     name: initialNote?.name || wine.name || '',
     kind: inferredType || initialNote?.kind || wine.kind || '',
-    method: initialNote?.method && initialNote.method !== '미확인' ? initialNote.method : inferMethod(wine.kind),
-    grapes: initialNote?.grapes ?? wine.grapes ?? '',
-    region: initialNote?.region ?? (wine.region || wine.country || ''),
-    vintage: initialNote?.vintage ?? wine.vintage ?? '',
-    alc: initialNote?.alc ?? wine.alc ?? '',
+    method:
+      initialNote?.method && initialNote.method !== '미확인'
+        ? initialNote.method
+        : inferSubOption(wine.kind, profileId),
+    grapes: initialNote?.grapes ?? defaultGrapes,
+    region: initialNote?.region ?? defaultRegion,
+    vintage: initialNote?.vintage ?? defaultVintage,
+    alc: initialNote?.alc ?? defaultAlc,
     price: initialNote?.price ?? wine.price ?? '',
     where: initialNote?.where || '',
     with: initialNote?.with || '',
     pairing: initialNote?.pairing || '',
-    color: initialNote?.color || defaultColorForType(inferredType),
+    color: initialNote?.color || defaultColorForProfile(profileId, inferredType),
     aromas: new Set(splitTags(initialNote?.aromas)),
     aromaCat: 'all',
-    taste: {
-      당도: Number(initialNote?.['당도']) || 0,
-      산도: Number(initialNote?.['산도']) || 0,
-      타닌: Number(initialNote?.['타닌']) || 0,
-      바디: Number(initialNote?.['바디']) || 0,
-      여운: Number(initialNote?.['여운']) || 0,
-    },
+    taste: tasteInit,
     memo: initialNote?.memo || '',
     photoDataUrl: initialNote?.photo || '',
     photoFile: null,
   };
 
-  const knownAromaNames = new Set(AROMAS.map(a => a.name));
+  const colorMap = new Map(profile.colors.map(c => [c.hex.toLowerCase(), c.name]));
+  const officialAromaHint = officialProfile?.aromas ? `보틀벙커 공식 향: ${officialProfile.aromas}` : '';
 
   function buildHtml() {
-    const colorName = COLOR_BY_HEX.get(String(state.color).toLowerCase()) || '직접 선택';
-    const customAromas = [...state.aromas].filter(a => !knownAromaNames.has(a));
+    const colorName = colorMap.get(String(state.color).toLowerCase()) || ALL_COLOR_BY_HEX.get(String(state.color).toLowerCase()) || '직접 선택';
     const pairingSet = new Set(splitTags(state.pairing));
+    const fl = profile.fieldLabels;
 
     return `
       <form id="taste" class="ts-card" novalidate>
-        <div class="ts-ribbon" aria-hidden="true"><span>SIP BACK AND RELAX · CELLAR NOTE</span></div>
+        <div class="ts-ribbon" aria-hidden="true"><span>${esc(profile.ribbon)}</span></div>
         <div class="ts-content">
           <div class="ts-topbar">
             <label class="ts-inline-field">
@@ -406,45 +739,54 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
             <div class="ts-meta-sheet">
               <label class="ts-line">
                 <span class="ts-key">NAME</span>
-                <input type="text" name="name" value="${esc(state.name)}" placeholder="와인 이름">
+                <input type="text" name="name" value="${esc(state.name)}" placeholder="상품 이름">
               </label>
 
               <div class="ts-line ts-check-row">
-                <span class="ts-key">TYPE</span>
+                <span class="ts-key">${esc(profile.typeLabel)}</span>
                 <div class="ts-checks">
-                  ${WINE_TYPES.map(
-                    t => `<button type="button" class="ts-check-btn ${state.kind === t.value ? 'checked' : ''}" data-type="${t.value}"><span class="ts-box">${renderCheckMark()}</span>${t.label}</button>`
-                  ).join('')}
+                  ${profile.types
+                    .map(
+                      t => `<button type="button" class="ts-check-btn ${state.kind === t.value ? 'checked' : ''}" data-type="${esc(t.value)}"><span class="ts-box">${renderCheckMark()}</span>${esc(t.label)}</button>`
+                    )
+                    .join('')}
                 </div>
               </div>
 
               <div class="ts-line ts-check-row">
-                <span class="ts-key">METHOD</span>
+                <span class="ts-key">${esc(profile.subLabel)}</span>
                 <div class="ts-checks">
-                  ${WINE_METHODS.map(
-                    m => `<button type="button" class="ts-check-btn ${state.method === m.value ? 'checked' : ''}" data-method="${m.value}"><span class="ts-box">${renderCheckMark()}</span>${m.label}</button>`
-                  ).join('')}
+                  ${profile.subOptions
+                    .map(
+                      m => `<button type="button" class="ts-check-btn ${state.method === m.value ? 'checked' : ''}" data-method="${esc(m.value)}"><span class="ts-box">${renderCheckMark()}</span>${esc(m.label)}</button>`
+                    )
+                    .join('')}
                 </div>
               </div>
 
               <label class="ts-line">
-                <span class="ts-key">GRAPE</span>
-                <input type="text" name="grapes" value="${esc(state.grapes)}" placeholder="품종">
+                <span class="ts-key">${esc(fl.grapes.label)}</span>
+                <input type="text" name="grapes" value="${esc(state.grapes)}" placeholder="${esc(fl.grapes.placeholder)}">
               </label>
+              ${
+                profile.extraChips.length
+                  ? `<div class="ts-quick-row">${profile.extraChips.map(v => `<button type="button" class="ts-chip ${state.grapes.includes(v) ? 'on' : ''}" data-quick-extra="${esc(v)}">${esc(v)}</button>`).join('')}</div>`
+                  : ''
+              }
 
               <label class="ts-line">
-                <span class="ts-key">FROM</span>
-                <input type="text" name="region" value="${esc(state.region)}" placeholder="지역 · 국가">
+                <span class="ts-key">${esc(fl.region.label)}</span>
+                <input type="text" name="region" value="${esc(state.region)}" placeholder="${esc(fl.region.placeholder)}">
               </label>
 
               <div class="ts-line-pair">
                 <label class="ts-line">
-                  <span class="ts-key">VINTAGE</span>
-                  <input type="text" name="vintage" value="${esc(state.vintage)}" placeholder="빈티지">
+                  <span class="ts-key">${esc(fl.vintage.label)}</span>
+                  <input type="text" name="vintage" value="${esc(state.vintage)}" placeholder="${esc(fl.vintage.placeholder)}">
                 </label>
                 <label class="ts-line">
-                  <span class="ts-key">ALC.</span>
-                  <input type="text" name="alc" value="${esc(state.alc)}" placeholder="%">
+                  <span class="ts-key">${esc(fl.alc.label)}</span>
+                  <input type="text" name="alc" value="${esc(state.alc)}" placeholder="${esc(fl.alc.placeholder)}">
                 </label>
               </div>
 
@@ -472,7 +814,7 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
                 </label>
                 <label class="ts-line">
                   <span class="ts-key">PAIRING</span>
-                  <input type="text" name="pairing" value="${esc(state.pairing)}" placeholder="페어링 음식">
+                  <input type="text" name="pairing" value="${esc(state.pairing)}" placeholder="페어링 안주">
                 </label>
               </div>
               <div class="ts-quick-split">
@@ -491,13 +833,15 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
               <span class="ts-tag-pill">COLOR</span>
               <span class="ts-hint" id="tsColorLabel">${esc(colorName)}</span>
             </div>
-            <div class="ts-color-bar" role="radiogroup" aria-label="와인 색상 선택">
-              ${WINE_COLORS.map(
-                c => `<button type="button" class="ts-swatch ${state.color.toLowerCase() === c.hex ? 'checked' : ''}" data-color="${c.hex}" title="${c.name}" aria-label="${c.name}">
+            <div class="ts-color-bar" style="grid-template-columns:repeat(${profile.colors.length},minmax(0,1fr))" role="radiogroup" aria-label="색상 선택">
+              ${profile.colors
+                .map(
+                  c => `<button type="button" class="ts-swatch ${state.color.toLowerCase() === c.hex ? 'checked' : ''}" data-color="${c.hex}" title="${c.name}" aria-label="${c.name}">
                   <span class="ts-swatch-top" style="background:${c.hex}"></span>
                   <span class="ts-swatch-bot">${renderCheckMark()}</span>
                 </button>`
-              ).join('')}
+                )
+                .join('')}
             </div>
           </section>
 
@@ -507,28 +851,30 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
               ${renderStarControl({ key: 'aroma', label: '향 평점', tenths: state.ratings.aroma, optional: true })}
               <span class="ts-hint" id="tsAromaCount">${state.aromas.size ? `${state.aromas.size}개 향 선택됨` : '느껴지는 향을 클릭해 동그라미 치세요'}</span>
               <div class="ts-cat-tabs">
-                ${AROMA_CATEGORIES.map(c => `<button type="button" class="ts-cat ${state.aromaCat === c.id ? 'active' : ''}" data-cat="${c.id}">${c.label}</button>`).join('')}
+                ${profile.aromaCategories.map(c => `<button type="button" class="ts-cat ${state.aromaCat === c.id ? 'active' : ''}" data-cat="${c.id}">${c.label}</button>`).join('')}
               </div>
             </div>
+            ${officialAromaHint ? `<p class="ts-official-hint">${esc(officialAromaHint)}</p>` : ''}
             <div class="ts-aroma-board" id="tsAromaBoard">
-              ${AROMAS.map(a => {
-                const selected = state.aromas.has(a.name);
-                const hidden = state.aromaCat !== 'all' && a.cat !== state.aromaCat;
-                const icon = a.svg ? a.svg : `<span class="ts-emoji">${a.emoji}</span>`;
-                return `<button type="button" class="ts-aroma ${selected ? 'selected' : ''} ${hidden ? 'is-hidden' : ''}" data-aroma="${a.name}" data-aroma-cat="${a.cat}" aria-pressed="${selected}">
-                  ${renderCircleRing()}
-                  <span class="ts-aroma-icon">${icon}</span>
-                  <span class="ts-aroma-name">${a.name}</span>
-                </button>`;
-              }).join('')}
+              ${profile.aromas
+                .map(a => {
+                  const selected = state.aromas.has(a.name);
+                  const hidden = state.aromaCat !== 'all' && a.cat !== state.aromaCat;
+                  const icon = a.svg ? a.svg : `<span class="ts-emoji">${a.emoji}</span>`;
+                  return `<button type="button" class="ts-aroma ${selected ? 'selected' : ''} ${hidden ? 'is-hidden' : ''}" data-aroma="${esc(a.name)}" data-aroma-cat="${a.cat}" aria-pressed="${selected}">
+                    ${renderCircleRing()}
+                    <span class="ts-aroma-icon">${icon}</span>
+                    <span class="ts-aroma-name">${esc(a.name)}</span>
+                  </button>`;
+                })
+                .join('')}
             </div>
             <div class="ts-aroma-footer">
               <div class="ts-selected-aromas" id="tsSelectedAromas">
                 ${[...state.aromas].map(a => `<button type="button" class="ts-selected-pill" data-remove-aroma="${esc(a)}">${esc(a)} ×</button>`).join('')}
-                ${customAromas.length ? '' : ''}
               </div>
               <div class="ts-custom-aroma">
-                <input type="text" id="tsCustomAromaInput" placeholder="직접 향 추가 (예: 라벤더)">
+                <input type="text" id="tsCustomAromaInput" placeholder="직접 향 추가">
                 <button type="button" id="tsAddAromaBtn">+ 추가</button>
               </div>
             </div>
@@ -538,29 +884,31 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
             <div class="ts-section-head">
               <span class="ts-tag-pill">TASTE</span>
               ${renderStarControl({ key: 'taste', label: '맛 평점', tenths: state.ratings.taste, optional: true })}
-              <span class="ts-hint">체크박스나 오른쪽 오각형을 클릭하면 실시간으로 반영됩니다</span>
+              <span class="ts-hint">체크박스나 오른쪽 ${profile.shapeLabel}을 클릭하면 실시간 반영됩니다</span>
               <button type="button" class="ts-btn-ghost" id="tsClearTaste">초기화</button>
             </div>
             <div class="ts-taste-grid">
               <div class="ts-taste-matrix" id="tsTasteMatrix">
-                ${TASTE_ROWS.map(row => {
-                  const val = state.taste[row.key];
-                  return `<div class="ts-taste-row" data-taste-row="${row.key}">
-                    <strong class="ts-taste-key">${row.key}</strong>
-                    <span class="ts-pole low">${row.low}</span>
-                    <div class="ts-taste-boxes">
-                      ${[1, 2, 3, 4, 5]
-                        .map(
-                          lvl => `<button type="button" class="ts-taste-box ${val === lvl ? 'checked' : ''}" data-taste-key="${row.key}" data-taste-val="${lvl}" aria-label="${row.key} ${lvl}" aria-pressed="${val === lvl}">${renderCheckMark()}</button>`
-                        )
-                        .join('')}
-                    </div>
-                    <span class="ts-pole high">${row.high}</span>
-                  </div>`;
-                }).join('')}
+                ${profile.tasteRows
+                  .map(row => {
+                    const val = state.taste[row.key];
+                    return `<div class="ts-taste-row" data-taste-row="${esc(row.key)}">
+                      <strong class="ts-taste-key">${esc(row.key)}</strong>
+                      <span class="ts-pole low">${esc(row.low)}</span>
+                      <div class="ts-taste-boxes">
+                        ${[1, 2, 3, 4, 5]
+                          .map(
+                            lvl => `<button type="button" class="ts-taste-box ${val === lvl ? 'checked' : ''}" data-taste-key="${esc(row.key)}" data-taste-val="${lvl}" aria-label="${esc(row.key)} ${lvl}" aria-pressed="${val === lvl}">${renderCheckMark()}</button>`
+                          )
+                          .join('')}
+                      </div>
+                      <span class="ts-pole high">${esc(row.high)}</span>
+                    </div>`;
+                  })
+                  .join('')}
               </div>
               <div class="ts-radar-wrap" id="tsRadarWrap">
-                ${renderRadarSvg(state.taste, true)}
+                ${renderRadarSvg(state.taste, true, profile.radarOrder)}
               </div>
             </div>
           </section>
@@ -571,9 +919,9 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
               <span class="ts-hint">키워드를 클릭하거나 자유롭게 기록하세요</span>
             </div>
             <div class="ts-quick-row ts-note-chips">
-              ${QUICK_NOTES.map(phrase => `<button type="button" class="ts-chip" data-quick-note="${phrase}">+ ${phrase}</button>`).join('')}
+              ${profile.quickNotes.map(phrase => `<button type="button" class="ts-chip" data-quick-note="${esc(phrase)}">+ ${esc(phrase)}</button>`).join('')}
             </div>
-            <textarea class="ts-note-pad" name="memo" rows="4" placeholder="처음 느낀 향, 맛의 변화, 다음에 마시고 싶은 순간 등을 적어보세요…">${esc(state.memo)}</textarea>
+            <textarea class="ts-note-pad" name="memo" rows="4" placeholder="처음 느낀 향, 입안에서의 변화, 피니시와 여운 등을 적어보세요…">${esc(state.memo)}</textarea>
           </section>
 
           <div class="ts-submit-bar">
@@ -609,11 +957,7 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
   }
 
   function setRatingTenths(key, nextTenths) {
-    if (nextTenths === null) {
-      state.ratings[key] = null;
-    } else {
-      state.ratings[key] = Math.max(0, Math.min(50, Math.round(nextTenths)));
-    }
+    state.ratings[key] = nextTenths === null ? null : Math.max(0, Math.min(50, Math.round(nextTenths)));
     syncStarControl(key);
   }
 
@@ -640,7 +984,7 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
       btn.setAttribute('aria-pressed', String(on));
     });
     const wrap = form.querySelector('#tsRadarWrap');
-    wrap.innerHTML = renderRadarSvg(state.taste, true);
+    wrap.innerHTML = renderRadarSvg(state.taste, true, profile.radarOrder);
   }
 
   function setPhotoFile(file) {
@@ -653,8 +997,7 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
       box.classList.add('has-photo');
       let img = box.querySelector('img');
       if (!img) {
-        const empty = box.querySelector('.ts-photo-empty');
-        if (empty) empty.remove();
+        box.querySelector('.ts-photo-empty')?.remove();
         img = document.createElement('img');
         img.alt = '시음 사진 미리보기';
         box.appendChild(img);
@@ -688,7 +1031,7 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
     }
   }
 
-  // Bind fractional 0.1-step star controls independently (overall, aroma, taste)
+  // Bind fractional 0.1-step star controls independently
   form.querySelectorAll('[data-star-group]').forEach(picker => {
     const key = picker.dataset.starGroup;
     const optional = key !== 'overall';
@@ -792,7 +1135,6 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
     if (file) setPhotoFile(file);
   });
 
-  // Custom aroma add helper
   function addCustomAroma() {
     const inp = form.querySelector('#tsCustomAromaInput');
     const val = inp.value.trim();
@@ -808,7 +1150,6 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
     }
   });
 
-  // Delegated clicks for the whole tasting sheet
   form.addEventListener('click', e => {
     const stepBtn = e.target.closest('[data-step]');
     if (stepBtn) {
@@ -842,12 +1183,26 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
       return;
     }
 
+    const qExtra = e.target.closest('[data-quick-extra]');
+    if (qExtra && profile.extraChipsField) {
+      const v = qExtra.dataset.quickExtra;
+      const inp = form.elements[profile.extraChipsField];
+      if (inp) {
+        const set = new Set(splitTags(inp.value));
+        if (set.has(v)) set.delete(v);
+        else set.add(v);
+        inp.value = [...set].join(', ');
+        form.querySelectorAll('[data-quick-extra]').forEach(b => b.classList.toggle('on', set.has(b.dataset.quickExtra)));
+      }
+      return;
+    }
+
     const colorBtn = e.target.closest('[data-color]');
     if (colorBtn) {
       state.color = colorBtn.dataset.color;
       form.querySelectorAll('[data-color]').forEach(b => b.classList.toggle('checked', b.dataset.color === state.color));
       const label = form.querySelector('#tsColorLabel');
-      if (label) label.textContent = COLOR_BY_HEX.get(state.color.toLowerCase()) || state.color;
+      if (label) label.textContent = colorMap.get(state.color.toLowerCase()) || state.color;
       return;
     }
 
@@ -901,7 +1256,7 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
     }
 
     if (e.target.closest('#tsClearTaste')) {
-      for (const k of RADAR_ORDER) state.taste[k] = 0;
+      for (const k of profile.radarOrder) state.taste[k] = 0;
       syncTasteUI();
       return;
     }
@@ -971,9 +1326,15 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
         photo = canvas.toDataURL('image/jpeg', 0.82);
       }
 
+      const tastePayload = {};
+      for (const row of profile.tasteRows) {
+        tastePayload[row.key] = state.taste[row.key] ? String(state.taste[row.key]) : '미기록';
+      }
+
       const entry = {
         id: state.id || crypto.randomUUID(),
         wine: String(wine.id),
+        profileType: profileId,
         date: form.elements.date.value || todayISO(),
         number: form.elements.number.value || String(nextNumber),
         stars: formatTenths(state.ratings.overall),
@@ -992,11 +1353,7 @@ export function mountTastingSheet(container, { wine, nextNumber, initialNote = n
         pairing: form.elements.pairing.value.trim(),
         color: state.color,
         aromas: [...state.aromas].join(', '),
-        당도: state.taste['당도'] ? String(state.taste['당도']) : '미기록',
-        산도: state.taste['산도'] ? String(state.taste['산도']) : '미기록',
-        타닌: state.taste['타닌'] ? String(state.taste['타닌']) : '미기록',
-        바디: state.taste['바디'] ? String(state.taste['바디']) : '미기록',
-        여운: state.taste['여운'] ? String(state.taste['여운']) : '미기록',
+        ...tastePayload,
         memo: form.elements.memo.value.trim(),
         updatedAt: new Date().toISOString(),
       };
