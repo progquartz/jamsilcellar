@@ -29,10 +29,12 @@ def now_utc():
 
 def update_price_tracker(db, items):
     """
-    Update price_tracker for iterable of (product_id, catalog_base_price, live_price).
-    - Keeps the highest seen regular price as base_price (initialized from catalog_base_price).
-    - When live_price < base_price (discount active), preserves base_price and records sale_since.
-    - When live_price >= base_price (sale ended), clears sale_since/sale_until and updates base_price.
+    Update price_tracker for iterable of:
+      - (product_id, catalog_base_price, live_price)
+      - OR (product_id, catalog_base_price, live_price, official_base, official_evt)
+    When official_evt > 0 and official_base > official_evt (from Bottle Bunker mobile-web app API),
+    uses the authoritative official event price directly and preserves/tracks base_price cleanly.
+    When an event ends (official_evt == 0) and price returns to normal, clears sale_since/sale_until.
     """
     db.execute(PRICE_SCHEMA_SQL)
     existing = {
@@ -46,28 +48,53 @@ def update_price_tracker(db, items):
     stamp = now_utc()
     upserts = []
 
-    for pid, cat_price, live_price in items:
-        lp = int(live_price or 0)
+    for row in items:
+        if len(row) >= 5:
+            pid, cat_price, live_price, official_base, official_evt = row[:5]
+        else:
+            pid, cat_price, live_price = row[:3]
+            official_base, official_evt = 0, 0
+
         cp = int(cat_price or 0)
-        if lp <= 0:
+        ob = int(official_base or 0)
+        oe = int(official_evt or 0)
+        lp = int(live_price or 0)
+
+        # Effective live selling price and known regular price
+        has_official_event = oe > 0 and (ob > oe or cp > oe or lp > oe)
+        if has_official_event:
+            eff_current = oe
+            eff_regular = max(ob, cp, lp)
+        else:
+            eff_current = ob if ob > 0 else lp
+            eff_regular = max(cp, eff_current) if cp > 0 else eff_current
+
+        if eff_current <= 0:
             continue
+
         prev = existing.get(pid)
-        if prev is None:
-            base = max(cp, lp) if cp > 0 else lp
-            sale_since = today if lp < base else None
+        if has_official_event:
+            prev_since = prev[2] if prev else None
+            prev_until = prev[3] if prev else None
+            base = max(eff_regular, prev[0] if prev else 0)
+            sale_since = prev_since or today
+            sale_until = prev_until
+        elif prev is None:
+            base = eff_regular
+            sale_since = today if eff_current < base else None
             sale_until = None
         else:
             prev_base, _, prev_since, prev_until = prev
-            base = max(prev_base, cp, lp)
-            if lp < base:
+            base = max(prev_base, cp, eff_current)
+            if eff_current < base:
                 sale_since = prev_since or today
                 sale_until = prev_until
             else:
-                # Sale ended or regular price adjusted upward
-                base = lp
+                base = eff_current
                 sale_since = None
                 sale_until = None
-        upserts.append((pid, base, lp, sale_since, sale_until, stamp))
+
+        upserts.append((pid, base, eff_current, sale_since, sale_until, stamp))
 
     if upserts:
         db.executemany('INSERT OR REPLACE INTO price_tracker VALUES(?,?,?,?,?,?)', upserts)

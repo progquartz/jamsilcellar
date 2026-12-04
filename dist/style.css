@@ -69,8 +69,8 @@
 .ts-hint{font-size:12.5px;color:#627268}
 .ts-section-head .ts-btn-ghost{margin-left:auto}
 
-/* Color 15-Swatch Bar */
-.ts-color-bar{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:5px}
+/* Color Swatch Bar */
+.ts-color-bar{display:grid;grid-template-columns:repeat(var(--swatch-cols,15),minmax(0,1fr));gap:5px}
 .ts-card .ts-swatch{display:flex;flex-direction:column;border:1.5px solid #243d34;border-radius:4px;overflow:hidden;background:#fff;cursor:pointer;transition:transform .13s,box-shadow .13s}
 .ts-card .ts-swatch:hover{transform:translateY(-2px);box-shadow:0 3px 8px rgba(0,0,0,.14)}
 .ts-card .ts-swatch.checked{border-color:#c9333f;box-shadow:0 0 0 2px rgba(201,51,63,.25);transform:translateY(-2px)}
@@ -95,16 +95,32 @@
 .ts-card .ts-aroma.selected .ts-aroma-name{color:#a8222e;font-weight:700}
 .ts-card .ts-aroma.selected .ts-ring-svg{opacity:1;transform:scale(1)}
 
-.ts-aroma-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;min-height:36px}
-.ts-selected-aromas{display:flex;flex-wrap:wrap;align-items:center;gap:5px;flex:1;min-width:160px;min-height:28px}
+.ts-aroma-footer{display:flex;flex-direction:column;gap:8px;min-height:36px}
+.ts-selected-aromas{display:flex;flex-wrap:wrap;align-items:center;gap:5px;min-height:0}
+.ts-selected-aromas:empty{display:none}
 .ts-card .ts-selected-pill{font-size:12px;padding:3px 9px;border-radius:999px;background:#fdf1f2;border:1.5px solid #d45863;color:#9e232e;font-weight:600}
 .ts-card .ts-selected-pill:hover{background:#f9dfe2}
-.ts-custom-aroma{display:flex;gap:5px;align-items:center}
-.ts-custom-aroma input{padding:5px 9px;font-size:12.5px;width:170px}
-.ts-card .ts-custom-aroma button{padding:5px 10px;font-size:12px;border:1px solid #1b382a;color:#1b382a;background:#fff;font-weight:600}
+.ts-custom-aroma{display:flex;gap:6px;align-items:center;width:100%;padding:6px 8px;border-radius:8px;background:#f8f6ef;border:1px solid #d8dcd1}
+.ts-custom-aroma-label{font-size:12px;font-weight:700;color:#1b382a;white-space:nowrap;padding:0 2px}
+.ts-custom-aroma input{flex:1;min-width:0;padding:6px 10px;font-size:12.5px;border:1px solid #cfd4c7;border-radius:6px;background:#fff}
+.ts-card .ts-custom-aroma button{padding:6px 12px;font-size:12px;border:1px solid #1b382a;color:#1b382a;background:#fff;font-weight:700;border-radius:6px;white-space:nowrap}
 .ts-card .ts-custom-aroma button:hover{background:#1b382a;color:#fff}
 
 /* Taste Matrix + Interactive Pentagon Radar */
+.ts-card .ts-help-btn{width:20px;height:20px;border-radius:50%;border:1.5px solid #1b382a;background:#fffef9;color:#1b382a;font:800 12px/1 Inter,sans-serif;display:inline-grid;place-items:center;padding:0;cursor:pointer;transition:background .14s,color .14s,transform .12s}
+.ts-card .ts-help-btn:hover{background:#edf2ee;transform:scale(1.06)}
+.ts-card .ts-help-btn.active{background:#1b382a;color:#fffef9}
+.ts-taste-help{background:#f8f6ef;border:1px solid #d5d9cd;border-radius:8px;padding:10px 12px;margin-bottom:2px}
+.ts-taste-help[hidden]{display:none}
+.ts-taste-help-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;padding-bottom:6px;border-bottom:1px dashed #cfd4c7}
+.ts-taste-help-head strong{font-size:12.5px;color:#1b382a}
+.ts-card .ts-taste-help-close{font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px solid #c6ccc0;background:#fff;color:#4f6055;cursor:pointer}
+.ts-card .ts-taste-help-close:hover{border-color:#1b382a;color:#1b382a}
+.ts-taste-help-list{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
+.ts-taste-help-item{display:flex;flex-direction:column;gap:2px}
+.ts-taste-help-item dt{display:flex;align-items:baseline;gap:6px;font-size:12.5px;font-weight:700;color:#1b382a}
+.ts-taste-help-item dt small{font-size:11px;font-weight:600;color:#6c7b71}
+.ts-taste-help-item dd{margin:0;font-size:12px;line-height:1.45;color:#435349}
 .ts-taste-grid{display:grid;grid-template-columns:1fr 235px;gap:14px;align-items:center}
 .ts-taste-matrix{display:flex;flex-direction:column;gap:10px}
 .ts-taste-row{display:grid;grid-template-columns:46px 52px 1fr 44px;align-items:center;gap:8px}
@@ -177,6 +193,7 @@
  .ts-photo-box{min-height:140px}
  .ts-line-pair,.ts-quick-split{grid-template-columns:1fr;gap:6px}
  .ts-color-bar{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .ts-taste-help-list{grid-template-columns:1fr}
  .ts-taste-grid{grid-template-columns:1fr}
  .ts-taste-row{grid-template-columns:40px 44px 1fr 36px;gap:5px}
  .ts-card .ts-taste-box{width:24px;height:24px}

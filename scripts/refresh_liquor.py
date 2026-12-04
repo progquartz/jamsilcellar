@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import sqlite3
 import time
-from bunker_api import fetch
+from bunker_api import fetch, fetch_app_events
 from price_tracker import export_prices_js, update_price_tracker
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -199,8 +199,19 @@ def refresh_catalog_and_stock():
     )
     tmp_cat.replace(LIQUOR_CATALOG_PATH)
 
-    # Merge liquor stock & price tracker into SQLite and static JS projections
-    price_updates = [(w['id'], prev_liq_prices.get(w['id'], w['price']), w['price']) for w in catalog if w['price'] > 0]
+    # Merge liquor stock & price tracker (with live mobile-web event discounts) into SQLite and static JS projections
+    liquor_events = {}
+    try:
+        liquor_events = fetch_app_events('LIQUOR', '2361')
+    except Exception as exc:
+        print(f'App liquor events skipped: {exc}', flush=True)
+    price_updates = []
+    for w in catalog:
+        if w['price'] <= 0:
+            continue
+        code = w['id'].removeprefix('liquor-')
+        ob, oe, _ = liquor_events.get(code, (0, 0, ''))
+        price_updates.append((w['id'], prev_liq_prices.get(w['id'], w['price']), w['price'], ob, oe))
     catalog_prices = {w['id']: w['price'] for w in catalog}
     wine_cat_path = ROOT / 'dist' / 'catalog.js'
     if wine_cat_path.exists():

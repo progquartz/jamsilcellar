@@ -1,6 +1,6 @@
-import {all,save,remove,syncEntries} from './storage.js';
-import {DEFAULT_GOOGLE_CLIENT_ID,disconnectDrive,getSavedClientId,isDriveConnected,syncGoogleDrive} from './gdrive.js';
-import {classifyGrapes,mountTastingSheet,renderSavedNote} from './tasting-sheet.js';
+import {all,save,remove,syncEntries} from './storage.js?v=20261204f';
+import {DEFAULT_GOOGLE_CLIENT_ID,disconnectDrive,getSavedClientId,isDriveConnected,syncGoogleDrive} from './gdrive.js?v=20261204f';
+import {classifyGrapes,mountTastingSheet,renderSavedNote} from './tasting-sheet.js?v=20261204f';
 const $=s=>document.querySelector(s), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const data=[...(window.CATALOG||[]),...(window.LIQUOR_CATALOG||[])], money=n=>n>0?Number(n).toLocaleString('ko-KR')+'원':'가격 미확인';
 const show=x=>x==null||x===''||Array.isArray(x)&&!x.length?'미확인':typeof x==='object'?JSON.stringify(x):String(x);
@@ -36,7 +36,7 @@ function applyLivePrice(w){
  if(cur>0)w.price=cur;
  if(base>cur&&cur>0){
   const pct=Math.round((1-cur/base)*100);
-  if(pct>=5){
+  if(pct>=1){
    w.basePrice=base;
    w.discountPct=pct;
    if(since)w.saleSince=since;
@@ -205,14 +205,14 @@ function render(){
  $('#type').innerHTML='<option value="">전체 종류</option>'+kinds.map(k=>'<option>'+esc(k)+'</option>').join('');$('#type').value=kinds.includes(type)?type:'';
  const inventory=$('#stock').value;
  const filteredBase=base.filter(w=>(!inventory||stock(w)[0]===inventory)&&(!$('#type').value||w.kind===$('#type').value)&&(!cap||w.price>0&&w.price<=cap)&&[w.name,w.en,w.grapes,w.producer].join(' ').toLowerCase().includes(query));
- const saleCount=filteredBase.filter(w=>w.discountPct>=5).length;
+ const saleCount=filteredBase.filter(w=>w.discountPct>=1).length;
  const saleBtn=$('#saleOnly');
  if(saleBtn){
   saleBtn.textContent=saleCount?'할인 중만 ('+saleCount+')':'할인 중만';
   saleBtn.classList.toggle('active',saleOnly);
   saleBtn.setAttribute('aria-pressed',String(saleOnly));
  }
- list=saleOnly?filteredBase.filter(w=>w.discountPct>=5):filteredBase;
+ list=saleOnly?filteredBase.filter(w=>w.discountPct>=1):filteredBase;
  const order=$('#sort').value;list.sort((a,b)=>order==='price'?(a.price||Infinity)-(b.price||Infinity):order==='rating'?ratingSortVal(b)-ratingSortVal(a):order==='value'?(value(b)??-999)-(value(a)??-999):rec(b)-rec(a));
  maxPage=Math.max(1,Math.ceil(list.length/pageSize));page=Math.max(0,Math.min(page,maxPage-1));
  const desc=isJournal?'평가한 술 리스트':hasMultipleSources?(tab==='official'?'전 지점 공식 카탈로그 · 공식 표시가':'데일리샷 잠실점 등재 · 잠실점 재고'):(catMeta?catMeta.label+' 카탈로그':'');
@@ -231,7 +231,7 @@ function render(){
    ?esc(w.kind||catMeta?.label||'주류')+' · '+(w.rating?'★ '+esc(w.rating)+(w.ratingCount?' ('+Number(w.ratingCount).toLocaleString()+')':''):'평점 미확인')
    :esc(w.kind||'와인')+' · '+(w.rating?'★ '+esc(w.rating):'비비노 미확인');
   const botSub=(historyMap.has(String(w.id))?'평가함 · ':'')+esc(scope(w))+' '+stockLabels[stock(w)[0]]+' · 가성비 '+(value(w)??'—');
-  const priceHtml=w.discountPct>=5
+  const priceHtml=w.discountPct>=1
    ?'<span class="price-sale"><span class="dc-badge">-'+w.discountPct+'%</span><del>'+money(w.basePrice)+'</del><strong>'+money(w.price)+'</strong></span>'
    :'<strong>'+money(w.price)+'</strong>';
   return '<button class="card" data-i="'+i+'"><span class="photo">'+img(w)+'</span><span class="body"><small>'+topSub+'</small><b>'+esc(w.name)+'</b>'+priceHtml+'<small>'+botSub+'</small></span></button>';
@@ -449,13 +449,13 @@ function detail(w){
  const stdVol=isLiq?700:750;
  const grapeInfo=!isLiq?classifyGrapes(w.grapes,(w.name||'')+' '+(w.en||'')):null;
  const grapeDisplay=w.grapes?(grapeInfo?w.grapes+' ('+grapeInfo.label+')':w.grapes):null;
- const saleFacts=w.discountPct>=5
+ const saleFacts=w.discountPct>=1
   ?{'정가':money(w.basePrice),'할인가':money(w.price)+' (-'+w.discountPct+'%)'+(w.saleUntil?' · ~'+w.saleUntil+'까지':''),'할인 감지일':w.saleSince||null}
   :{};
  const facts=isLiq
   ?{'보틀벙커 재고':scope(w)+' · '+stockLabels[stock(w)[0]],'재고 확인 시각':checkedTime(w),...saleFacts,'주종':w.kind,'국가':lp?.country||w.country,'증류소 · 양조장':lp?.dist,'알코올 도수':lp?.alc?lp.alc+'%':null,'용량':vol?vol+'ml':null,...(effPrice&&effPrice!==Number(w.price)?{'700ml 환산가':money(effPrice)}:{}),'데일리샷 평점':w.rating?Number(w.rating).toFixed(1)+' / 5 · '+Number(w.ratingCount||0).toLocaleString()+'건 (신뢰도 보정 '+adjustedLiquorRating(w.rating,w.ratingCount).toFixed(2)+')':'동일 상품 평점 미확인','매칭 상품명':w.ratingMatchedName||null,'가성비 지수':value(w),'취향 추천 지수':Math.round(rec(w)),...(lp?.sake?{'정미보합률':lp.ricePr!=null?lp.ricePr+'%':null,'일본주도 (SMV)':lp.smv!=null?(lp.smv>0?'+'+lp.smv:String(lp.smv)):null}:{}) }
   :{'보틀벙커 재고':scope(w)+' · '+stockLabels[stock(w)[0]],'재고 확인 시각':checkedTime(w),...saleFacts,'생산국':w.country,'생산지역':w.region,'생산자':w.producer,'품종 · 비율':grapeDisplay,'빈티지':w.vintage,'알코올 도수':w.alc?String(w.alc).replace(/%?$/,'%'):null,...(vol&&vol!==stdVol?{'용량':vol+'ml','750ml 환산가':money(effPrice)}:{}),'비비노':w.rating ? Number(w.rating).toFixed(1)+' / 5'+(w.ratingCount?' · '+Number(w.ratingCount).toLocaleString()+'건':''):'동일 상품 평점 미확인','평점 출처':w.ratingSource,'평점 기준':w.ratingScope,'평점 기준일':w.ratingDate,'조회 결과':w.vivinoStatus,'데일리샷평점':w.other>0?w.other+' / 5 ('+(w.otherCount||0)+'건)':null,'가성비 지수':value(w),'취향 추천 지수':Math.round(rec(w))};
- const detailPriceHtml=w.discountPct>=5
+ const detailPriceHtml=w.discountPct>=1
   ?'<del class="detail-del">'+money(w.basePrice)+'</del> <strong>'+money(w.price)+'</strong> <span class="dc-badge">-'+w.discountPct+'%'+(w.saleUntil?' (~'+esc(w.saleUntil)+')':'')+'</span>'
   :'<strong>'+money(w.price)+'</strong>';
  const formulaHtml=isLiq

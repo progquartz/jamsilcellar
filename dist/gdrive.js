@@ -1,4 +1,4 @@
-import { all, save } from './storage.js';
+import { all, save } from './storage.js?v=20261204f';
 
 // Google Cloud Console에서 발급한 웹 OAuth 2.0 클라이언트 ID를 여기에 넣으면
 // 모든 방문자가 별도 입력 없이 바로 'Google 드라이브 동기화'를 사용할 수 있습니다.
@@ -231,10 +231,12 @@ export function buildGeminiSummaryMarkdown(entries) {
     }
 
     const axisKeys = n.profileType === 'whisky'
-      ? ['단맛', '과일·꽃', '스파이시', '스모키', '오크·바디', '여운']
-      : n.profileType === 'sake'
-        ? ['단맛', '향화려함', '산미', '감칠맛', '바디', '여운']
-        : ['당도', '산도', '타닌', '바디', '여운'];
+      ? ['단맛', '과일·꽃', '스파이시', '피트', '오크·바디', '여운']
+      : n.profileType === 'spirits'
+        ? ['당도', '보태니컬', '과일·꽃', '비터', '알코올감', '여운']
+        : n.profileType === 'sake'
+          ? ['단맛', '향화려함', '산미', '감칠맛', '바디', '여운']
+          : ['당도', '산도', '타닌', '바디', '여운'];
     const taste = axisKeys
       .filter(k => Number(n[k]) >= 1 && Number(n[k]) <= 5)
       .map(k => `${k} ${n[k]}/5`);
