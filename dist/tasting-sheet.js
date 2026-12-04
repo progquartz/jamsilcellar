@@ -36,7 +36,7 @@ const SVG_ICONS = {
   violet: '<svg viewBox="0 0 28 28" aria-hidden="true"><g fill="#7d4db8" stroke="#532d85" stroke-width=".9"><circle cx="11" cy="10.5" r="4"/><circle cx="17" cy="10.5" r="4"/><circle cx="9.5" cy="16.5" r="4"/><circle cx="18.5" cy="16.5" r="4"/><circle cx="14" cy="19.5" r="4"/></g><circle cx="14" cy="14.5" r="2.4" fill="#f5d152"/></svg>',
 };
 
-const SHEET_PROFILES = {
+export const SHEET_PROFILES = {
   wine: {
     id: 'wine',
     ribbon: 'SIP BACK AND RELAX · WINE TASTING NOTE',

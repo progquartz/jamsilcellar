@@ -1,4 +1,4 @@
-import { all, save } from './storage.js?v=20261204f';
+import { all, save } from './storage.js?v=20261204k';
 
 // Google Cloud Console에서 발급한 웹 OAuth 2.0 클라이언트 ID를 여기에 넣으면
 // 모든 방문자가 별도 입력 없이 바로 'Google 드라이브 동기화'를 사용할 수 있습니다.

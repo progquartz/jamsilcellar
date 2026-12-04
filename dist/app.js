@@ -1,6 +1,15 @@
-import {all,save,remove,syncEntries} from './storage.js?v=20261204f';
-import {DEFAULT_GOOGLE_CLIENT_ID,disconnectDrive,getSavedClientId,isDriveConnected,syncGoogleDrive} from './gdrive.js?v=20261204f';
-import {classifyGrapes,mountTastingSheet,renderSavedNote} from './tasting-sheet.js?v=20261204f';
+import {all,save,remove,syncEntries} from './storage.js?v=20261204k';
+import {DEFAULT_GOOGLE_CLIENT_ID,disconnectDrive,getSavedClientId,isDriveConnected,syncGoogleDrive} from './gdrive.js?v=20261204k';
+import {classifyGrapes,mountTastingSheet,renderSavedNote} from './tasting-sheet.js?v=20261204k';
+import {
+ countActiveCriteria,
+ createEmptyFlavorFilter,
+ evaluateFlavorMatch,
+ getMergedFlavor,
+ intensityDots,
+ openFlavorSearchDialog,
+ profileForCategory,
+} from './search-filter.js?v=20261204k';
 const $=s=>document.querySelector(s), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const data=[...(window.CATALOG||[]),...(window.LIQUOR_CATALOG||[])], money=n=>n>0?Number(n).toLocaleString('ko-KR')+'원':'가격 미확인';
 const show=x=>x==null||x===''||Array.isArray(x)&&!x.length?'미확인':typeof x==='object'?JSON.stringify(x):String(x);
@@ -78,6 +87,7 @@ for(const w of data){
 }
 const byId=new Map(data.map(w=>[String(w.id),w]));
 const CATEGORIES=[
+ {id:'all',label:'전체 보기',icon:'🍾'},
  {id:'wine',label:'와인',icon:'🍷'},
  {id:'whisky',label:'위스키',icon:'🥃'},
  {id:'spirits',label:'스피릿 · 리큐르',icon:'🍸'},
@@ -90,7 +100,176 @@ const PAGE_SIZE_KEY='cellarnote-page-size', VALID_SIZES=[12,24,48,96,200];
 let pageSize=Number(localStorage.getItem(PAGE_SIZE_KEY));
 if(!VALID_SIZES.includes(pageSize))pageSize=24;
 $('#pageSize').value=String(pageSize);
-let notes=await all(),category='wine',tab='official',saleOnly=false,page=0,maxPage=1,list=[],active,historyMap,preferences;
+let notes=await all(),category='all',tab='official',saleOnly=false,page=0,maxPage=1,list=[],active,historyMap,preferences;
+const flavorFilters={
+ wine:createEmptyFlavorFilter('wine'),
+ whisky:createEmptyFlavorFilter('whisky'),
+ spirits:createEmptyFlavorFilter('spirits'),
+ sake:createEmptyFlavorFilter('sake'),
+};
+let activeFlavorProfile='wine';
+let lastMatchMap=new Map();
+function currentFlavorProfile(){
+ if(category==='wine'||category==='whisky'||category==='spirits'||category==='sake')return category;
+ return activeFlavorProfile||'wine';
+}
+function currentFlavorFilter(){
+ const pid=currentFlavorProfile();
+ if(!flavorFilters[pid])flavorFilters[pid]=createEmptyFlavorFilter(pid);
+ return flavorFilters[pid];
+}
+const KIND_ORDER=[
+ '레드와인','화이트와인','스파클링와인','내츄럴와인','로제와인','주정강화와인','와인선물세트','논알콜와인',
+ '싱글몰트위스키','블렌디드위스키','버번위스키','일본위스키',
+ '리큐르','진','럼','데킬라','보드카','브랜디',
+ '일본술','중국술','미니어쳐',
+];
+const GLASS_SVG={
+ wine:(liq,rim='#f2d9d4')=>'<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 9h20c0 9-4 14-10 14s-10-5-10-14z" fill="'+rim+'"/><path d="M11.6 14h16.8c-.6 5-3.8 8.3-8.4 8.3s-7.8-3.3-8.4-8.3z" fill="'+liq+'"/><path d="M20 23v10M13 33h14" stroke="#2f3b35" stroke-width="2.6" stroke-linecap="round"/></svg>',
+ flute:(liq='#f2c96b')=>'<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 7h10l-1.3 15.5c-.2 2-1.8 3.5-3.7 3.5s-3.5-1.5-3.7-3.5L15 7z" fill="#f7eed2"/><path d="M15.7 13h8.6l-.8 9.2c-.2 1.7-1.6 3-3.5 3s-3.3-1.3-3.5-3L15.7 13z" fill="'+liq+'"/><circle cx="19" cy="11" r="1.1" fill="#e0a43b"/><circle cx="21.5" cy="9" r=".9" fill="#e0a43b"/><path d="M20 26v8M14 34h12" stroke="#2f3b35" stroke-width="2.5" stroke-linecap="round"/></svg>',
+ rocks:(liq='#e6883e',bg='#f7e4d2')=>'<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="9" y="10" width="22" height="21" rx="3.5" fill="'+bg+'"/><rect x="11.5" y="17" width="17" height="11.5" rx="2" fill="'+liq+'"/><path d="M11 33h18" stroke="#2f3b35" stroke-width="2.6" stroke-linecap="round"/></svg>',
+ glencairn:(liq='#d97a2b')=>'<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M14 8h12l1.8 11c.5 4.2-2.6 8-7.8 8s-8.3-3.8-7.8-8L14 8z" fill="#f7e6d4"/><path d="M12.6 18h14.8c.2 4.3-2.5 8-7.4 8s-7.6-3.7-7.4-8z" fill="'+liq+'"/><path d="M16 27h8l1.2 5.5H14.8L16 27z" fill="#2f3b35"/></svg>',
+ coupe:(liq='#eb6b56',bg='#fbe0da')=>'<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 10h24l-12 13L8 10z" fill="'+bg+'"/><path d="M12.5 14h15L20 22.2 12.5 14z" fill="'+liq+'"/><path d="M20 23v10M13 33h14" stroke="#2f3b35" stroke-width="2.6" stroke-linecap="round"/></svg>',
+ snifter:(liq='#a84c20')=>'<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M13 9h14c3.5 4 4.5 10 1.2 14.2C26.2 25.7 23.3 27 20 27s-6.2-1.3-8.2-3.8C8.5 19 9.5 13 13 9z" fill="#f3e1d3"/><path d="M10.8 18h18.4c-.3 5.2-3.9 8.6-9.2 8.6s-8.9-3.4-9.2-8.6z" fill="'+liq+'"/><path d="M20 27v6M14 33h12" stroke="#2f3b35" stroke-width="2.6" stroke-linecap="round"/></svg>',
+ shot:(liq='#76b8e5',bg='#e2f0fa')=>'<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M12 11h16l-2.2 19.5c-.2 1.4-1.3 2.5-2.8 2.5h-6c-1.5 0-2.6-1.1-2.8-2.5L12 11z" fill="'+bg+'"/><path d="M13.2 19h13.6l-1.4 11c-.1 1-.9 1.8-2 1.8h-6.8c-1.1 0-1.9-.8-2-1.8L13.2 19z" fill="'+liq+'"/><path d="M13.5 34h13" stroke="#2f3b35" stroke-width="2.4" stroke-linecap="round"/></svg>',
+ ochoko:(liq='#e89968',bg='#f8e5d8')=>'<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M11 12h18v11c0 5-4 8.5-9 8.5s-9-3.5-9-8.5V12z" fill="'+bg+'"/><path d="M12.5 18h15v5c0 4-3.3 7-7.5 7s-7.5-3-7.5-7v-5z" fill="'+liq+'"/><path d="M15 33.5h10" stroke="#2f3b35" stroke-width="2.8" stroke-linecap="round"/></svg>',
+ bottle:(liq='#5e9e6e')=>'<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="17" y="6" width="6" height="7" rx="1.2" fill="#2f3b35"/><path d="M16 13h8l3 5v14a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 13 32V18l3-5z" fill="#e5efe7"/><rect x="14.5" y="20" width="11" height="12.5" rx="1.5" fill="'+liq+'"/></svg>',
+ gift:()=>'<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="9" y="15" width="22" height="17" rx="2.5" fill="#f4d8d4"/><rect x="8" y="12" width="24" height="5" rx="1.5" fill="#c94a55"/><rect x="18" y="12" width="4" height="20" fill="#a82a36"/><path d="M15 12c-2-3.5 2-5.5 5-2 3-3.5 7-1.5 5 2" fill="none" stroke="#a82a36" stroke-width="2" stroke-linecap="round"/></svg>',
+};
+const KIND_TILE_META={
+ '레드와인':{top:'레드',label:'레드와인',icon:GLASS_SVG.wine('#b52b45','#f5dce0')},
+ '화이트와인':{top:'화이트',label:'화이트와인',icon:GLASS_SVG.wine('#e8c75a','#f7f1d5')},
+ '스파클링와인':{top:'스파클링',label:'스파클링',icon:GLASS_SVG.flute('#efc75e')},
+ '내츄럴와인':{top:'내츄럴',label:'내츄럴와인',icon:GLASS_SVG.wine('#e38b4f','#f9e6d7')},
+ '로제와인':{top:'로제',label:'로제와인',icon:GLASS_SVG.wine('#e87f98','#fae2e8')},
+ '주정강화와인':{top:'주정강화',label:'주정강화',icon:GLASS_SVG.snifter('#8c2638')},
+ '와인선물세트':{top:'선물세트',label:'선물세트',icon:GLASS_SVG.gift()},
+ '논알콜와인':{top:'논알콜',label:'논알콜',icon:GLASS_SVG.wine('#6cb583','#e3f2e8')},
+ '싱글몰트위스키':{top:'싱글몰트',label:'싱글몰트',icon:GLASS_SVG.glencairn('#d97a2b')},
+ '블렌디드위스키':{top:'블렌디드',label:'블렌디드',icon:GLASS_SVG.rocks('#e3893b','#f7e5d4')},
+ '버번위스키':{top:'버번',label:'버번위스키',icon:GLASS_SVG.rocks('#c85a24','#f5dfd3')},
+ '일본위스키':{top:'일본',label:'일본위스키',icon:GLASS_SVG.rocks('#e6b24c','#f8efd6')},
+ '리큐르':{top:'리큐르',label:'리큐르',icon:GLASS_SVG.coupe('#eb6b56','#fbe0da')},
+ '진':{top:'진',label:'진',icon:GLASS_SVG.wine('#64b5d6','#e2f3fa')},
+ '럼':{top:'럼',label:'럼',icon:GLASS_SVG.rocks('#c4702b','#f5e4d4')},
+ '데킬라':{top:'데킬라',label:'데킬라',icon:GLASS_SVG.shot('#e6b94c','#f7f0d4')},
+ '보드카':{top:'보드카',label:'보드카',icon:GLASS_SVG.shot('#88c2e8','#e6f3fc')},
+ '브랜디':{top:'브랜디',label:'브랜디',icon:GLASS_SVG.snifter('#a84c20')},
+ '일본술':{top:'사케',label:'일본술',icon:GLASS_SVG.ochoko('#e89968','#f8e5d8')},
+ '중국술':{top:'백주',label:'중국술',icon:GLASS_SVG.ochoko('#d45348','#f8dfdc')},
+ '미니어쳐':{top:'미니',label:'미니어쳐',icon:GLASS_SVG.bottle('#4c8c64')},
+};
+const POPOVER_TITLES={
+ all:'전체 주류 유형별 BEST',
+ wine:'와인 유형별 BEST',
+ whisky:'위스키 유형별 BEST',
+ spirits:'스피릿 · 리큐르 유형별 BEST',
+ sake:'사케 · 중국술 유형별 BEST',
+ etc:'미니어쳐 빠른 검색',
+ journal:'평가한 술 유형별 보기',
+};
+let searchPopoverOpen=false;
+function renderSearchPopover(){
+ const pop=$('#searchPopover');
+ if(!pop)return;
+ if(!searchPopoverOpen){pop.hidden=true;return}
+ const isJournal=category==='journal',isAll=category==='all';
+ const catAll=getCategoryPool(category);
+ const hasMultipleSources=!isJournal&&!isAll&&catAll.some(w=>w.source==='official')&&catAll.some(w=>w.source==='jamsil');
+ const base=isJournal||isAll?catAll:hasMultipleSources?catAll.filter(w=>w.source===tab):catAll;
+ const kindCounts=new Map();
+ for(const w of base){
+  if(!w.kind)continue;
+  kindCounts.set(w.kind,(kindCounts.get(w.kind)||0)+1);
+ }
+ const availKinds=[...kindCounts.keys()].sort((a,b)=>{
+  const ia=KIND_ORDER.indexOf(a),ib=KIND_ORDER.indexOf(b);
+  return (ia<0?999:ia)-(ib<0?999:ib)||a.localeCompare(b,'ko');
+ });
+ if(!availKinds.length){pop.hidden=true;return}
+ const curType=$('#type').value;
+ const title=POPOVER_TITLES[category]||'유형별 BEST';
+ pop.hidden=false;
+ pop.innerHTML=
+  '<div class="sp-head">'
+   +'<strong>'+esc(title)+'</strong>'
+   +'<span class="sp-sub">누르면 바로 추천순 조회</span>'
+   +(curType?'<button type="button" class="sp-reset" data-pop-kind="">전체 보기</button>':'')
+  +'</div>'
+  +'<div class="sp-grid">'
+   +availKinds.map(k=>{
+    const meta=KIND_TILE_META[k]||{top:k.slice(0,4),label:k,icon:GLASS_SVG.bottle('#5a7c66')};
+    const active=curType===k;
+    return '<button type="button" class="sp-tile'+(active?' active':'')+'" data-pop-kind="'+esc(k)+'" title="'+esc(k)+' ('+kindCounts.get(k).toLocaleString()+'종)">'
+     +'<span class="sp-card">'
+      +'<span class="sp-top">'+esc(meta.top)+'</span>'
+      +'<span class="sp-icon">'+meta.icon+'</span>'
+     +'</span>'
+     +'<span class="sp-label">'+esc(meta.label)+'</span>'
+    +'</button>';
+   }).join('')
+  +'</div>';
+}
+function openSearchPopover(){
+ searchPopoverOpen=true;
+ renderSearchPopover();
+}
+function closeSearchPopover(){
+ if(!searchPopoverOpen)return;
+ searchPopoverOpen=false;
+ const pop=$('#searchPopover');
+ if(pop)pop.hidden=true;
+}
+function getCategoryPool(cat){
+ if(cat==='journal')return data.filter(w=>historyMap.has(String(w.id)));
+ if(cat==='all')return data.filter(w=>w.source==='official'||itemCategory(w)!=='wine');
+ return data.filter(w=>itemCategory(w)===cat);
+}
+function getBaseFilteredPool(){
+ const query=$('#search').value.trim().toLowerCase(),cap=Number($('#budget').value);
+ const isJournal=category==='journal',isAll=category==='all';
+ const catAll=getCategoryPool(category);
+ const hasMultipleSources=!isJournal&&!isAll&&catAll.some(w=>w.source==='official')&&catAll.some(w=>w.source==='jamsil');
+ const base=isJournal||isAll?catAll:hasMultipleSources?catAll.filter(w=>w.source===tab):catAll;
+ const inventory=$('#stock').value;
+ const typeVal=$('#type').value;
+ const filtered=base.filter(w=>(!inventory||stock(w)[0]===inventory)&&(!typeVal||w.kind===typeVal)&&(!cap||w.price>0&&w.price<=cap)&&[w.name,w.en,w.grapes,w.producer,w.kind,w.country].join(' ').toLowerCase().includes(query));
+ return saleOnly?filtered.filter(w=>w.discountPct>=1):filtered;
+}
+function renderActiveFlavorBar(filter){
+ const bar=$('#activeFlavorBar');
+ if(!bar)return;
+ const cnt=countActiveCriteria(filter);
+ const btn=$('#flavorFilterBtn');
+ if(btn){
+  btn.textContent=cnt?'향·맛 필터 ('+cnt+')':'향·맛 세부 검색';
+  btn.classList.toggle('active',cnt>0);
+ }
+ if(!cnt){bar.hidden=true;bar.innerHTML='';return}
+ const pills=[];
+ const aromaEntries=Object.entries(filter.aromas||{});
+ if(aromaEntries.length>1){
+  pills.push('<span class="afb-mode">'+(filter.aromaMode==='or'?'향 OR':'향 AND')+'</span>');
+ }
+ for(const [name,lvl] of aromaEntries){
+  const lbl=lvl===3?' 강함':lvl===2?' 보통+':'';
+  pills.push('<button type="button" class="afb-pill" data-afb-aroma="'+esc(name)+'">'+esc(name)+lbl+' ×</button>');
+ }
+ for(const [k,vals] of Object.entries(filter.taste||{})){
+  if(!vals||!vals.length)continue;
+  pills.push('<button type="button" class="afb-pill is-taste" data-afb-axis="'+esc(k)+'">'+esc(k)+' '+vals.join(',')+' ×</button>');
+ }
+ if(Number(filter.minRating)>0){
+  pills.push('<button type="button" class="afb-pill is-extra" data-afb-extra="rating">★ '+filter.minRating+'+ ×</button>');
+ }
+ if(filter.minAbv!==''||filter.maxAbv!==''){
+  pills.push('<button type="button" class="afb-pill is-extra" data-afb-extra="abv">도수 '+(filter.minAbv||'0')+'~'+(filter.maxAbv||'∞')+'% ×</button>');
+ }
+ bar.hidden=false;
+ bar.innerHTML='<span class="afb-label">적용 중인 세부 필터</span>'+pills.join('')
+  +'<button type="button" class="afb-edit" id="afbEditBtn">수정</button>'
+  +'<button type="button" class="afb-clear" id="afbClearBtn">전체 해제</button>';
+}
 function profile(){
  historyMap=new Map();preferences=new Map();
  for(const n of notes){const w=byId.get(n.wine);if(!w)continue;const arr=historyMap.get(n.wine)||[];arr.push(n);historyMap.set(n.wine,arr);
@@ -166,12 +345,15 @@ function pagerHtml(cur,total){
 }
 function renderSidebar(){
  const counts=new Map();
+ let allTotal=0;
  for(const w of data){
   if(w.source==='official'||itemCategory(w)!=='wine'){
    const c=itemCategory(w);
    counts.set(c,(counts.get(c)||0)+1);
+   allTotal+=1;
   }
  }
+ counts.set('all',allTotal);
  $('#sidebar').innerHTML=
   '<div class="sb-group">'
    +'<div class="sb-title">MY CELLAR</div>'
@@ -195,27 +377,46 @@ function renderSidebar(){
 function render(){
  renderSidebar();
  const query=$('#search').value.trim().toLowerCase(),cap=Number($('#budget').value),type=$('#type').value;
- const isJournal=category==='journal';
+ const isJournal=category==='journal',isAll=category==='all';
  const catMeta=CATEGORIES.find(c=>c.id===category);
- const catAll=isJournal?data.filter(w=>historyMap.has(String(w.id))):data.filter(w=>itemCategory(w)===category);
- const hasMultipleSources=!isJournal&&catAll.some(w=>w.source==='official')&&catAll.some(w=>w.source==='jamsil');
+ const catAll=getCategoryPool(category);
+ const hasMultipleSources=!isJournal&&!isAll&&catAll.some(w=>w.source==='official')&&catAll.some(w=>w.source==='jamsil');
  $('#sourceTabs').hidden=!hasMultipleSources;
- const base=isJournal?catAll:hasMultipleSources?catAll.filter(w=>w.source===tab):catAll;
+ const base=isJournal||isAll?catAll:hasMultipleSources?catAll.filter(w=>w.source===tab):catAll;
  const kinds=[...new Set(base.map(w=>w.kind).filter(Boolean))].sort();
  $('#type').innerHTML='<option value="">전체 종류</option>'+kinds.map(k=>'<option>'+esc(k)+'</option>').join('');$('#type').value=kinds.includes(type)?type:'';
  const inventory=$('#stock').value;
- const filteredBase=base.filter(w=>(!inventory||stock(w)[0]===inventory)&&(!$('#type').value||w.kind===$('#type').value)&&(!cap||w.price>0&&w.price<=cap)&&[w.name,w.en,w.grapes,w.producer].join(' ').toLowerCase().includes(query));
- const saleCount=filteredBase.filter(w=>w.discountPct>=1).length;
+ const filteredBase=base.filter(w=>(!inventory||stock(w)[0]===inventory)&&(!$('#type').value||w.kind===$('#type').value)&&(!cap||w.price>0&&w.price<=cap)&&[w.name,w.en,w.grapes,w.producer,w.kind,w.country].join(' ').toLowerCase().includes(query));
+ const activeFilter=currentFlavorFilter();
+ const hasFlavorFilter=countActiveCriteria(activeFilter)>0;
+ renderActiveFlavorBar(activeFilter);
+ lastMatchMap=new Map();
+ const preSaleList=hasFlavorFilter
+  ?filteredBase.filter(w=>{
+   const res=evaluateFlavorMatch(w,activeFilter,historyMap.get(String(w.id))||null);
+   if(res.matched){lastMatchMap.set(String(w.id),res);return true}
+   return false;
+  })
+  :filteredBase;
+ const saleCount=preSaleList.filter(w=>w.discountPct>=1).length;
  const saleBtn=$('#saleOnly');
  if(saleBtn){
   saleBtn.textContent=saleCount?'할인 중만 ('+saleCount+')':'할인 중만';
   saleBtn.classList.toggle('active',saleOnly);
   saleBtn.setAttribute('aria-pressed',String(saleOnly));
  }
- list=saleOnly?filteredBase.filter(w=>w.discountPct>=1):filteredBase;
- const order=$('#sort').value;list.sort((a,b)=>order==='price'?(a.price||Infinity)-(b.price||Infinity):order==='rating'?ratingSortVal(b)-ratingSortVal(a):order==='value'?(value(b)??-999)-(value(a)??-999):rec(b)-rec(a));
+ list=saleOnly?preSaleList.filter(w=>w.discountPct>=1):preSaleList;
+ const order=$('#sort').value;
+ list.sort((a,b)=>{
+  if(order==='match'&&hasFlavorFilter){
+   const sa=lastMatchMap.get(String(a.id))?.score||0;
+   const sb=lastMatchMap.get(String(b.id))?.score||0;
+   if(sb!==sa)return sb-sa;
+  }
+  return order==='price'?(a.price||Infinity)-(b.price||Infinity):order==='rating'?ratingSortVal(b)-ratingSortVal(a):order==='value'?(value(b)??-999)-(value(a)??-999):rec(b)-rec(a);
+ });
  maxPage=Math.max(1,Math.ceil(list.length/pageSize));page=Math.max(0,Math.min(page,maxPage-1));
- const desc=isJournal?'평가한 술 리스트':hasMultipleSources?(tab==='official'?'전 지점 공식 카탈로그 · 공식 표시가':'데일리샷 잠실점 등재 · 잠실점 재고'):(catMeta?catMeta.label+' 카탈로그':'');
+ const desc=isJournal?'평가한 술 리스트':isAll?'전체 주류 통합 카탈로그 (와인 · 위스키 · 리큐르 · 사케)':hasMultipleSources?(tab==='official'?'전 지점 공식 카탈로그 · 공식 표시가':'데일리샷 잠실점 등재 · 잠실점 재고'):(catMeta?catMeta.label+' 카탈로그':'');
  const ratedCount=list.filter(w=>w.rating>0).length;
  $('#count').textContent=list.length.toLocaleString()+'종'+(ratedCount?' · 평점 확인 '+ratedCount.toLocaleString()+'종':'')+(desc?' · '+desc:'');
  const refDate=stockDates[hasMultipleSources?tab:'official'];
@@ -234,7 +435,14 @@ function render(){
   const priceHtml=w.discountPct>=1
    ?'<span class="price-sale"><span class="dc-badge">-'+w.discountPct+'%</span><del>'+money(w.basePrice)+'</del><strong>'+money(w.price)+'</strong></span>'
    :'<strong>'+money(w.price)+'</strong>';
-  return '<button class="card" data-i="'+i+'"><span class="photo">'+img(w)+'</span><span class="body"><small>'+topSub+'</small><b>'+esc(w.name)+'</b>'+priceHtml+'<small>'+botSub+'</small></span></button>';
+  const mInfo=hasFlavorFilter?lastMatchMap.get(String(w.id)):null;
+  const matchHtml=mInfo&&(mInfo.matchedAromas.length||mInfo.matchedAxes.length)
+   ?'<span class="card-match-tags">'
+     +mInfo.matchedAromas.slice(0,3).map(a=>'<span class="cm-tag'+(a.mine?' is-mine':'')+'">'+esc(a.name)+' <i>'+intensityDots(a.intensity)+'</i></span>').join('')
+     +mInfo.matchedAxes.slice(0,2).map(ax=>'<span class="cm-tag is-axis">'+esc(ax.key)+' '+ax.val+'</span>').join('')
+   +'</span>'
+   :'';
+  return '<button class="card" data-i="'+i+'"><span class="photo">'+img(w)+'</span><span class="body"><small>'+topSub+'</small><b>'+esc(w.name)+'</b>'+priceHtml+matchHtml+'<small>'+botSub+'</small></span></button>';
  }).join('')||emptyHtml;
  const pHtml=pagerHtml(page,maxPage);
  $('#pagerTop').innerHTML=pHtml;
@@ -251,12 +459,77 @@ $('#sidebar').onclick=e=>{
  category=next;
  if(category==='journal')$('#stock').value='';
  page=0;$('#type').value='';
+ closeSearchPopover();
  render();
 };
+$('#search').addEventListener('focus',()=>{if(!$('#search').value.trim())openSearchPopover()});
+$('#search').addEventListener('click',()=>{if(!$('#search').value.trim())openSearchPopover()});
+$('#search').addEventListener('input',()=>{
+ if($('#search').value.trim())closeSearchPopover();
+ else openSearchPopover();
+});
+$('#search').addEventListener('keydown',e=>{
+ if(e.key==='Escape'||e.key==='Enter')closeSearchPopover();
+});
+$('#searchPopover').onclick=e=>{
+ const tile=e.target.closest('[data-pop-kind]');
+ if(!tile)return;
+ const kind=tile.dataset.popKind;
+ $('#search').value='';
+ $('#type').value=kind;
+ if(kind)$('#sort').value='recommend';
+ page=0;
+ closeSearchPopover();
+ render();
+};
+document.addEventListener('click',e=>{
+ if(searchPopoverOpen&&!e.target.closest('#searchWrap'))closeSearchPopover();
+});
 $('#grid').onclick=e=>{const b=e.target.closest('[data-i]');if(b)openWine(list[page*pageSize+Number(b.dataset.i)])};
 $('#sourceTabs').onclick=e=>{if(e.target.dataset.tab){tab=e.target.dataset.tab;page=0;$('#type').value='';render()}};
 $('.filters').oninput=()=>{page=0;render()};
 $('#saleOnly').onclick=()=>{saleOnly=!saleOnly;page=0;render()};
+function openFlavorModal(){
+ const allowSwitch=category==='all'||category==='journal'||category==='etc'||category==='beer';
+ const initProf=currentFlavorProfile();
+ openFlavorSearchDialog($('#flavorDialog'),$('#flavorHost'),{
+  initialProfile:initProf,
+  allowProfileSwitch:allowSwitch,
+  filter:flavorFilters[initProf],
+  getCandidates:()=>getBaseFilteredPool(),
+  historyMap,
+  onApply:nextFilter=>{
+   activeFlavorProfile=nextFilter.profileId;
+   flavorFilters[nextFilter.profileId]=nextFilter;
+   const cnt=countActiveCriteria(nextFilter);
+   if(cnt>0&&$('#sort').value==='recommend')$('#sort').value='match';
+   else if(cnt===0&&$('#sort').value==='match')$('#sort').value='recommend';
+   page=0;
+   render();
+  },
+ });
+}
+$('#flavorFilterBtn').onclick=openFlavorModal;
+$('#activeFlavorBar').onclick=e=>{
+ const cur=currentFlavorFilter();
+ const aBtn=e.target.closest('[data-afb-aroma]');
+ if(aBtn){delete cur.aromas[aBtn.dataset.afbAroma];page=0;render();return}
+ const xBtn=e.target.closest('[data-afb-axis]');
+ if(xBtn){delete cur.taste[xBtn.dataset.afbAxis];page=0;render();return}
+ const exBtn=e.target.closest('[data-afb-extra]');
+ if(exBtn){
+  if(exBtn.dataset.afbExtra==='rating')cur.minRating=0;
+  if(exBtn.dataset.afbExtra==='abv'){cur.minAbv='';cur.maxAbv=''}
+  page=0;render();return;
+ }
+ if(e.target.closest('#afbEditBtn')){openFlavorModal();return}
+ if(e.target.closest('#afbClearBtn')){
+  const pid=currentFlavorProfile();
+  flavorFilters[pid]=createEmptyFlavorFilter(pid);
+  if($('#sort').value==='match')$('#sort').value='recommend';
+  page=0;render();
+ }
+};
 $('#pageSize').onchange=e=>{
  const next=Number(e.target.value);
  if(!VALID_SIZES.includes(next))return;
@@ -439,6 +712,18 @@ function openTastingPopup(w,editingNote=null){
  dlg.scrollTop=0;
 }
 $('#tastingDialog').onclose=()=>{$('#tastingHost').innerHTML=''};
+function renderExtractedFlavorBox(w,personalNotes){
+ const merged=getMergedFlavor(w,personalNotes,true);
+ if(!merged||!merged.aromas.size)return '';
+ const sortedAromas=[...merged.aromas.entries()].sort((a,b)=>b[1].intensity-a[1].intensity);
+ const srcLabel=merged.hasMine?'공식 · Vivino + 내 시음기록 태그':merged.quality>=3?'보틀벙커 + Vivino 커뮤니티 추출 향·강도':merged.quality>=2?'공식 설명 · Vivino 추출 향·강도':'주종·상품명 기반 추정 향';
+ return '<section class="bb-taste fl-detail-box">'
+  +'<div class="bb-head"><strong>추출된 향 태그 · 강도</strong><span>'+esc(srcLabel)+'</span></div>'
+  +'<div class="fl-detail-tags">'
+   +sortedAromas.slice(0,14).map(([name,info])=>'<span class="fl-dtag'+(info.intensity===3?' is-strong':'')+(info.mine?' is-mine':'')+'">'+esc(name)+' <i>'+intensityDots(info.intensity)+'</i></span>').join('')
+  +'</div>'
+ +'</section>';
+}
 function detail(w){
  active=w;const entries=historyMap.get(String(w.id))||[];
  const sorted=entries.slice().sort((a,b)=>b.date.localeCompare(a.date));
@@ -476,6 +761,7 @@ function detail(w){
    +(sorted.length?'<div class="ts-saved-list" id="savedList">'+sorted.map(renderSavedNote).join('')+'</div>':'<p class="ts-empty-hint">버튼을 눌러 별점·향·맛을 클릭으로 간편하게 기록해 보세요.</p>')
   +'</section>'
   +(isLiq?renderLiquorProfile(w):renderBunkerTaste(w))
+  +renderExtractedFlavorBox(w,sorted)
   +'<div class="facts">'+Object.entries(facts).map(([k,v])=>'<div><small>'+k+'</small><br>'+esc(show(v))+'</div>').join('')+'</div>'
   +formulaHtml;
  if(!$('#detail').open)$('#detail').showModal();
