@@ -7,6 +7,7 @@ import sqlite3
 import time
 from urllib.parse import parse_qs, urlsplit
 from bunker_api import fetch
+from price_tracker import export_prices_js, update_price_tracker
 
 ROOT = Path(__file__).resolve().parents[1]
 def checked_now():
@@ -28,14 +29,19 @@ def refresh():
     catalog = json.loads((ROOT/'dist/catalog.js').read_text().strip().removeprefix('window.CATALOG=').removesuffix(';'))
     query = {'pageNo': 1, 'limitCnt': 12000, 'itemTp': 'WINE', 'keyword': '', 'fromPrice': '0', 'toPrice': '9999999999'}
     stocks = {}
+    live_prices = {}
     while True:
         page = fetch('search/wine/result/list', query)
         for item in page['result_list']:
+            code = str(item['item_cd'])
             qty = item.get('tot_stk_cnt')
             state = 'unknown'
             if isinstance(qty, (int, float)) and qty >= 0:
                 state = 'in' if qty > 0 else 'out'
-            stocks[str(item['item_cd'])] = (state, qty, checked_now())
+            stocks[code] = (state, qty, checked_now())
+            prc = int(item.get('nor_prc') or 0)
+            if prc > 0:
+                live_prices[code] = prc
         if query['pageNo'] >= page['totalpage']: break
         query['pageNo'] += 1
     if not stocks or len(stocks) != page['totalcnt']:
@@ -67,12 +73,29 @@ def refresh():
             state, checked = branches.get(code, ('unknown', None))
             scope, qty = '2361', None
         rows.append((w['id'], code, scope, state, qty, checked))
+    price_updates = []
+    catalog_prices = {}
+    for w in catalog:
+        catalog_prices[w['id']] = int(w.get('price') or 0)
+        if w['source'] == 'official':
+            code = w['id'].removeprefix('official-')
+            if code in live_prices:
+                price_updates.append((w['id'], int(w.get('price') or 0), live_prices[code]))
+    liq_path = ROOT / 'dist/liquor_catalog.js'
+    if liq_path.exists():
+        for lw in json.loads(liq_path.read_text().strip().removeprefix('window.LIQUOR_CATALOG=').removesuffix(';')):
+            catalog_prices[lw['id']] = int(lw.get('price') or 0)
+
     (ROOT/'data').mkdir(exist_ok=True)
     with sqlite3.connect(ROOT/'data/stock.sqlite') as db:
         db.execute('CREATE TABLE IF NOT EXISTS stock(product_id TEXT PRIMARY KEY, item_code TEXT, store_scope TEXT NOT NULL, status TEXT NOT NULL, quantity NUMERIC, checked_at TEXT)')
-        db.execute('DELETE FROM stock')
-        db.executemany('INSERT INTO stock VALUES(?,?,?,?,?,?)', rows)
-    projection = {key:[state,checked] for key,_,_,state,_,checked in rows}
+        db.execute("DELETE FROM stock WHERE product_id NOT LIKE 'liquor-%'")
+        db.executemany('INSERT OR REPLACE INTO stock VALUES(?,?,?,?,?,?)', rows)
+        all_rows = db.execute('SELECT product_id, status, checked_at FROM stock').fetchall()
+        update_price_tracker(db, price_updates)
+        total_p, disc_p = export_prices_js(db, catalog_prices)
+        print(f'Exported dist/prices.js: {total_p} price updates ({disc_p} discounted)', flush=True)
+    projection = {key:[state,checked] for key,state,checked in all_rows}
     output = ROOT/'dist/stock.js'
     tmp = output.with_suffix('.tmp')
     tmp.write_text('window.STOCK='+json.dumps(projection,separators=(',',':'))+';\n')

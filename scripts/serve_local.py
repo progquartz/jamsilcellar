@@ -346,16 +346,23 @@ class CellarHandler(SimpleHTTPRequestHandler):
         self._send_json({'storage': 'file', 'dir': str(USER_ENTRIES_DIR), 'entries': entries})
 
     def _handle_wine_detail(self, qs):
+        wid = (qs.get('id') or [''])[0].strip()
+        is_liquor = wid.startswith('liquor-')
         item_cd = (qs.get('item_cd') or [''])[0].strip()
         if not item_cd:
-            wid = (qs.get('id') or [''])[0].strip()
             if wid.startswith('official-'):
                 item_cd = wid[len('official-'):]
+            elif is_liquor:
+                item_cd = wid[len('liquor-'):]
         if not item_cd.isdigit():
             self._send_json({'error': 'invalid item_cd'}, status=400)
             return
 
         db_path = ROOT / 'data' / 'stock.sqlite'
+        if is_liquor:
+            self._handle_liquor_detail(db_path, item_cd)
+            return
+
         row = None
         try:
             with sqlite3.connect(db_path) as db:
@@ -363,10 +370,13 @@ class CellarHandler(SimpleHTTPRequestHandler):
                     'CREATE TABLE IF NOT EXISTS wine_profile('
                     'item_code TEXT PRIMARY KEY, sugar INTEGER, acidity INTEGER, tannin INTEGER, '
                     'body INTEGER, tasting_note TEXT, pairings TEXT, region TEXT, grapes TEXT, '
-                    'vintage TEXT, alcohol REAL, checked_at TEXT)'
+                    'vintage TEXT, alcohol REAL, checked_at TEXT, volume INTEGER)'
                 )
+                cols = {r[1] for r in db.execute('PRAGMA table_info(wine_profile)')}
+                if 'volume' not in cols:
+                    db.execute('ALTER TABLE wine_profile ADD COLUMN volume INTEGER')
                 row = db.execute(
-                    'SELECT sugar, acidity, tannin, body, tasting_note, pairings, region, grapes, vintage, alcohol '
+                    'SELECT sugar, acidity, tannin, body, tasting_note, pairings, region, grapes, vintage, alcohol, volume '
                     'FROM wine_profile WHERE item_code = ?',
                     (item_cd,),
                 ).fetchone()
@@ -380,9 +390,9 @@ class CellarHandler(SimpleHTTPRequestHandler):
                 fetched = fetch_wine_profile(item_cd)
                 if fetched is not None:
                     with sqlite3.connect(db_path) as db:
-                        db.execute('INSERT OR REPLACE INTO wine_profile VALUES(?,?,?,?,?,?,?,?,?,?,?,?)', fetched)
+                        db.execute('INSERT OR REPLACE INTO wine_profile VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)', fetched)
                         db.commit()
-                    row = fetched[1:11]
+                    row = (*fetched[1:11], fetched[12])
             except Exception:
                 row = None
 
@@ -390,7 +400,7 @@ class CellarHandler(SimpleHTTPRequestHandler):
             self._send_json({'error': 'not found'}, status=404)
             return
 
-        sugar, acidity, tannin, body, note, pairings, region, grapes, vintage, alc = row
+        sugar, acidity, tannin, body, note, pairings, region, grapes, vintage, alc, vol = row
         self._send_json({
             'bunkerTaste': {
                 'sugar': sugar,
@@ -399,11 +409,81 @@ class CellarHandler(SimpleHTTPRequestHandler):
                 'body': body,
                 'pairings': pairings or '',
                 'note': note or '',
+                'vol': vol,
             },
             'region': region,
             'grapes': grapes,
             'vintage': vintage,
             'alc': alc,
+        })
+
+    def _handle_liquor_detail(self, db_path, item_cd):
+        row = None
+        try:
+            with sqlite3.connect(db_path) as db:
+                db.execute(
+                    'CREATE TABLE IF NOT EXISTS liquor_profile('
+                    'item_code TEXT PRIMARY KEY, aromas TEXT, tastes TEXT, finishes TEXT, '
+                    'country TEXT, region TEXT, alcohol TEXT, volume TEXT, sake_yn TEXT, '
+                    'rice_pr REAL, sake_mv REAL, acidity TEXT, distillery TEXT, dist_desc TEXT, checked_at TEXT)'
+                )
+                row = db.execute(
+                    'SELECT aromas, tastes, finishes, country, region, alcohol, volume, '
+                    'sake_yn, rice_pr, sake_mv, acidity, distillery, dist_desc '
+                    'FROM liquor_profile WHERE item_code = ?',
+                    (item_cd,),
+                ).fetchone()
+        except sqlite3.Error:
+            row = None
+
+        if row is None:
+            try:
+                sys.path.insert(0, str(ROOT / 'scripts'))
+                from refresh_liquor import fetch_liquor_profile
+                fetched = fetch_liquor_profile(item_cd)
+                if fetched is not None:
+                    with sqlite3.connect(db_path) as db:
+                        db.execute('INSERT OR REPLACE INTO liquor_profile VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', fetched)
+                        db.commit()
+                    row = fetched[1:14]
+            except Exception:
+                row = None
+
+        if row is None:
+            self._send_json({'error': 'not found'}, status=404)
+            return
+
+        aromas, tastes, finishes, country, region, alc, vol, sake_yn, rice_pr, smv, acidity, dist, desc = row
+        rating_obj = None
+        try:
+            with sqlite3.connect(db_path) as db:
+                rrow = db.execute(
+                    "SELECT rating, review_count, ds_url, ds_name FROM liquor_rating "
+                    "WHERE item_code = ? AND status = 'matched' AND rating > 0",
+                    (item_cd,),
+                ).fetchone()
+                if rrow:
+                    rating_obj = {'rating': rrow[0], 'count': rrow[1], 'url': rrow[2] or '', 'name': rrow[3] or ''}
+        except sqlite3.Error:
+            rating_obj = None
+
+        self._send_json({
+            'liquorProfile': {
+                'aromas': aromas or '',
+                'tastes': tastes or '',
+                'finishes': finishes or '',
+                'country': country or '',
+                'region': region or '',
+                'alc': alc or '',
+                'vol': vol or '',
+                'sake': sake_yn == 'Y',
+                'ricePr': rice_pr,
+                'smv': smv,
+                'acidity': acidity or '',
+                'dist': dist or '',
+                'desc': desc or '',
+            },
+            'liquorRating': rating_obj,
         })
 
     def do_POST(self):

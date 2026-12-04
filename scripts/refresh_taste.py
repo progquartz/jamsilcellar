@@ -28,9 +28,18 @@ CREATE TABLE IF NOT EXISTS wine_profile(
     grapes TEXT,
     vintage TEXT,
     alcohol REAL,
-    checked_at TEXT
+    checked_at TEXT,
+    volume INTEGER
 )
 """
+
+
+def _to_volume(val):
+    try:
+        n = int(round(float(str(val).strip())))
+        return n if 50 <= n <= 6000 else None
+    except (TypeError, ValueError):
+        return None
 
 
 def checked_now():
@@ -83,6 +92,7 @@ def fetch_wine_profile(code):
             grapes = str(info.get('grape_nm') or '').strip() or None
             vintage = str(info.get('vintg') or '').strip() or None
             alcohol = _to_float(info.get('acol'))
+            volume = _to_volume(info.get('gauge'))
 
             return (
                 str(code),
@@ -97,6 +107,7 @@ def fetch_wine_profile(code):
                 vintage,
                 alcohol,
                 checked_now(),
+                volume,
             )
         except (OSError, ValueError):
             if attempt < 2:
@@ -106,6 +117,9 @@ def fetch_wine_profile(code):
 
 def ensure_schema(db):
     db.execute(SCHEMA_SQL)
+    cols = {r[1] for r in db.execute('PRAGMA table_info(wine_profile)')}
+    if 'volume' not in cols:
+        db.execute('ALTER TABLE wine_profile ADD COLUMN volume INTEGER')
 
 
 def export_taste_js(db):
@@ -119,20 +133,24 @@ def export_taste_js(db):
 
     projection = {}
     cur = db.execute(
-        'SELECT item_code, sugar, acidity, tannin, body, pairings, tasting_note FROM wine_profile'
+        'SELECT item_code, sugar, acidity, tannin, body, pairings, tasting_note, volume, '
+        'grapes, region, vintage, alcohol FROM wine_profile'
     )
-    for code, sugar, acidity, tannin, body, pairings, note in cur:
-        has_scores = any(v is not None for v in (sugar, acidity, tannin, body))
-        need_note = bool(note) and not catalog_notes.get(code)
-        if not (has_scores or pairings or need_note):
-            continue
-        # Compact tuple: [sugar, acidity, tannin, body, pairings?, note?]
-        row = [sugar, acidity, tannin, body]
-        if pairings or need_note:
-            row.append(pairings or '')
-        if need_note:
-            row.append(note)
-        projection[code] = row
+    for code, sugar, acidity, tannin, body, pairings, note, vol, grapes, region, vintage, alc in cur:
+        obj = {}
+        if sugar is not None: obj['s'] = sugar
+        if acidity is not None: obj['a'] = acidity
+        if tannin is not None: obj['t'] = tannin
+        if body is not None: obj['b'] = body
+        if pairings: obj['p'] = pairings
+        if note and not catalog_notes.get(code): obj['n'] = note
+        if vol and vol != 750: obj['v'] = vol
+        if grapes: obj['g'] = grapes
+        if region: obj['r'] = region
+        if vintage: obj['y'] = vintage
+        if alc: obj['al'] = alc
+        if obj:
+            projection[code] = obj
 
     tmp = TASTE_JS_PATH.with_suffix('.tmp')
     tmp.write_text('window.TASTE=' + json.dumps(projection, ensure_ascii=False, separators=(',', ':')) + ';\n', encoding='utf-8')
@@ -212,7 +230,7 @@ def refresh_taste(in_stock_only=False, force=False, limit=0, workers=6, delay=0.
                         consecutive_failures += 1
                     if len(batch) >= 50:
                         db.executemany(
-                            'INSERT OR REPLACE INTO wine_profile VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
+                            'INSERT OR REPLACE INTO wine_profile VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',
                             batch,
                         )
                         db.commit()
@@ -225,7 +243,7 @@ def refresh_taste(in_stock_only=False, force=False, limit=0, workers=6, delay=0.
                         break
             if batch:
                 db.executemany(
-                    'INSERT OR REPLACE INTO wine_profile VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
+                    'INSERT OR REPLACE INTO wine_profile VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',
                     batch,
                 )
                 db.commit()

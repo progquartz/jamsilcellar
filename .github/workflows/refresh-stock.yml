@@ -35,18 +35,24 @@ jobs:
       - name: Refresh missing wine taste profiles
         run: python3 scripts/refresh_taste.py --in-stock-only --workers 6 --limit 800
 
+      - name: Refresh liquor catalog and profiles
+        run: python3 scripts/refresh_liquor.py --in-stock-only --workers 6 --limit 250
+
+      - name: Refresh Dailyshot ratings for non-wine items
+        run: python3 scripts/refresh_liquor_ratings.py --in-stock-only --workers 6 --limit 300
+
       - name: Commit updated stock
         id: commit
         run: |
-          if git diff --quiet data/stock.sqlite dist/stock.js dist/taste.js; then
+          if git diff --quiet data/stock.sqlite dist/stock.js dist/prices.js dist/taste.js dist/liquor_catalog.js dist/liquor_taste.js dist/liquor_ratings.js; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "No stock or taste changes detected."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/stock.sqlite dist/stock.js dist/taste.js
-          git commit -m "data: 보틀벙커 재고 및 맛 프로필 자동 갱신 ($(TZ=Asia/Seoul date +%Y-%m-%d))"
+          git add data/stock.sqlite dist/stock.js dist/prices.js dist/taste.js dist/liquor_catalog.js dist/liquor_taste.js dist/liquor_ratings.js
+          git commit -m "data: 보틀벙커 재고·할인가 및 주종별 맛·평점 자동 갱신 ($(TZ=Asia/Seoul date +%Y-%m-%d))"
           git push
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
