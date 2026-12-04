@@ -197,3 +197,153 @@
 .sync-guide ol{margin:8px 0 2px;padding-left:20px;display:flex;flex-direction:column;gap:5px}
 .sync-guide code,#syncPanelGdrive code{background:#e7e5d9;padding:1px 5px;border-radius:4px;font-size:12px}
 #syncStatus{margin-top:12px;font-weight:600;color:#1b382a}
+
+/* --- Compact Header & Dual Pagination Bar --- */
+header{padding:10px 5vw;gap:12px;flex-wrap:wrap}
+main{padding:12px 5vw 28px}
+.brand{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;min-width:0}
+.brand h1{margin:0;font:700 20px/1.2 Georgia,serif;color:#1b382a;white-space:nowrap}
+.brand h1 span{font:500 13px/1 Inter,'Malgun Gothic',sans-serif;color:#5b6d62}
+#summary{margin:0;font-size:12.5px;color:#607067}
+#syncOpen{padding:6px 12px;font-size:13.5px;white-space:nowrap}
+nav{margin-bottom:10px}
+nav button{padding:7px 13px;font-size:14px}
+.filters{margin-bottom:10px}
+.filters input,.filters select{padding:7px 11px;font-size:14px}
+
+.list-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 14px;margin:0 0 12px;padding:6px 0;border-bottom:1px solid #e2e4da}
+.list-bar #count{margin:0;font-size:13px;color:#5a6b61}
+.list-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-left:auto}
+#pageSize{padding:5px 9px;font-size:13px;width:auto;min-width:0}
+
+.pager{display:flex;align-items:center;gap:4px;margin:0}
+#pager{justify-content:center;margin:20px 0 4px;gap:4px}
+.pager button{padding:5px 10px;font-size:13.5px;min-width:32px;line-height:1.2}
+.pager button:disabled{opacity:.38;cursor:default}
+.page-jump{display:inline-flex;align-items:center;gap:5px;margin:0 2px;font-size:13px;color:#55665c}
+.page-input{width:54px;padding:4px 6px;text-align:center;font-size:13px;font-weight:600;-moz-appearance:textfield}
+.page-input::-webkit-outer-spin-button,.page-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+
+@media(max-width:600px){
+ header{padding:8px 4vw}
+ main{padding:10px 4vw 24px}
+ .brand h1{font-size:18px}
+ .brand h1 span{display:none}
+ #summary{font-size:11.5px;flex-basis:100%}
+ .list-controls{width:100%;justify-content:space-between;margin-left:0}
+ .page-input{width:46px}
+}
+
+/* --- Detail Modal Top Journal, Dedicated Tasting Popup & Bottle Bunker Taste Profile --- */
+#detail{width:min(780px,95vw)}
+.detail-hero{display:flex;align-items:flex-start;gap:14px;padding-right:36px;margin-bottom:12px}
+.detail-hero .mini{float:none;flex:none;width:82px;height:110px;display:grid;place-items:center;background:#eaece4;border-radius:8px;overflow:hidden}
+.detail-hero .mini img{max-width:100%;max-height:110px;object-fit:contain;mix-blend-mode:multiply}
+.detail-title{min-width:0;flex:1}
+.detail-title small{color:#68786b;font-weight:600}
+.detail-title h2{margin:3px 0 4px;font-size:20px;line-height:1.3;color:#1b382a}
+.detail-sub{margin:0 0 6px;font-size:14px;color:#55665c}
+.detail-sub strong{color:#713f42}
+.detail-links{margin:0;display:flex;flex-wrap:wrap;gap:12px;font-size:13px}
+
+.ts-journal-top{margin:10px 0 14px;padding:12px 14px;border-radius:10px;background:#f2f1e8;border:1.5px solid #cfd4c7}
+.ts-journal-top .ts-journal-head{margin:0;padding:0;border:0}
+.ts-empty-hint{margin:8px 0 0;font-size:13px;color:#627268}
+.ts-journal-top .ts-saved-list{margin-top:10px}
+
+/* Dedicated Tasting Sheet Dialog */
+.ts-dialog{width:min(900px,96vw);max-height:92dvh;padding:0;overflow:auto;background:#faf9f3}
+.ts-dialog::backdrop{background:rgba(16,32,24,.68);backdrop-filter:blur(2px)}
+.ts-dialog-head{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;background:#1b382a;color:#fffef9}
+.ts-dialog-head strong{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ts-dialog-head .close{position:static;float:none;background:rgba(255,255,255,.14);color:#fffef9;border-color:rgba(255,255,255,.28);padding:4px 11px;line-height:1.2}
+.ts-dialog-head .close:hover{background:#c9333f;border-color:#c9333f}
+#tastingHost{padding:14px 16px 18px}
+.ts-dialog .ts-card{margin:0}
+.ts-dialog .ts-topbar{padding-right:0}
+
+/* Bottle Bunker Official Taste Profile Card */
+.bb-profile{margin:0 0 14px;padding:13px 15px;border-radius:10px;background:#fffefb;border:1.5px solid #d5d9cd;display:flex;flex-direction:column;gap:10px}
+.bb-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.bb-head strong{font-size:14.5px;color:#1b382a}
+.bb-head small{font-size:12px;color:#6d7b72}
+.bb-meters{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}
+.bb-row{display:grid;grid-template-columns:34px 40px auto 34px 26px;align-items:center;gap:6px;font-size:12.5px}
+.bb-row strong{color:#1b382a;font-size:13px}
+.bb-pole{font-size:11.5px;color:#6c7a71}
+.bb-pole.low{text-align:right}
+.bb-dots{display:inline-flex;gap:5px;justify-content:center}
+.bb-dot{width:11px;height:11px;border-radius:50%;border:1.5px solid #1b382a;background:#fff;display:inline-block}
+.bb-dot.on{background:#943f51;border-color:#943f51}
+.bb-val{font-size:11.5px;font-weight:700;color:#713f42;text-align:right}
+.bb-pairings{display:flex;flex-direction:column;gap:5px;padding-top:6px;border-top:1px solid #e6e8df}
+.bb-pairings small{font-size:12px;font-weight:600;color:#5a6b61}
+.bb-tags{display:flex;flex-wrap:wrap;gap:5px}
+.bb-tag{font-size:12px;padding:3px 9px;border-radius:999px;background:#f3f5f0;border:1px solid #d3d9cc;color:#2c4a3b}
+.bb-note{margin:0;padding:9px 11px;border-radius:7px;background:#f8f6ee;font-size:13.5px;line-height:1.6;color:#30453a}
+
+@media(max-width:640px){
+ .detail-hero{gap:10px}
+ .detail-hero .mini{width:64px;height:88px}
+ .detail-title h2{font-size:17px}
+ .bb-meters{grid-template-columns:1fr}
+ #tastingHost{padding:10px}
+}
+
+/* --- Fractional 0.1 Star Rating Control --- */
+.ts-star-picker{display:inline-flex;align-items:center;gap:8px;padding:4px 10px;border-radius:999px;background:#f7f4ec;border:1px solid #e1dfd3}
+.ts-star-track{position:relative;display:inline-block;font-size:24px;line-height:1;letter-spacing:2px;cursor:ew-resize;user-select:none;touch-action:none}
+.ts-star-track:focus-visible{outline:2px solid #926748;outline-offset:3px;border-radius:4px}
+.ts-stars-bg{color:#d2ccc0;display:block;white-space:nowrap}
+.ts-stars-fill{position:absolute;inset:0 auto 0 0;overflow:hidden;color:#c9333f;white-space:nowrap;pointer-events:none}
+.ts-star-stepper{display:inline-flex;align-items:center;gap:3px;border-left:1px solid #ddd9cc;padding-left:8px}
+.ts-card .ts-star-step{width:22px;height:22px;border-radius:50%;border:1px solid #c8cdc2;background:#fff;color:#1b382a;font:700 14px/1 Inter,sans-serif;display:grid;place-items:center;cursor:pointer}
+.ts-card .ts-star-step:hover{background:#1b382a;border-color:#1b382a;color:#fff}
+.ts-star-input{width:46px;padding:2px 4px;border:1px solid #d5d8cc;border-radius:6px;background:#fff;text-align:center;font:700 13.5px/1.2 Inter,sans-serif;color:#b8313b;-moz-appearance:textfield}
+.ts-star-input::-webkit-outer-spin-button,.ts-star-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+
+/* Saved Card Fractional Stars */
+.ts-saved-stars{display:inline-flex;align-items:center;gap:5px;vertical-align:middle}
+.ts-mini-stars{position:relative;display:inline-block;font-size:15px;line-height:1;letter-spacing:1px}
+.ts-mini-stars-bg{color:#d3cfc2;display:block;white-space:nowrap}
+.ts-mini-stars-fill{position:absolute;inset:0 auto 0 0;overflow:hidden;color:#c9333f;white-space:nowrap}
+.ts-mini-score{font:700 12.5px/1 Inter,sans-serif;color:#b8313b}
+
+/* Independent Overall / Aroma / Taste Star Controls */
+.ts-star-label{font:700 11.5px/1 Inter,'Malgun Gothic',sans-serif;color:#1b382a;white-space:nowrap}
+.ts-star-picker.is-sub{padding:3px 8px;gap:6px;background:#faf8f2}
+.ts-star-picker.is-sub .ts-star-track{font-size:18px;letter-spacing:1px}
+.ts-star-picker.is-sub .ts-star-input{width:40px;font-size:12.5px}
+.ts-star-picker.is-sub .ts-star-step{width:20px;height:20px;font-size:13px}
+.ts-star-picker.is-empty .ts-star-input{color:#8c9890}
+.ts-card .ts-star-clear{width:19px;height:19px;border-radius:50%;border:1px solid #d5d8cc;background:#fff;color:#7a8880;font-size:12px;line-height:1;display:grid;place-items:center;cursor:pointer;margin-left:1px}
+.ts-card .ts-star-clear:hover{border-color:#b8313b;color:#b8313b;background:#fff5f5}
+.ts-sub-score{display:inline-flex;align-items:center;font:600 11.5px/1 Inter,'Malgun Gothic',sans-serif;padding:3px 7px;border-radius:999px;background:#f7f4ec;border:1px solid #dfd9cb;color:#8e2a35;margin-left:5px;vertical-align:middle}
+
+/* --- Left Category Sidebar & App Shell --- */
+header,.app-shell{max-width:1540px;margin:auto}
+.app-shell{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px;align-items:start;padding:14px 4vw 28px}
+.app-shell main{max-width:none;margin:0;padding:0;min-width:0}
+
+.sidebar{position:sticky;top:14px;background:#fffef9;border:1px solid #d8dacd;border-radius:12px;padding:12px 10px;display:flex;flex-direction:column;gap:14px}
+.sb-group{display:flex;flex-direction:column;gap:4px}
+.sb-title{font:700 11px/1 Inter,'Malgun Gothic',sans-serif;letter-spacing:.12em;color:#738277;padding:2px 8px 4px}
+.sb-item{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;padding:8px 10px;border-radius:8px;border:1px solid transparent;background:transparent;color:#243d34;font-size:13.5px;font-weight:600;transition:background .12s,border-color .12s}
+.sb-item:hover{background:#f2f1e8;border-color:#dde0d4}
+.sb-item.active{background:#1b382a;border-color:#1b382a;color:#fffef9}
+.sb-item.is-empty:not(.active){color:#6d7b72;font-weight:500}
+.sb-name{display:inline-flex;align-items:center;gap:7px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-badge{font:600 11px/1 Inter,'Malgun Gothic',sans-serif;padding:3px 7px;border-radius:999px;background:#eeede4;color:#55665c;flex:none}
+.sb-item.active .sb-badge{background:rgba(255,255,255,.18);color:#fffef9}
+
+.empty-state{grid-column:1 / -1;text-align:center;padding:56px 20px;border-radius:12px;background:#fffef9;border:1.5px dashed #cfd4c7;color:#52645a}
+.empty-state strong{display:block;font-size:17px;color:#1b382a;margin-bottom:6px}
+.empty-state p{margin:0;font-size:13.5px;color:#68786b}
+
+@media(max-width:860px){
+ .app-shell{grid-template-columns:1fr;gap:12px;padding:10px 4vw 24px}
+ .sidebar{position:static;flex-direction:row;overflow-x:auto;gap:8px;padding:8px;border-radius:10px;-webkit-overflow-scrolling:touch}
+ .sb-group{flex-direction:row;align-items:center;gap:6px;flex:none}
+ .sb-title{display:none}
+ .sb-item{width:auto;padding:6px 10px;font-size:13px;white-space:nowrap;border-color:#e1e3d8;background:#f8f6ef}
+}

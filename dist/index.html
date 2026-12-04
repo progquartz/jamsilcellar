@@ -15,50 +15,70 @@
 </head>
 <body>
   <header>
-    <strong>Cellar Notes<span> / 와인 시음장</span></strong>
+    <div class="brand">
+      <h1>Cellar Notes<span> / 나의 와인 셀러</span></h1>
+      <p id="summary"></p>
+    </div>
     <button id="syncOpen">기기 동기화 ↗</button>
   </header>
-  <main>
-    <section class="mast">
-      <small>JAMSIL · WINE COLLECTION</small>
-      <h1>나의 와인 셀러</h1>
-      <p id="summary"></p>
-    </section>
-    <nav>
-      <button data-tab="official">보틀벙커 전체</button>
-      <button data-tab="jamsil">잠실점 · 데일리샷 등재</button>
-      <button data-tab="journal">시음 기록</button>
-    </nav>
-    <section class="filters">
-      <input id="search" type="search" placeholder="와인명, 품종, 생산자 검색" aria-label="검색">
-      <select id="type" aria-label="와인 종류"></select>
-      <select id="stock" aria-label="재고 상태">
-        <option value="in">재고 있음만</option>
-        <option value="">재고 전체</option>
-        <option value="out">품절만</option>
-        <option value="unknown">재고 미확인만</option>
-      </select>
-      <select id="budget" aria-label="예산">
-        <option value="">전체 가격</option>
-        <option value="20000">2만 원 이하</option>
-        <option value="30000">3만 원 이하</option>
-        <option value="50000">5만 원 이하</option>
-      </select>
-      <select id="sort" aria-label="정렬">
-        <option value="recommend">추천순</option>
-        <option value="value">가성비순</option>
-        <option value="rating">비비노순</option>
-        <option value="price">낮은 가격순</option>
-      </select>
-    </section>
-    <p id="count"></p>
-    <section id="grid"></section>
-    <div id="pager"></div>
-  </main>
+  <div class="app-shell">
+    <aside id="sidebar" class="sidebar" aria-label="카테고리 선택"></aside>
+    <main>
+      <nav id="sourceTabs">
+        <button data-tab="official">보틀벙커 전체</button>
+        <button data-tab="jamsil">잠실점 · 데일리샷 등재</button>
+      </nav>
+      <section class="filters">
+        <input id="search" type="search" placeholder="상품명, 품종, 생산자 검색" aria-label="검색">
+        <select id="type" aria-label="종류"></select>
+        <select id="stock" aria-label="재고 상태">
+          <option value="in">재고 있음만</option>
+          <option value="">재고 전체</option>
+          <option value="out">품절만</option>
+          <option value="unknown">재고 미확인만</option>
+        </select>
+        <select id="budget" aria-label="예산">
+          <option value="">전체 가격</option>
+          <option value="20000">2만 원 이하</option>
+          <option value="30000">3만 원 이하</option>
+          <option value="50000">5만 원 이하</option>
+        </select>
+        <select id="sort" aria-label="정렬">
+          <option value="recommend">추천순</option>
+          <option value="value">가성비순</option>
+          <option value="rating">비비노순</option>
+          <option value="price">낮은 가격순</option>
+        </select>
+      </section>
+      <div class="list-bar">
+        <p id="count"></p>
+        <div class="list-controls">
+          <select id="pageSize" aria-label="페이지당 표시 개수">
+            <option value="12">12개씩</option>
+            <option value="24">24개씩</option>
+            <option value="48">48개씩</option>
+            <option value="96">96개씩</option>
+            <option value="200">200개씩</option>
+          </select>
+          <div id="pagerTop" class="pager"></div>
+        </div>
+      </div>
+      <section id="grid"></section>
+      <div id="pager" class="pager"></div>
+    </main>
+  </div>
 
   <dialog id="detail">
     <button class="close" aria-label="닫기">×</button>
     <div id="inside"></div>
+  </dialog>
+
+  <dialog id="tastingDialog" class="ts-dialog">
+    <div class="ts-dialog-head">
+      <strong id="tastingDialogTitle">시음 노트 작성</strong>
+      <button type="button" class="close" aria-label="닫기">×</button>
+    </div>
+    <div id="tastingHost"></div>
   </dialog>
 
   <dialog id="sync">
@@ -111,6 +131,7 @@
 
   <script src="catalog.js"></script>
   <script src="stock.js"></script>
+  <script src="taste.js"></script>
   <script type="module" src="app.js"></script>
 </body>
 </html>
