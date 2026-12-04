@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
   <link rel="apple-touch-icon" href="assets/icon-180.png">
-  <link rel="stylesheet" href="style.css?v=20261204f">
+  <link rel="stylesheet" href="style.css?v=20261204k">
 </head>
 <body>
   <header>
@@ -29,7 +29,10 @@
         <button data-tab="jamsil">잠실점 · 데일리샷 등재</button>
       </nav>
       <section class="filters">
-        <input id="search" type="search" placeholder="상품명, 품종, 생산자 검색" aria-label="검색">
+        <div class="search-wrap" id="searchWrap">
+          <input id="search" type="search" placeholder="술 이름, 품종, 브랜드, 주종 검색" aria-label="검색" autocomplete="off">
+          <div id="searchPopover" class="search-popover" role="region" aria-label="유형별 BEST 빠른 검색" hidden></div>
+        </div>
         <select id="type" aria-label="종류"></select>
         <select id="stock" aria-label="재고 상태">
           <option value="in">재고 있음만</option>
@@ -45,12 +48,15 @@
         </select>
         <select id="sort" aria-label="정렬">
           <option value="recommend">추천순</option>
+          <option value="match">향·맛 일치도순</option>
           <option value="value">가성비순</option>
           <option value="rating">평점순</option>
           <option value="price">낮은 가격순</option>
         </select>
         <button type="button" id="saleOnly" class="sale-toggle" aria-pressed="false">할인 중만</button>
+        <button type="button" id="flavorFilterBtn" class="flavor-toggle" aria-haspopup="dialog">향·맛 세부 검색</button>
       </section>
+      <div id="activeFlavorBar" class="active-flavor-bar" hidden></div>
       <div class="list-bar">
         <p id="count"></p>
         <div class="list-controls">
@@ -80,6 +86,14 @@
       <button type="button" class="close" aria-label="닫기">×</button>
     </div>
     <div id="tastingHost"></div>
+  </dialog>
+
+  <dialog id="flavorDialog" class="ts-dialog flavor-dialog">
+    <div class="ts-dialog-head">
+      <strong id="flavorDialogTitle">향 · 맛 세부 검색</strong>
+      <button type="button" class="close" aria-label="닫기">×</button>
+    </div>
+    <div id="flavorHost"></div>
   </dialog>
 
   <dialog id="sync">
@@ -131,12 +145,13 @@
   </dialog>
 
   <script src="catalog.js"></script>
-  <script src="liquor_catalog.js?v=20261204f"></script>
-  <script src="stock.js?v=20261204f"></script>
-  <script src="prices.js?v=20261204f"></script>
-  <script src="taste.js?v=20261204f"></script>
-  <script src="liquor_taste.js?v=20261204f"></script>
-  <script src="liquor_ratings.js?v=20261204f"></script>
-  <script type="module" src="app.js?v=20261204f"></script>
+  <script src="liquor_catalog.js?v=20261204k"></script>
+  <script src="stock.js?v=20261204k"></script>
+  <script src="prices.js?v=20261204k"></script>
+  <script src="taste.js?v=20261204k"></script>
+  <script src="liquor_taste.js?v=20261204k"></script>
+  <script src="liquor_ratings.js?v=20261204k"></script>
+  <script src="flavor_index.js?v=20261204k"></script>
+  <script type="module" src="app.js?v=20261204k"></script>
 </body>
 </html>
