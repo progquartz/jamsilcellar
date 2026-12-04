@@ -264,7 +264,7 @@ nav button{padding:7px 13px;font-size:14px}
 
 /* Bottle Bunker Official Taste Profile Card */
 .bb-profile{margin:0 0 14px;padding:13px 15px;border-radius:10px;background:#fffefb;border:1.5px solid #d5d9cd;display:flex;flex-direction:column;gap:10px}
-.bb-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.bb-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding-right:40px}
 .bb-head strong{font-size:14.5px;color:#1b382a}
 .bb-head small{font-size:12px;color:#6d7b72}
 .bb-meters{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}
@@ -347,3 +347,31 @@ header,.app-shell{max-width:1540px;margin:auto}
  .sb-title{display:none}
  .sb-item{width:auto;padding:6px 10px;font-size:13px;white-space:nowrap;border-color:#e1e3d8;background:#f8f6ef}
 }
+
+/* --- Liquor Nose / Palate / Finish Card & Hexagon Row Sizing --- */
+.ts-taste-row{grid-template-columns:62px 58px 1fr 56px}
+.ts-official-hint{margin:-2px 0 0;font-size:12px;color:#52695d;background:#f1f4ef;padding:5px 9px;border-radius:6px;border-left:3px solid #1b382a}
+.lq-stages{display:flex;flex-direction:column;gap:8px}
+.lq-stage{display:grid;grid-template-columns:96px 1fr;gap:8px;align-items:start}
+.lq-stage strong{font-size:12.5px;color:#1b382a;padding-top:3px}
+.lq-tags{display:flex;flex-wrap:wrap;gap:5px}
+.lq-tag{font-size:12px;padding:3px 9px;border-radius:999px;font-weight:600}
+.lq-tag.nose{background:#f9f3e4;border:1px solid #dfd0a8;color:#7a551a}
+.lq-tag.palate{background:#fdf2f3;border:1px solid #e3b8be;color:#8e2a35}
+.lq-tag.finish{background:#eef4f0;border:1px solid #c6d7cb;color:#234937}
+.lq-sake-specs{display:flex;flex-wrap:wrap;gap:6px;padding-top:6px;border-top:1px solid #e6e8df}
+.lq-dist{display:flex;flex-direction:column;gap:6px;padding-top:6px;border-top:1px solid #e6e8df}
+.lq-dist strong{font-size:13px;color:#1b382a}
+@media(max-width:640px){
+ .ts-taste-row{grid-template-columns:54px 48px 1fr 46px;gap:4px}
+ .lq-stage{grid-template-columns:1fr;gap:4px}
+}
+
+/* --- Discount Badges & Sale-Only Toggle --- */
+.sale-toggle{padding:7px 12px;font-size:13.5px;font-weight:600;border-radius:7px;border:1px solid #d7b2b6;background:#fff9f9;color:#9c222d;white-space:nowrap;flex:none}
+.sale-toggle:hover{border-color:#c9333f;background:#fdf0f1}
+.sale-toggle.active{background:#c9333f;border-color:#c9333f;color:#fff}
+.price-sale{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px;margin-top:8px}
+.price-sale strong{margin-top:0;display:inline;color:#b82230}
+.price-sale del,.detail-del{font-size:12px;color:#8c968e}
+.dc-badge{display:inline-block;padding:2px 6px;border-radius:4px;background:#c9333f;color:#fff;font:700 11px/1.2 Inter,sans-serif;vertical-align:1px}

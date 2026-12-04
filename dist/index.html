@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
   <link rel="apple-touch-icon" href="assets/icon-180.png">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20261204">
 </head>
 <body>
   <header>
@@ -46,9 +46,10 @@
         <select id="sort" aria-label="정렬">
           <option value="recommend">추천순</option>
           <option value="value">가성비순</option>
-          <option value="rating">비비노순</option>
+          <option value="rating">평점순</option>
           <option value="price">낮은 가격순</option>
         </select>
+        <button type="button" id="saleOnly" class="sale-toggle" aria-pressed="false">할인 중만</button>
       </section>
       <div class="list-bar">
         <p id="count"></p>
@@ -130,8 +131,12 @@
   </dialog>
 
   <script src="catalog.js"></script>
-  <script src="stock.js"></script>
-  <script src="taste.js"></script>
-  <script type="module" src="app.js"></script>
+  <script src="liquor_catalog.js?v=20261204"></script>
+  <script src="stock.js?v=20261204"></script>
+  <script src="prices.js?v=20261204"></script>
+  <script src="taste.js?v=20261204"></script>
+  <script src="liquor_taste.js?v=20261204"></script>
+  <script src="liquor_ratings.js?v=20261204"></script>
+  <script type="module" src="app.js?v=20261204"></script>
 </body>
 </html>
