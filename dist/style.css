@@ -554,3 +554,11 @@ header,.app-shell{max-width:1540px;margin:auto}
 .ts-draft-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 11px;border-radius:8px;background:#f7f2df;border:1px solid #d9cba0;color:#5c4514;font-size:12.5px;font-weight:600}
 .ts-card .ts-draft-bar button{padding:3px 9px;border-radius:999px;border:1px solid #bfa96e;background:#fff;color:#5c4514;font-size:11.5px;font-weight:700;white-space:nowrap}
 .ts-card .ts-draft-bar button:hover{border-color:#8a6820;background:#fdf8e8}
+
+/* --- Sync Connected Badge & Backup UI --- */
+[hidden]{display:none!important}
+#syncOpen.is-synced{background:#eef5f0;border-color:#29523e;color:#1b382a;font-weight:700}
+.sync-meta{margin:0 0 10px;padding:6px 10px;border-radius:8px;background:#eef5f0;border:1px solid #c6d7cb;color:#1b382a;font-size:12.5px;font-weight:600}
+.sync-meta[hidden]{display:none}
+#syncPanelBackup .sync-btn-sub{background:#fffef9;color:#1b382a;border:1px solid #1b382a;font-weight:600}
+#syncPanelBackup .sync-btn-sub:hover{background:#edf2ee}

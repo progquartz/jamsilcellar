@@ -1,12 +1,12 @@
-import { all, save } from './storage.js?v=20261207b';
-import { fetchWithTimeout, safeGet, safeRemove, safeSet } from './resilience.js?v=20261207b';
+import { all, getDeletedMap, remove, save, setDeletedMap } from './storage.js?v=20261207c';
+import { fetchWithTimeout, safeGet, safeRemove, safeSet } from './resilience.js?v=20261207c';
 
-// Google Cloud Console에서 발급한 웹 OAuth 2.0 클라이언트 ID를 여기에 넣으면
-// 모든 방문자가 별도 입력 없이 바로 'Google 드라이브 동기화'를 사용할 수 있습니다.
-// (브라우저용 OAuth Client ID는 공개 식별자이며 시크릿 키를 사용하지 않습니다.)
-export const DEFAULT_GOOGLE_CLIENT_ID = '';
+// Google Cloud Console에서 발급한 웹 OAuth 2.0 클라이언트 ID (브라우저용 공개 식별자)
+export const DEFAULT_GOOGLE_CLIENT_ID = '604559919009-sshm9p7kcj4pnr5nntc7vm09vs39bjb8.apps.googleusercontent.com';
 
 const CLIENT_ID_STORAGE_KEY = 'cellarnote-gdrive-client-id';
+const LINKED_STORAGE_KEY = 'cellarnote-gdrive-linked';
+const LAST_SYNC_STORAGE_KEY = 'cellarnote-gdrive-last-sync';
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const GIS_SRC = 'https://accounts.google.com/gsi/client';
 const DRIVE_API = 'https://www.googleapis.com/drive/v3';
@@ -14,6 +14,7 @@ const DRIVE_UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3';
 const ROOT_FOLDER_NAME = 'CellarNote';
 const ENTRIES_FOLDER_NAME = 'entries';
 const SUMMARY_FILE_NAME = '나의_와인_시음기록.md';
+const DELETED_FILE_NAME = 'deleted.json';
 const UUID_JSON_RE = /^[a-f0-9-]{36}\.json$/;
 
 let gisPromise = null;
@@ -34,6 +35,14 @@ export function isDriveConnected() {
   return Boolean(cachedToken && Date.now() < cachedTokenExp - 30_000);
 }
 
+export function wasDriveLinked() {
+  return safeGet(LINKED_STORAGE_KEY, '') === '1';
+}
+
+export function getLastDriveSync() {
+  return safeGet(LAST_SYNC_STORAGE_KEY, '');
+}
+
 export function disconnectDrive() {
   if (cachedToken && window.google?.accounts?.oauth2) {
     try {
@@ -44,6 +53,7 @@ export function disconnectDrive() {
   }
   cachedToken = '';
   cachedTokenExp = 0;
+  safeRemove(LINKED_STORAGE_KEY);
 }
 
 function loadGis() {
@@ -74,7 +84,7 @@ function loadGis() {
   return gisPromise;
 }
 
-async function requestAccessToken(clientId) {
+async function requestAccessToken(clientId, { silent = false } = {}) {
   if (isDriveConnected()) return cachedToken;
   await loadGis();
   return new Promise((resolve, reject) => {
@@ -88,13 +98,15 @@ async function requestAccessToken(clientId) {
         }
         cachedToken = resp.access_token;
         cachedTokenExp = Date.now() + Number(resp.expires_in || 3600) * 1000;
+        safeSet(LINKED_STORAGE_KEY, '1');
         resolve(cachedToken);
       },
       error_callback: err => {
         reject(new Error('Google 로그인 팝업이 닫혔거나 차단되었습니다. (' + (err?.type || 'cancelled') + ')'));
       },
     });
-    tokenClient.requestAccessToken({ prompt: cachedToken ? '' : 'consent' });
+    const promptMode = silent ? 'none' : (cachedToken || wasDriveLinked() ? '' : 'consent');
+    tokenClient.requestAccessToken({ prompt: promptMode });
   });
 }
 
@@ -267,7 +279,7 @@ function toEpoch(iso) {
   return Number.isFinite(t) ? t : 0;
 }
 
-export async function syncGoogleDrive(clientIdInput, progress = () => {}) {
+export async function syncGoogleDrive(clientIdInput, progress = () => {}, { silent = false } = {}) {
   const clientId = String(clientIdInput || getSavedClientId()).trim();
   if (!clientId || !clientId.endsWith('.apps.googleusercontent.com')) {
     throw new Error('올바른 Google OAuth 클라이언트 ID(...apps.googleusercontent.com)를 입력해 주세요.');
@@ -277,19 +289,85 @@ export async function syncGoogleDrive(clientIdInput, progress = () => {}) {
   }
 
   progress('Google 계정 로그인 확인 중…');
-  const token = await requestAccessToken(clientId);
+  const token = await requestAccessToken(clientId, { silent });
 
   progress('Google Drive CellarNote 폴더 준비 중…');
   const rootFolderId = await findOrCreateFolder(token, ROOT_FOLDER_NAME, 'root');
   const entriesFolderId = await findOrCreateFolder(token, ENTRIES_FOLDER_NAME, rootFolderId);
 
   progress('시음 기록 목록 비교 중…');
-  const localMap = new Map((await all()).map(x => [x.id, x]));
+  const localMap = new Map((await all()).map(x => [String(x.id), x]));
   const remoteMap = await listEntryFiles(token, entriesFolderId);
+
+  // 0. Load & merge deletion tombstones (CellarNote/deleted.json) so deletions propagate across devices
+  const localDeleted = getDeletedMap();
+  const deletedFileMeta = await findFile(token, DELETED_FILE_NAME, rootFolderId);
+  let remoteDeleted = {};
+  if (deletedFileMeta) {
+    try {
+      const parsed = await (await driveFetch(token, `${DRIVE_API}/files/${encodeURIComponent(deletedFileMeta.id)}?alt=media`)).json();
+      if (parsed && typeof parsed === 'object') remoteDeleted = parsed;
+    } catch {
+      remoteDeleted = {};
+    }
+  }
+  const mergedDeleted = { ...remoteDeleted };
+  for (const [id, iso] of Object.entries(localDeleted)) {
+    if (toEpoch(iso) > toEpoch(mergedDeleted[id])) mergedDeleted[id] = iso;
+  }
 
   let pulled = 0;
   let pushed = 0;
   let updated = 0;
+  let deletedCount = 0;
+
+  // Apply deletions to local entries if tombstone is newer than entry's updatedAt
+  for (const [id, delIso] of Object.entries(mergedDeleted)) {
+    const delTime = toEpoch(delIso);
+    const localEntry = localMap.get(id);
+    if (localEntry) {
+      const localTime = toEpoch(localEntry.updatedAt || localEntry.date);
+      if (delTime >= localTime) {
+        await remove(id, { trackDeletion: false });
+        localMap.delete(id);
+        deletedCount++;
+      } else {
+        // Re-saved locally after deletion -> resurrect by clearing stale tombstone
+        delete mergedDeleted[id];
+      }
+    }
+  }
+
+  // Apply deletions to remote files if tombstone is newer than remote modifiedTime
+  for (const [id, delIso] of Object.entries({ ...mergedDeleted })) {
+    const delTime = toEpoch(delIso);
+    const remoteMeta = remoteMap.get(id);
+    if (remoteMeta) {
+      const remoteTime = toEpoch(remoteMeta.modifiedTime);
+      if (delTime >= remoteTime - 2000) {
+        try {
+          await driveFetch(token, `${DRIVE_API}/files/${encodeURIComponent(remoteMeta.id)}`, { method: 'DELETE' });
+        } catch {
+          // Ignore already-deleted remote file
+        }
+        remoteMap.delete(id);
+        deletedCount++;
+      } else {
+        delete mergedDeleted[id];
+      }
+    }
+  }
+
+  const finalDeleted = setDeletedMap(mergedDeleted);
+  if (JSON.stringify(finalDeleted) !== JSON.stringify(remoteDeleted)) {
+    await upsertMultipartFile(token, {
+      fileId: deletedFileMeta?.id || null,
+      name: DELETED_FILE_NAME,
+      parentId: rootFolderId,
+      mimeType: 'application/json',
+      content: JSON.stringify(finalDeleted, null, 2),
+    });
+  }
 
   // 1. Pull new or newer remote entries
   for (const [id, meta] of remoteMap) {
@@ -355,7 +433,10 @@ export async function syncGoogleDrive(clientIdInput, progress = () => {}) {
     content: buildGeminiSummaryMarkdown(merged),
   });
 
+  safeSet(LAST_SYNC_STORAGE_KEY, new Date().toISOString());
+
   const parts = [`받은 기록 ${pulled}건`, `보낸 기록 ${pushed}건`];
   if (updated) parts.push(`갱신 ${updated}건`);
+  if (deletedCount) parts.push(`삭제 반영 ${deletedCount}건`);
   return `Google 드라이브 동기화 완료 · ${parts.join(' / ')} (총 ${merged.length}건 · CellarNote 폴더 반영)`;
 }

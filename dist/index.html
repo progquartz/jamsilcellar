@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
   <link rel="apple-touch-icon" href="assets/icon-180.png">
-  <link rel="stylesheet" href="style.css?v=20261207b">
+  <link rel="stylesheet" href="style.css?v=20261207d">
 </head>
 <body>
   <header>
@@ -102,21 +102,23 @@
     <h2>기기 동기화</h2>
     <div class="sync-tabs" role="tablist">
       <button type="button" class="sync-tab active" data-sync-tab="gdrive" role="tab" aria-selected="true">Google 드라이브</button>
+      <button type="button" class="sync-tab" data-sync-tab="backup" role="tab" aria-selected="false">백업 파일 (.json)</button>
       <button type="button" class="sync-tab" data-sync-tab="s3" role="tab" aria-selected="false">S3 스토리지</button>
     </div>
 
     <div id="syncPanelGdrive" class="sync-panel">
-      <p class="sync-desc">본인의 Google 드라이브 <strong>CellarNote</strong> 폴더에 시음 기록을 저장·병합합니다. Gemini 앱(@Google Drive)에서 취향 분석에 쓸 수 있는 <code>나의_와인_시음기록.md</code> 요약본도 함께 갱신됩니다.</p>
+      <p class="sync-desc">본인의 Google 드라이브 <strong>CellarNote</strong> 폴더에 시음 기록·사진·삭제 이력을 양방향 동기화합니다. 연결 중에는 시음 기록을 저장하거나 삭제할 때마다 자동으로 반영되며, Gemini 연동용 <code>나의_와인_시음기록.md</code> 요약본도 함께 갱신됩니다.</p>
+      <p id="gdriveMeta" class="sync-meta" hidden></p>
       <form id="gdriveForm">
         <label id="gdriveClientField">Google OAuth 클라이언트 ID
           <input name="clientId" placeholder="1234567890-xxxx.apps.googleusercontent.com" autocomplete="off" required>
         </label>
         <div class="sync-actions">
-          <button type="submit" id="gdriveSyncBtn">Google 드라이브 동기화</button>
+          <button type="submit" id="gdriveSyncBtn">Google로 연결 및 동기화</button>
           <button type="button" id="gdriveDisconnect" class="sync-btn-sub" hidden>연결 해제</button>
         </div>
       </form>
-      <details class="sync-guide">
+      <details id="gdriveGuide" class="sync-guide">
         <summary>최초 1회 클라이언트 ID 발급 방법 (무료 · 5분)</summary>
         <ol>
           <li><a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Cloud Console</a>에서 프로젝트 생성 후 <strong>Google Drive API</strong> 사용 설정</li>
@@ -126,6 +128,15 @@
           <li>발급된 클라이언트 ID를 위에 붙여넣기 (브라우저에 기억되며, <code>dist/gdrive.js</code>에 넣으면 입력 없이 바로 동작)</li>
         </ol>
       </details>
+    </div>
+
+    <div id="syncPanelBackup" class="sync-panel" hidden>
+      <p class="sync-desc">로그인 없이도 모든 시음 기록과 사진을 하나의 <code>.json</code> 파일로 내려받거나, 다른 기기에서 그대로 합칠 수 있습니다. (기존 최신 기록은 덮어쓰지 않고 안전하게 병합됩니다.)</p>
+      <div class="sync-actions">
+        <button type="button" id="backupExportBtn">백업 파일 내보내기 (.json)</button>
+        <button type="button" id="backupImportBtn" class="sync-btn-sub">백업 파일 불러오기</button>
+        <input type="file" id="backupImportInput" accept="application/json,.json" hidden>
+      </div>
     </div>
 
     <div id="syncPanelS3" class="sync-panel" hidden>
@@ -146,13 +157,13 @@
   </dialog>
 
   <script src="catalog.js"></script>
-  <script src="liquor_catalog.js?v=20261207b"></script>
-  <script src="stock.js?v=20261207b"></script>
-  <script src="prices.js?v=20261207b"></script>
-  <script src="taste.js?v=20261207b"></script>
-  <script src="liquor_taste.js?v=20261207b"></script>
-  <script src="liquor_ratings.js?v=20261207b"></script>
-  <script src="flavor_index.js?v=20261207b"></script>
-  <script type="module" src="app.js?v=20261207b"></script>
+  <script src="liquor_catalog.js?v=20261207c"></script>
+  <script src="stock.js?v=20261207c"></script>
+  <script src="prices.js?v=20261207c"></script>
+  <script src="taste.js?v=20261207c"></script>
+  <script src="liquor_taste.js?v=20261207c"></script>
+  <script src="liquor_ratings.js?v=20261207c"></script>
+  <script src="flavor_index.js?v=20261207c"></script>
+  <script type="module" src="app.js?v=20261207c"></script>
 </body>
 </html>

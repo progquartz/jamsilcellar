@@ -1,7 +1,7 @@
-import {all,save,remove,syncEntries} from './storage.js?v=20261207b';
-import {DEFAULT_GOOGLE_CLIENT_ID,disconnectDrive,getSavedClientId,isDriveConnected,syncGoogleDrive} from './gdrive.js?v=20261207b';
-import {classifyGrapes,mountTastingSheet,renderSavedNote} from './tasting-sheet.js?v=20261207b';
-import {fetchWithTimeout,friendlyError,installGlobalErrorGuards,safeGet,safeSet,showToast} from './resilience.js?v=20261207b';
+import {all,exportBackupPayload,importBackupPayload,remove,save,syncEntries} from './storage.js?v=20261207c';
+import {DEFAULT_GOOGLE_CLIENT_ID,disconnectDrive,getLastDriveSync,getSavedClientId,isDriveConnected,syncGoogleDrive,wasDriveLinked} from './gdrive.js?v=20261207c';
+import {classifyGrapes,mountTastingSheet,renderSavedNote} from './tasting-sheet.js?v=20261207c';
+import {fetchWithTimeout,friendlyError,installGlobalErrorGuards,safeGet,safeSet,showToast} from './resilience.js?v=20261207c';
 import {
  countActiveCriteria,
  createEmptyFlavorFilter,
@@ -10,7 +10,7 @@ import {
  intensityDots,
  openFlavorSearchDialog,
  profileForCategory,
-} from './search-filter.js?v=20261207b';
+} from './search-filter.js?v=20261207c';
 installGlobalErrorGuards();
 const $=s=>document.querySelector(s), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const data=[...(window.CATALOG||[]),...(window.LIQUOR_CATALOG||[])], money=n=>n>0?Number(n).toLocaleString('ko-KR')+'원':'가격 미확인';
@@ -744,6 +744,7 @@ function openTastingPopup(w,editingNote=null){
    render();
    if($('#detail').open&&active===w)detail(w);
    showToast('시음 기록이 저장되었습니다.',{type:'info',duration:2500});
+   scheduleAutoDriveSync();
   },
   onCancel:()=>dlg.close()
  });
@@ -818,6 +819,7 @@ function detail(w){
      notes=await loadNotesSafe();
      profile();render();detail(w);
      showToast('시음 기록을 삭제했습니다.',{type:'info',duration:2400});
+     scheduleAutoDriveSync();
     }catch(err){
      showToast('삭제 실패 · '+friendlyError(err),{type:'error',duration:5000});
     }
@@ -826,21 +828,118 @@ function detail(w){
  }
 }
 for(const b of document.querySelectorAll('.close'))b.onclick=()=>b.closest('dialog').close();
-function updateDriveUi(){
- const field=$('#gdriveClientField'),inp=$('#gdriveForm').elements.clientId,disc=$('#gdriveDisconnect');
- if(DEFAULT_GOOGLE_CLIENT_ID){field.hidden=true;inp.required=false;inp.value=DEFAULT_GOOGLE_CLIENT_ID}
- else{field.hidden=false;inp.required=true;if(!inp.value)inp.value=getSavedClientId()}
- disc.hidden=!isDriveConnected();
+let autoSyncTimer=null,autoSyncBusy=false;
+function updateSyncHeaderBtn(stateText=''){
+ const btn=$('#syncOpen');
+ if(!btn)return;
+ if(stateText){
+  btn.textContent=stateText;
+  btn.classList.add('is-synced');
+  return;
+ }
+ if(isDriveConnected()){
+  btn.textContent='☁️ 동기화됨';
+  btn.classList.add('is-synced');
+ }else if(wasDriveLinked()){
+  btn.textContent='☁️ 기기 동기화';
+  btn.classList.remove('is-synced');
+ }else{
+  btn.textContent='기기 동기화 ↗';
+  btn.classList.remove('is-synced');
+ }
 }
+function scheduleAutoDriveSync(){
+ if(!isDriveConnected()||typeof navigator!=='undefined'&&navigator.onLine===false)return;
+ clearTimeout(autoSyncTimer);
+ autoSyncTimer=setTimeout(async()=>{
+  if(autoSyncBusy||!isDriveConnected())return;
+  autoSyncBusy=true;
+  updateSyncHeaderBtn('☁️ 동기화 중…');
+  try{
+   await syncGoogleDrive(getSavedClientId(),()=>{},{silent:true});
+   notes=await loadNotesSafe();
+   profile();render();
+   if($('#detail').open&&active)detail(active);
+  }catch(err){
+   showToast('Google 자동 동기화 지연 · '+friendlyError(err),{type:'warn',duration:4500});
+  }finally{
+   autoSyncBusy=false;
+   updateSyncHeaderBtn();
+  }
+ },700);
+}
+function updateDriveUi(){
+ const field=$('#gdriveClientField'),inp=$('#gdriveForm').elements.clientId,disc=$('#gdriveDisconnect'),guide=$('#gdriveGuide'),meta=$('#gdriveMeta'),syncBtn=$('#gdriveSyncBtn');
+ if(DEFAULT_GOOGLE_CLIENT_ID){
+  field.hidden=true;inp.required=false;inp.value=DEFAULT_GOOGLE_CLIENT_ID;
+  if(guide)guide.hidden=true;
+ }else{
+  field.hidden=false;inp.required=true;if(!inp.value)inp.value=getSavedClientId();
+  if(guide)guide.hidden=false;
+ }
+ const connected=isDriveConnected();
+ disc.hidden=!(connected||wasDriveLinked());
+ if(syncBtn)syncBtn.textContent=connected?'지금 다시 동기화':wasDriveLinked()?'Google 드라이브 다시 동기화':'Google로 연결 및 동기화';
+ if(meta){
+  const last=getLastDriveSync();
+  if(last){
+   const formatted=new Date(last).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+   meta.textContent=(connected?'● 연결됨':'○ 이전 연결됨')+' · 마지막 동기화 '+formatted;
+   meta.hidden=false;
+  }else{
+   meta.hidden=true;
+  }
+ }
+ updateSyncHeaderBtn();
+}
+updateSyncHeaderBtn();
 for(const t of document.querySelectorAll('[data-sync-tab]')){
  t.onclick=()=>{
   const mode=t.dataset.syncTab;
   for(const b of document.querySelectorAll('[data-sync-tab]')){const on=b.dataset.syncTab===mode;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on))}
   $('#syncPanelGdrive').hidden=mode!=='gdrive';
+  $('#syncPanelBackup').hidden=mode!=='backup';
   $('#syncPanelS3').hidden=mode!=='s3';
   $('#syncStatus').textContent='';
  };
 }
+$('#backupExportBtn')?.addEventListener('click',async()=>{
+ const status=t=>$('#syncStatus').textContent=t;
+ try{
+  const payload=await exportBackupPayload();
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download='cellarnote-backup-'+new Date(Date.now()+9*3600000).toISOString().slice(0,10)+'.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  status('백업 파일 다운로드 완료 · 총 '+payload.entries.length+'건');
+ }catch(err){
+  status('백업 내보내기 실패 · '+friendlyError(err));
+ }
+});
+$('#backupImportBtn')?.addEventListener('click',()=>$('#backupImportInput')?.click());
+$('#backupImportInput')?.addEventListener('change',async e=>{
+ const file=e.target.files?.[0];
+ e.target.value='';
+ if(!file)return;
+ const status=t=>$('#syncStatus').textContent=t;
+ status('백업 파일 읽는 중…');
+ try{
+  const text=await file.text();
+  const res=await importBackupPayload(JSON.parse(text));
+  notes=await loadNotesSafe();
+  profile();render();
+  status('복원 완료 · 추가 '+res.added+'건 / 갱신 '+res.updated+'건 (총 '+res.total+'건)');
+  showToast('백업 파일에서 시음 기록을 불러왔습니다.',{type:'info',duration:3000});
+  scheduleAutoDriveSync();
+ }catch(err){
+  status('불러오기 실패 · '+friendlyError(err));
+ }
+});
 $('#syncOpen').onclick=()=>{updateDriveUi();$('#syncStatus').textContent='';$('#sync').showModal()};
 $('#sync').onclose=()=>{for(const k of ['accessKeyId','secretAccessKey','sessionToken'])$('#cloud').elements[k].value=''};
 $('#gdriveDisconnect').onclick=()=>{disconnectDrive();updateDriveUi();$('#syncStatus').textContent='Google 드라이브 연결을 해제했습니다.'};

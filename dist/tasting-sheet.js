@@ -1,4 +1,4 @@
-import { friendlyError, generateUuid, safeGet, safeRemove, safeSet } from './resilience.js?v=20261207b';
+import { friendlyError, generateUuid, safeGet, safeRemove, safeSet } from './resilience.js?v=20261207c';
 
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

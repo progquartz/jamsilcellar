@@ -1,8 +1,55 @@
 import { AwsClient } from './vendor/aws4fetch.mjs';
-import { fetchWithTimeout, friendlyError, safeGet, safeSet } from './resilience.js?v=20261207b';
+import { fetchWithTimeout, friendlyError, safeGet, safeSet } from './resilience.js?v=20261207c';
 
 const MIGRATE_FLAG = 'cellarnote-migrated-to-files';
+const TOMBSTONE_KEY = 'cellarnote-deleted-tombstones';
+const TOMBSTONE_TTL_MS = 180 * 24 * 3600 * 1000;
 const IS_LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
+
+export function getDeletedMap() {
+  try {
+    const raw = safeGet(TOMBSTONE_KEY, '');
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return {};
+    const cutoff = Date.now() - TOMBSTONE_TTL_MS;
+    const clean = {};
+    for (const [id, iso] of Object.entries(parsed)) {
+      const t = Date.parse(String(iso || ''));
+      if (Number.isFinite(t) && t >= cutoff) clean[id] = String(iso);
+    }
+    return clean;
+  } catch {
+    return {};
+  }
+}
+
+export function setDeletedMap(map) {
+  const cutoff = Date.now() - TOMBSTONE_TTL_MS;
+  const clean = {};
+  for (const [id, iso] of Object.entries(map || {})) {
+    const t = Date.parse(String(iso || ''));
+    if (Number.isFinite(t) && t >= cutoff) clean[id] = String(iso);
+  }
+  safeSet(TOMBSTONE_KEY, JSON.stringify(clean));
+  return clean;
+}
+
+export function recordDeletion(id, iso = new Date().toISOString()) {
+  if (!id) return;
+  const map = getDeletedMap();
+  map[String(id)] = iso;
+  setDeletedMap(map);
+}
+
+export function clearDeletion(id) {
+  if (!id) return;
+  const map = getDeletedMap();
+  if (Object.prototype.hasOwnProperty.call(map, String(id))) {
+    delete map[String(id)];
+    setDeletedMap(map);
+  }
+}
 
 let idbPromise = null;
 
@@ -176,6 +223,7 @@ export async function all() {
 }
 
 export async function save(entry) {
+  if (entry?.id) clearDeletion(entry.id);
   if (await detectStorageMode()) {
     await fileSave(entry);
     return;
@@ -188,12 +236,54 @@ export async function save(entry) {
   }
 }
 
-export async function remove(id) {
+export async function remove(id, { trackDeletion = true } = {}) {
+  if (trackDeletion && id) recordDeletion(id);
   if (await detectStorageMode()) {
     await fileRemove(id);
     return;
   }
   await idbRemove(id);
+}
+
+export async function exportBackupPayload() {
+  const entries = await all();
+  return {
+    app: 'CellarNote',
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    entries,
+    deleted: getDeletedMap(),
+  };
+}
+
+export async function importBackupPayload(payload) {
+  const incoming = Array.isArray(payload) ? payload : Array.isArray(payload?.entries) ? payload.entries : null;
+  if (!incoming) throw new Error('올바른 CellarNote 백업 파일(.json) 형식이 아닙니다.');
+  const localMap = new Map((await all()).map(x => [String(x.id), x]));
+  let added = 0;
+  let updated = 0;
+  let skipped = 0;
+  for (const entry of incoming) {
+    if (!entry || typeof entry !== 'object' || !entry.id || typeof entry.wine !== 'string' || typeof entry.date !== 'string') {
+      skipped++;
+      continue;
+    }
+    const existing = localMap.get(String(entry.id));
+    const incTime = Date.parse(entry.updatedAt || entry.date || '') || 0;
+    const locTime = Date.parse(existing?.updatedAt || existing?.date || '') || 0;
+    if (!existing) {
+      await save(entry);
+      localMap.set(String(entry.id), entry);
+      added++;
+    } else if (incTime > locTime) {
+      await save(entry);
+      localMap.set(String(entry.id), entry);
+      updated++;
+    } else {
+      skipped++;
+    }
+  }
+  return { added, updated, skipped, total: localMap.size };
 }
 
 export async function syncEntries(config, progress) {
