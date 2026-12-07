@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
   <link rel="apple-touch-icon" href="assets/icon-180.png">
-  <link rel="stylesheet" href="style.css?v=20261207d">
+  <link rel="stylesheet" href="style.css?v=20261207e">
 </head>
 <body>
   <header>
@@ -76,8 +76,11 @@
     </main>
   </div>
 
-  <dialog id="detail">
-    <button class="close" aria-label="닫기">×</button>
+  <dialog id="detail" class="detail-dialog">
+    <div class="ts-dialog-head detail-dialog-head">
+      <strong id="detailDialogTitle">상품 상세</strong>
+      <button type="button" class="close" aria-label="닫기">×</button>
+    </div>
     <div id="inside"></div>
   </dialog>
 
@@ -164,6 +167,6 @@
   <script src="liquor_taste.js?v=20261207c"></script>
   <script src="liquor_ratings.js?v=20261207c"></script>
   <script src="flavor_index.js?v=20261207c"></script>
-  <script type="module" src="app.js?v=20261207c"></script>
+  <script type="module" src="app.js?v=20261207e"></script>
 </body>
 </html>

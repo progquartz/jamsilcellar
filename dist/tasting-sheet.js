@@ -817,11 +817,15 @@ export function renderSavedNote(note) {
   return `
     <article class="ts-saved-card" data-note-id="${esc(note.id)}">
       <div class="ts-saved-head">
-        <div>
-          <span class="ts-saved-date">${esc(note.date)}</span>
-          <span class="ts-saved-no">BOTTLE NO. ${esc(note.number || '-')}</span>
-          <span class="ts-saved-stars" aria-label="전체 평점 ${starText}점">${starHtml}</span>
-          ${subRatings}
+        <div class="ts-saved-head-main">
+          <div class="ts-saved-head-top">
+            <span class="ts-saved-date">${esc(note.date)}</span>
+            <span class="ts-saved-no">BOTTLE NO. ${esc(note.number || '-')}</span>
+          </div>
+          <div class="ts-saved-head-scores">
+            <span class="ts-saved-stars" aria-label="전체 평점 ${starText}점">${starHtml}</span>
+            ${subRatings}
+          </div>
         </div>
         <div class="ts-saved-actions">
           <button type="button" class="ts-btn-ghost" data-edit-note="${esc(note.id)}">수정</button>
@@ -928,6 +932,14 @@ export function mountTastingSheet(
     const colorName = colorMap.get(String(state.color).toLowerCase()) || ALL_COLOR_BY_HEX.get(String(state.color).toLowerCase()) || '직접 선택';
     const pairingSet = new Set(splitTags(state.pairing));
     const fl = profile.fieldLabels;
+    const mobileSwatchCols = profile.colors.length <= 8 ? 4 : profile.colors.length <= 15 ? 5 : 7;
+    const metaSummaryParts = [
+      state.kind || '',
+      state.price ? `${Number(state.price).toLocaleString('ko-KR')}원` : '',
+      state.photoDataUrl ? '사진 1장' : '',
+      state.where ? `📍 ${state.where}` : '',
+    ].filter(Boolean);
+    const metaSummaryText = metaSummaryParts.length ? metaSummaryParts.join(' · ') : '사진 추가 · 상세 정보 입력';
 
     return `
       <form id="taste" class="ts-card" novalidate>
@@ -935,7 +947,7 @@ export function mountTastingSheet(
         <div class="ts-content">
           ${restoredDraft ? `<div class="ts-draft-bar" id="tsDraftBar"><span>작성 중이던 임시 저장 내용을 불러왔습니다.</span><button type="button" id="tsClearDraftBtn">초안 비우기</button></div>` : ''}
           <div class="ts-topbar">
-            <label class="ts-inline-field">
+            <label class="ts-inline-field ts-date-field">
               <span class="ts-key">TASTING DATE</span>
               <input type="date" name="date" value="${esc(state.date)}" required>
             </label>
@@ -946,103 +958,115 @@ export function mountTastingSheet(
             </label>
           </div>
 
-          <div class="ts-upper">
-            <div class="ts-photo-box ${state.photoDataUrl ? 'has-photo' : ''}" id="tsPhotoDrop" tabindex="0" role="button" aria-label="시음 사진 선택">
-              <input type="file" accept="image/*" name="photo" id="tsPhotoInput" hidden>
-              ${
-                state.photoDataUrl
-                  ? `<img src="${esc(state.photoDataUrl)}" alt="시음 사진 미리보기"><button type="button" class="ts-photo-clear" id="tsPhotoClear" aria-label="사진 제거">×</button>`
-                  : `<div class="ts-photo-empty"><strong>사진을 넣어주세요</strong><small>클릭하거나 이미지를 끌어다 놓기</small></div>`
-              }
-            </div>
+          <div class="ts-upper-wrap" id="tsUpperWrap">
+            <button type="button" class="ts-fold-toggle" id="tsMetaToggle" aria-expanded="false" aria-controls="tsUpperBody">
+              <span class="ts-fold-main">
+                <strong>📷 사진 · 기본 정보 · 장소/페어링</strong>
+                <small id="tsMetaSummary">${esc(metaSummaryText)}</small>
+              </span>
+              <span class="ts-fold-arrow" aria-hidden="true">펼치기 ▾</span>
+            </button>
+            <div class="ts-upper" id="tsUpperBody">
+              <div class="ts-photo-box ${state.photoDataUrl ? 'has-photo' : ''}" id="tsPhotoDrop" tabindex="0" role="button" aria-label="시음 사진 선택">
+                <input type="file" accept="image/*" name="photo" id="tsPhotoInput" hidden>
+                ${
+                  state.photoDataUrl
+                    ? `<img src="${esc(state.photoDataUrl)}" alt="시음 사진 미리보기"><button type="button" class="ts-photo-clear" id="tsPhotoClear" aria-label="사진 제거">×</button>`
+                    : `<div class="ts-photo-empty"><strong>사진을 넣어주세요</strong><small>클릭하거나 이미지를 끌어다 놓기</small></div>`
+                }
+              </div>
 
-            <div class="ts-meta-sheet">
-              <label class="ts-line">
-                <span class="ts-key">NAME</span>
-                <input type="text" name="name" value="${esc(state.name)}" placeholder="상품 이름">
-              </label>
+              <div class="ts-meta-sheet">
+                <label class="ts-line">
+                  <span class="ts-key">NAME</span>
+                  <input type="text" name="name" value="${esc(state.name)}" placeholder="상품 이름">
+                </label>
 
-              <div class="ts-line ts-check-row">
-                <span class="ts-key">${esc(profile.typeLabel)}</span>
-                <div class="ts-checks">
-                  ${profile.types
-                    .map(
-                      t => `<button type="button" class="ts-check-btn ${state.kind === t.value ? 'checked' : ''}" data-type="${esc(t.value)}"><span class="ts-box">${renderCheckMark()}</span>${esc(t.label)}</button>`
-                    )
-                    .join('')}
+                <div class="ts-line ts-check-row">
+                  <span class="ts-key">${esc(profile.typeLabel)}</span>
+                  <div class="ts-checks">
+                    ${profile.types
+                      .map(
+                        t => `<button type="button" class="ts-check-btn ${state.kind === t.value ? 'checked' : ''}" data-type="${esc(t.value)}"><span class="ts-box">${renderCheckMark()}</span>${esc(t.label)}</button>`
+                      )
+                      .join('')}
+                  </div>
                 </div>
-              </div>
 
-              <div class="ts-line ts-check-row">
-                <span class="ts-key">${esc(profile.subLabel)}</span>
-                <div class="ts-checks">
-                  ${profile.subOptions
-                    .map(
-                      m => `<button type="button" class="ts-check-btn ${state.method === m.value ? 'checked' : ''}" data-method="${esc(m.value)}"><span class="ts-box">${renderCheckMark()}</span>${esc(m.label)}</button>`
-                    )
-                    .join('')}
+                <div class="ts-line ts-check-row">
+                  <span class="ts-key">${esc(profile.subLabel)}</span>
+                  <div class="ts-checks">
+                    ${profile.subOptions
+                      .map(
+                        m => `<button type="button" class="ts-check-btn ${state.method === m.value ? 'checked' : ''}" data-method="${esc(m.value)}"><span class="ts-box">${renderCheckMark()}</span>${esc(m.label)}</button>`
+                      )
+                      .join('')}
+                  </div>
                 </div>
-              </div>
 
-              <label class="ts-line">
-                <span class="ts-key">${esc(fl.grapes.label)}</span>
-                <input type="text" name="grapes" value="${esc(state.grapes)}" placeholder="${esc(fl.grapes.placeholder)}">
-              </label>
-              ${
-                profile.extraChips.length
-                  ? `<div class="ts-quick-row">${profile.extraChips.map(v => `<button type="button" class="ts-chip ${state.grapes.includes(v) ? 'on' : ''}" data-quick-extra="${esc(v)}">${esc(v)}</button>`).join('')}</div>`
-                  : ''
-              }
+                <label class="ts-line">
+                  <span class="ts-key">${esc(fl.grapes.label)}</span>
+                  <input type="text" name="grapes" value="${esc(state.grapes)}" placeholder="${esc(fl.grapes.placeholder)}">
+                </label>
+                ${
+                  profile.extraChips.length
+                    ? `<div class="ts-quick-row">${profile.extraChips.map(v => `<button type="button" class="ts-chip ${state.grapes.includes(v) ? 'on' : ''}" data-quick-extra="${esc(v)}">${esc(v)}</button>`).join('')}</div>`
+                    : ''
+                }
 
-              <label class="ts-line">
-                <span class="ts-key">${esc(fl.region.label)}</span>
-                <input type="text" name="region" value="${esc(state.region)}" placeholder="${esc(fl.region.placeholder)}">
-              </label>
+                <label class="ts-line">
+                  <span class="ts-key">${esc(fl.region.label)}</span>
+                  <input type="text" name="region" value="${esc(state.region)}" placeholder="${esc(fl.region.placeholder)}">
+                </label>
 
-              <div class="ts-line-pair">
-                <label class="ts-line">
-                  <span class="ts-key">${esc(fl.vintage.label)}</span>
-                  <input type="text" name="vintage" value="${esc(state.vintage)}" placeholder="${esc(fl.vintage.placeholder)}">
-                </label>
-                <label class="ts-line">
-                  <span class="ts-key">${esc(fl.alc.label)}</span>
-                  <input type="text" name="alc" value="${esc(state.alc)}" placeholder="${esc(fl.alc.placeholder)}">
-                </label>
-              </div>
-
-              <div class="ts-line-pair">
-                <label class="ts-line">
-                  <span class="ts-key">PRICE</span>
-                  <input type="number" name="price" min="0" value="${esc(state.price)}" placeholder="원">
-                </label>
-                <label class="ts-line">
-                  <span class="ts-key">WHERE</span>
-                  <input type="text" name="where" value="${esc(state.where)}" placeholder="시음 장소">
-                </label>
-              </div>
-              <div class="ts-quick-split">
-                <div></div>
-                <div class="ts-quick-row">
-                  ${QUICK_WHERE.map(v => `<button type="button" class="ts-chip ${state.where === v ? 'on' : ''}" data-quick-where="${v}">${v}</button>`).join('')}
+                <div class="ts-line-pair">
+                  <label class="ts-line">
+                    <span class="ts-key">${esc(fl.vintage.label)}</span>
+                    <input type="text" name="vintage" value="${esc(state.vintage)}" placeholder="${esc(fl.vintage.placeholder)}">
+                  </label>
+                  <label class="ts-line">
+                    <span class="ts-key">${esc(fl.alc.label)}</span>
+                    <input type="text" name="alc" value="${esc(state.alc)}" placeholder="${esc(fl.alc.placeholder)}">
+                  </label>
                 </div>
-              </div>
 
-              <div class="ts-line-pair">
-                <label class="ts-line">
-                  <span class="ts-key">WITH</span>
-                  <input type="text" name="with" value="${esc(state.with)}" placeholder="함께한 사람">
-                </label>
-                <label class="ts-line">
-                  <span class="ts-key">PAIRING</span>
-                  <input type="text" name="pairing" value="${esc(state.pairing)}" placeholder="페어링 안주">
-                </label>
-              </div>
-              <div class="ts-quick-split">
-                <div class="ts-quick-row">
-                  ${QUICK_WITH.map(v => `<button type="button" class="ts-chip ${state.with === v ? 'on' : ''}" data-quick-with="${v}">${v}</button>`).join('')}
+                <div class="ts-line-pair ts-pair-blocks">
+                  <div class="ts-field-block">
+                    <label class="ts-line">
+                      <span class="ts-key">PRICE</span>
+                      <input type="number" name="price" min="0" value="${esc(state.price)}" placeholder="원">
+                    </label>
+                  </div>
+                  <div class="ts-field-block">
+                    <label class="ts-line">
+                      <span class="ts-key">WHERE</span>
+                      <input type="text" name="where" value="${esc(state.where)}" placeholder="시음 장소">
+                    </label>
+                    <div class="ts-quick-row">
+                      ${QUICK_WHERE.map(v => `<button type="button" class="ts-chip ${state.where === v ? 'on' : ''}" data-quick-where="${v}">${v}</button>`).join('')}
+                    </div>
+                  </div>
                 </div>
-                <div class="ts-quick-row">
-                  ${pairingOptions.map(v => `<button type="button" class="ts-chip ${pairingSet.has(v) ? 'on' : ''}" data-quick-pairing="${esc(v)}">${esc(v)}</button>`).join('')}
+
+                <div class="ts-line-pair ts-pair-blocks">
+                  <div class="ts-field-block">
+                    <label class="ts-line">
+                      <span class="ts-key">WITH</span>
+                      <input type="text" name="with" value="${esc(state.with)}" placeholder="함께한 사람">
+                    </label>
+                    <div class="ts-quick-row">
+                      ${QUICK_WITH.map(v => `<button type="button" class="ts-chip ${state.with === v ? 'on' : ''}" data-quick-with="${v}">${v}</button>`).join('')}
+                    </div>
+                  </div>
+                  <div class="ts-field-block">
+                    <label class="ts-line">
+                      <span class="ts-key">PAIRING</span>
+                      <input type="text" name="pairing" value="${esc(state.pairing)}" placeholder="페어링 안주">
+                    </label>
+                    <div class="ts-quick-row">
+                      ${pairingOptions.map(v => `<button type="button" class="ts-chip ${pairingSet.has(v) ? 'on' : ''}" data-quick-pairing="${esc(v)}">${esc(v)}</button>`).join('')}
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1053,7 +1077,7 @@ export function mountTastingSheet(
               <span class="ts-tag-pill">COLOR</span>
               <span class="ts-hint" id="tsColorLabel">${esc(colorName)}</span>
             </div>
-            <div class="ts-color-bar" style="--swatch-cols:${profile.colors.length > 15 ? Math.ceil(profile.colors.length / 2) : profile.colors.length}" role="radiogroup" aria-label="색상 선택">
+            <div class="ts-color-bar" style="--swatch-cols:${profile.colors.length > 15 ? Math.ceil(profile.colors.length / 2) : profile.colors.length};--swatch-cols-m:${mobileSwatchCols}" role="radiogroup" aria-label="색상 선택">
               ${profile.colors
                 .map(
                   c => `<button type="button" class="ts-swatch ${state.color.toLowerCase() === c.hex ? 'checked' : ''}" data-color="${c.hex}" title="${c.name}" aria-label="${c.name}">
@@ -1095,7 +1119,7 @@ export function mountTastingSheet(
               </div>
               <div class="ts-custom-aroma">
                 <span class="ts-custom-aroma-label">직접 추가</span>
-                <input type="text" id="tsCustomAromaInput" placeholder="목록에 없는 향 직접 입력 (쉼표로 여러 개 추가 가능)">
+                <input type="text" id="tsCustomAromaInput" placeholder="목록에 없는 향 입력 (쉼표 구분)">
                 <button type="button" id="tsAddAromaBtn">+ 추가</button>
               </div>
             </div>
@@ -1106,7 +1130,7 @@ export function mountTastingSheet(
               <span class="ts-tag-pill">TASTE</span>
               <button type="button" class="ts-help-btn" id="tsTasteHelpBtn" aria-expanded="false" aria-controls="tsTasteHelp" aria-label="맛 평가 용어 설명" title="맛 평가 용어 설명">?</button>
               ${renderStarControl({ key: 'taste', label: '맛 평점', tenths: state.ratings.taste, optional: true })}
-              <span class="ts-hint">체크박스나 오른쪽 ${profile.shapeLabel}을 클릭하면 실시간 반영됩니다</span>
+              <span class="ts-hint">단계 버튼이나 ${profile.shapeLabel} 차트를 클릭하면 실시간 반영됩니다</span>
               <button type="button" class="ts-btn-ghost" id="tsClearTaste">초기화</button>
             </div>
             <div class="ts-taste-help" id="tsTasteHelp" hidden>
@@ -1132,11 +1156,12 @@ export function mountTastingSheet(
                     const val = state.taste[row.key];
                     return `<div class="ts-taste-row" data-taste-row="${esc(row.key)}">
                       <strong class="ts-taste-key" title="${esc(row.desc || '')}">${esc(row.key)}</strong>
+                      <span class="ts-pole-range" aria-hidden="true">${esc(row.low)} ↔ ${esc(row.high)}</span>
                       <span class="ts-pole low">${esc(row.low)}</span>
                       <div class="ts-taste-boxes">
                         ${[1, 2, 3, 4, 5]
                           .map(
-                            lvl => `<button type="button" class="ts-taste-box ${val === lvl ? 'checked' : ''}" data-taste-key="${esc(row.key)}" data-taste-val="${lvl}" aria-label="${esc(row.key)} ${lvl}" aria-pressed="${val === lvl}">${renderCheckMark()}</button>`
+                            lvl => `<button type="button" class="ts-taste-box ${val === lvl ? 'checked' : ''}" data-taste-key="${esc(row.key)}" data-taste-val="${lvl}" aria-label="${esc(row.key)} ${lvl}" aria-pressed="${val === lvl}"><span class="ts-taste-num" aria-hidden="true">${lvl}</span>${renderCheckMark()}</button>`
                           )
                           .join('')}
                       </div>
@@ -1157,7 +1182,7 @@ export function mountTastingSheet(
               <span class="ts-hint">키워드를 클릭하거나 자유롭게 기록하세요</span>
             </div>
             <div class="ts-quick-row ts-note-chips">
-              ${profile.quickNotes.map(phrase => `<button type="button" class="ts-chip" data-quick-note="${esc(phrase)}">+ ${esc(phrase)}</button>`).join('')}
+              ${profile.quickNotes.map(phrase => `<button type="button" class="ts-chip ${state.memo.includes(phrase) ? 'on' : ''}" data-quick-note="${esc(phrase)}">+ ${esc(phrase)}</button>`).join('')}
             </div>
             <textarea class="ts-note-pad" name="memo" rows="4" placeholder="처음 느낀 향, 입안에서의 변화, 피니시와 여운 등을 적어보세요…">${esc(state.memo)}</textarea>
           </section>
@@ -1565,7 +1590,21 @@ export function mountTastingSheet(
       const ta = form.elements.memo;
       const cur = ta.value.trim();
       ta.value = cur ? `${cur}${cur.endsWith('.') || cur.endsWith('\n') ? ' ' : ', '}${phrase}` : phrase;
+      qNote.classList.add('on');
       ta.focus();
+      return;
+    }
+
+    if (e.target.closest('#tsMetaToggle')) {
+      const wrap = form.querySelector('#tsUpperWrap');
+      const btn = form.querySelector('#tsMetaToggle');
+      if (wrap && btn) {
+        const nextOpen = !wrap.classList.contains('is-open');
+        wrap.classList.toggle('is-open', nextOpen);
+        btn.setAttribute('aria-expanded', String(nextOpen));
+        const arrow = btn.querySelector('.ts-fold-arrow');
+        if (arrow) arrow.textContent = nextOpen ? '접기 ▴' : '펼치기 ▾';
+      }
       return;
     }
 

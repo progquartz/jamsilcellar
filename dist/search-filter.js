@@ -1,4 +1,4 @@
-import { SHEET_PROFILES, profileKeyForItem } from './tasting-sheet.js?v=20261207c';
+import { SHEET_PROFILES, profileKeyForItem } from './tasting-sheet.js?v=20261207e';
 
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -361,6 +361,7 @@ export function openFlavorSearchDialog(dialogEl, hostEl, opts) {
               const picked = draft.taste[row.key] || [];
               return `<div class="fl-taste-row">
                 <strong class="ts-taste-key" title="${esc(row.desc || '')}">${esc(row.key)}</strong>
+                <span class="ts-pole-range" aria-hidden="true">${esc(row.low)} ↔ ${esc(row.high)}</span>
                 <span class="ts-pole low">${esc(row.low)}</span>
                 <div class="fl-taste-lvls">
                   ${[1, 2, 3, 4, 5].map(lvl => `
@@ -570,4 +571,6 @@ export function openFlavorSearchDialog(dialogEl, hostEl, opts) {
 
   render();
   dialogEl.showModal();
+  hostEl.scrollTop = 0;
+  dialogEl.scrollTop = 0;
 }

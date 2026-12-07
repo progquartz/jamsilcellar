@@ -1,6 +1,6 @@
 import {all,exportBackupPayload,importBackupPayload,remove,save,syncEntries} from './storage.js?v=20261207c';
 import {DEFAULT_GOOGLE_CLIENT_ID,disconnectDrive,getLastDriveSync,getSavedClientId,isDriveConnected,syncGoogleDrive,wasDriveLinked} from './gdrive.js?v=20261207c';
-import {classifyGrapes,mountTastingSheet,renderSavedNote} from './tasting-sheet.js?v=20261207c';
+import {classifyGrapes,mountTastingSheet,renderSavedNote} from './tasting-sheet.js?v=20261207e';
 import {fetchWithTimeout,friendlyError,installGlobalErrorGuards,safeGet,safeSet,showToast} from './resilience.js?v=20261207c';
 import {
  countActiveCriteria,
@@ -10,7 +10,7 @@ import {
  intensityDots,
  openFlavorSearchDialog,
  profileForCategory,
-} from './search-filter.js?v=20261207c';
+} from './search-filter.js?v=20261207e';
 installGlobalErrorGuards();
 const $=s=>document.querySelector(s), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const data=[...(window.CATALOG||[]),...(window.LIQUOR_CATALOG||[])], money=n=>n>0?Number(n).toLocaleString('ko-KR')+'원':'가격 미확인';
@@ -449,7 +449,13 @@ function render(){
   const topSub=isLiq
    ?esc(w.kind||catMeta?.label||'주류')+' · '+(w.rating?'★ '+esc(w.rating)+(w.ratingCount?' ('+Number(w.ratingCount).toLocaleString()+')':''):'평점 미확인')
    :esc(w.kind||'와인')+' · '+(w.rating?'★ '+esc(w.rating):'비비노 미확인');
-  const botSub=(historyMap.has(String(w.id))?'평가함 · ':'')+esc(scope(w))+' '+stockLabels[stock(w)[0]]+' · 가성비 '+(value(w)??'—');
+  const myEntries=historyMap.get(String(w.id));
+  const latestMy=myEntries&&myEntries.length?myEntries.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))[0]:null;
+  const myBadgeHtml=latestMy
+   ?'<span class="card-my-note">내 평가 ★ '+Number(latestMy.stars||0).toFixed(1)+(isJournal&&latestMy.date?' · '+esc(latestMy.date):'')+(myEntries.length>1?' ('+myEntries.length+'회)':'')+'</span>'
+   :'';
+  const valScore=value(w);
+  const botMetaHtml='<span class="card-meta-row"><span>'+esc(scope(w))+' '+stockLabels[stock(w)[0]]+'</span>'+(valScore!=null?'<span>가성비 '+valScore+'</span>':'')+'</span>';
   const priceHtml=w.discountPct>=1
    ?'<span class="price-sale"><span class="dc-badge">-'+w.discountPct+'%</span><del>'+money(w.basePrice)+'</del><strong>'+money(w.price)+'</strong></span>'
    :'<strong>'+money(w.price)+'</strong>';
@@ -460,11 +466,15 @@ function render(){
      +mInfo.matchedAxes.slice(0,2).map(ax=>'<span class="cm-tag is-axis">'+esc(ax.key)+' '+ax.val+'</span>').join('')
    +'</span>'
    :'';
-  return '<button class="card" data-i="'+i+'"><span class="photo">'+img(w)+'</span><span class="body"><small>'+topSub+'</small><b>'+esc(w.name)+'</b>'+priceHtml+matchHtml+'<small>'+botSub+'</small></span></button>';
+  return '<button class="card" data-i="'+i+'"><span class="photo">'+img(w)+'</span><span class="body"><small>'+topSub+'</small><b>'+esc(w.name)+'</b>'+priceHtml+myBadgeHtml+matchHtml+botMetaHtml+'</span></button>';
  }).join('')||emptyHtml;
  const pHtml=pagerHtml(page,maxPage);
- $('#pagerTop').innerHTML=pHtml;
- $('#pager').innerHTML=pHtml;
+ const showPager=maxPage>1;
+ $('#pagerTop').innerHTML=showPager?pHtml:'';
+ $('#pagerTop').hidden=!showPager;
+ $('#pager').innerHTML=showPager?pHtml:'';
+ $('#pager').hidden=!showPager;
+ $('#pageSize').hidden=list.length<=12;
  for(const b of document.querySelectorAll('[data-tab]'))b.classList.toggle('active',b.dataset.tab===tab)
 }
 profile();render();
@@ -750,6 +760,7 @@ function openTastingPopup(w,editingNote=null){
  });
  if(!dlg.open)dlg.showModal();
  dlg.scrollTop=0;
+ host.scrollTop=0;
 }
 $('#tastingDialog').onclose=()=>{$('#tastingHost').innerHTML=''};
 function renderExtractedFlavorBox(w,personalNotes){
@@ -765,7 +776,11 @@ function renderExtractedFlavorBox(w,personalNotes){
  +'</section>';
 }
 function detail(w){
+ const wasOpen=$('#detail').open;
+ const prevId=active?.id;
  active=w;const entries=historyMap.get(String(w.id))||[];
+ const detailTitleEl=$('#detailDialogTitle');
+ if(detailTitleEl)detailTitleEl.textContent=w.name||'상품 상세';
  const sorted=entries.slice().sort((a,b)=>b.date.localeCompare(a.date));
  const isLiq=w.itemTp==='LIQUOR';
  const lp=isLiq?liquorProfile(w):null;
@@ -786,13 +801,15 @@ function detail(w){
  const formulaHtml=isLiq
   ?'<details><summary>지표 계산 방식 (비와인 3기준점 · 데일리샷 보정)</summary>데일리샷 평점은 상향 평준화 경향이 있어 리뷰 수 기반 베이지안 보정(기본선 4.55 · 신뢰 가중 30건)을 먼저 적용합니다. 가격대 기대 평점은 700ml 환산가 기준으로 3만 원 이하 4.65(입문 데일리), 5만 원 4.82(조니워커 블랙급 이상적 가성비 기준), 17만 원 4.90(명작급)으로 선형 보간합니다. 가성비 100이 기준선이며 보정 평점 0.1점 차이가 지수 25입니다. 평점 미확인 상품의 추천 시작값은 85입니다.</details>'
   :'<details><summary>지표 계산 방식</summary>750ml 환산가 기준(하프·피콜로·매그넘 용량 자동 보정)으로 15,000원 3.5점, 28,000원 4.0점, 35,000원 4.3점을 선형 보간합니다. 가성비 100이 기준선이며 비비노 0.1점 차이가 지수 10입니다. 추천에는 직접 평가한 종류·생산국·품종의 선호도가 반영됩니다. 평점 또는 가격 미확인 상품의 추천 시작값은 85입니다.</details>';
+ const wideFactKeys=new Set(['재고 확인 시각','품종 · 비율','비비노','데일리샷 평점','매칭 상품명','증류소 · 양조장','할인가']);
+ const detailEnHtml=w.en?'<span class="detail-en">'+esc(w.en)+'</span>':'';
  $('#inside').innerHTML=
   '<div class="detail-hero">'
    +'<div class="mini">'+img(w)+'</div>'
    +'<div class="detail-title">'
     +'<small>'+esc(isLiq?'보틀벙커 공식 · '+(w.kind||'주류'):w.source==='official'?'공식 카탈로그':'데일리샷 잠실점 등재')+'</small>'
     +'<h2>'+esc(w.name)+'</h2>'
-    +'<p class="detail-sub">'+esc(w.en)+' · '+detailPriceHtml+'</p>'
+    +'<div class="detail-sub">'+detailEnHtml+'<span class="detail-price">'+detailPriceHtml+'</span></div>'
     +'<p class="detail-links"><a target="_blank" rel="noopener" href="'+esc(w.url)+'">'+(w.url.includes('/search?')?'보틀벙커에서 이름 검색':'보틀벙커 상품 보기')+' ↗</a> '+(w.ratingUrl?'<a target="_blank" rel="noopener" href="'+esc(w.ratingUrl)+'">'+(isLiq?'데일리샷 평점 출처':'평점 출처')+' ↗</a>':'')+'</p>'
    +'</div>'
   +'</div>'
@@ -802,9 +819,10 @@ function detail(w){
   +'</section>'
   +(isLiq?renderLiquorProfile(w):renderBunkerTaste(w))
   +renderExtractedFlavorBox(w,sorted)
-  +'<div class="facts">'+Object.entries(facts).map(([k,v])=>'<div><small>'+k+'</small><br>'+esc(show(v))+'</div>').join('')+'</div>'
+  +'<div class="facts">'+Object.entries(facts).map(([k,v])=>'<div'+(wideFactKeys.has(k)?' class="fact-wide"':'')+'><small>'+k+'</small><br>'+esc(show(v))+'</div>').join('')+'</div>'
   +formulaHtml;
- if(!$('#detail').open)$('#detail').showModal();
+ if(!wasOpen)$('#detail').showModal();
+ if(!wasOpen||prevId!==w.id){$('#inside').scrollTop=0;$('#detail').scrollTop=0}
  $('#openComposer').onclick=()=>openTastingPopup(w,null);
  const savedList=$('#savedList');
  if(savedList){
