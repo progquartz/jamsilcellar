@@ -558,6 +558,7 @@ header,.app-shell{max-width:1540px;margin:auto}
 /* --- Sync Connected Badge & Backup UI --- */
 [hidden]{display:none!important}
 #syncOpen.is-synced{background:#eef5f0;border-color:#29523e;color:#1b382a;font-weight:700}
+#syncOpen.is-expired{background:#fbf5e6;border-color:#c9a659;color:#735012;font-weight:700}
 .sync-meta{margin:0 0 10px;padding:6px 10px;border-radius:8px;background:#eef5f0;border:1px solid #c6d7cb;color:#1b382a;font-size:12.5px;font-weight:600}
 .sync-meta[hidden]{display:none}
 #syncPanelBackup .sync-btn-sub{background:#fffef9;color:#1b382a;border:1px solid #1b382a;font-weight:600}

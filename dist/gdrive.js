@@ -1,5 +1,5 @@
 import { all, getDeletedMap, remove, save, setDeletedMap } from './storage.js?v=20261207c';
-import { fetchWithTimeout, safeGet, safeRemove, safeSet } from './resilience.js?v=20261207c';
+import { fetchWithTimeout, generateUuid, safeGet, safeRemove, safeSet } from './resilience.js?v=20261207c';
 
 // Google Cloud Console에서 발급한 웹 OAuth 2.0 클라이언트 ID (브라우저용 공개 식별자)
 export const DEFAULT_GOOGLE_CLIENT_ID = '604559919009-sshm9p7kcj4pnr5nntc7vm09vs39bjb8.apps.googleusercontent.com';
@@ -7,6 +7,7 @@ export const DEFAULT_GOOGLE_CLIENT_ID = '604559919009-sshm9p7kcj4pnr5nntc7vm09vs
 const CLIENT_ID_STORAGE_KEY = 'cellarnote-gdrive-client-id';
 const LINKED_STORAGE_KEY = 'cellarnote-gdrive-linked';
 const LAST_SYNC_STORAGE_KEY = 'cellarnote-gdrive-last-sync';
+const MTIME_CACHE_KEY = 'cellarnote-gdrive-mtimes';
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const GIS_SRC = 'https://accounts.google.com/gsi/client';
 const DRIVE_API = 'https://www.googleapis.com/drive/v3';
@@ -20,6 +21,37 @@ const UUID_JSON_RE = /^[a-f0-9-]{36}\.json$/;
 let gisPromise = null;
 let cachedToken = '';
 let cachedTokenExp = 0;
+let inFlightSync = null;
+
+export function getTokenRemainingMs() {
+  if (!cachedToken) return 0;
+  return Math.max(0, cachedTokenExp - Date.now());
+}
+
+export function isSyncInProgress() {
+  return Boolean(inFlightSync);
+}
+
+function getMtimeCache() {
+  try {
+    const raw = safeGet(MTIME_CACHE_KEY, '');
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function setMtimeCache(map) {
+  safeSet(MTIME_CACHE_KEY, JSON.stringify(map || {}));
+}
+
+function entryFingerprint(entry) {
+  if (!entry || typeof entry !== 'object') return '';
+  const copy = { ...entry };
+  delete copy.updatedAt;
+  return JSON.stringify(copy);
+}
 
 export function getSavedClientId() {
   return DEFAULT_GOOGLE_CLIENT_ID || safeGet(CLIENT_ID_STORAGE_KEY, '');
@@ -54,6 +86,7 @@ export function disconnectDrive() {
   cachedToken = '';
   cachedTokenExp = 0;
   safeRemove(LINKED_STORAGE_KEY);
+  safeRemove(MTIME_CACHE_KEY);
 }
 
 function loadGis() {
@@ -175,7 +208,7 @@ async function listEntryFiles(token, folderId) {
   do {
     const url = new URL(`${DRIVE_API}/files`);
     url.searchParams.set('q', `'${escapeQueryValue(folderId)}' in parents and trashed=false`);
-    url.searchParams.set('fields', 'nextPageToken,files(id,name,modifiedTime)');
+    url.searchParams.set('fields', 'nextPageToken,files(id,name,modifiedTime,appProperties)');
     url.searchParams.set('pageSize', '1000');
     if (pageToken) url.searchParams.set('pageToken', pageToken);
     const data = await (await driveFetch(token, url)).json();
@@ -189,11 +222,12 @@ async function listEntryFiles(token, folderId) {
   return map;
 }
 
-async function upsertMultipartFile(token, { fileId, name, parentId, mimeType, content }) {
+async function upsertMultipartFile(token, { fileId, name, parentId, mimeType, content, appProperties = null }) {
   const boundary = 'cellarnote_' + Math.random().toString(36).slice(2);
   const metadata = fileId
     ? { name, mimeType }
     : { name, mimeType, parents: [parentId] };
+  if (appProperties) metadata.appProperties = appProperties;
 
   const body =
     `--${boundary}\r\n` +
@@ -280,6 +314,25 @@ function toEpoch(iso) {
 }
 
 export async function syncGoogleDrive(clientIdInput, progress = () => {}, { silent = false } = {}) {
+  if (inFlightSync) {
+    if (silent) return inFlightSync;
+    progress('진행 중인 동기화가 끝날 때까지 대기 중…');
+    try {
+      await inFlightSync;
+    } catch {
+      // Proceed with fresh manual attempt
+    }
+  }
+  const run = runSyncGoogleDrive(clientIdInput, progress, { silent });
+  inFlightSync = run;
+  try {
+    return await run;
+  } finally {
+    if (inFlightSync === run) inFlightSync = null;
+  }
+}
+
+async function runSyncGoogleDrive(clientIdInput, progress = () => {}, { silent = false } = {}) {
   const clientId = String(clientIdInput || getSavedClientId()).trim();
   if (!clientId || !clientId.endsWith('.apps.googleusercontent.com')) {
     throw new Error('올바른 Google OAuth 클라이언트 ID(...apps.googleusercontent.com)를 입력해 주세요.');
@@ -287,6 +340,10 @@ export async function syncGoogleDrive(clientIdInput, progress = () => {}, { sile
   if (!DEFAULT_GOOGLE_CLIENT_ID) {
     setSavedClientId(clientId);
   }
+
+  const prevSyncAt = toEpoch(getLastDriveSync());
+  const prevMtimes = getMtimeCache();
+  const nextMtimes = {};
 
   progress('Google 계정 로그인 확인 중…');
   const token = await requestAccessToken(clientId, { silent });
@@ -299,83 +356,95 @@ export async function syncGoogleDrive(clientIdInput, progress = () => {}, { sile
   const localMap = new Map((await all()).map(x => [String(x.id), x]));
   const remoteMap = await listEntryFiles(token, entriesFolderId);
 
-  // 0. Load & merge deletion tombstones (CellarNote/deleted.json) so deletions propagate across devices
-  const localDeleted = getDeletedMap();
-  const deletedFileMeta = await findFile(token, DELETED_FILE_NAME, rootFolderId);
-  let remoteDeleted = {};
-  if (deletedFileMeta) {
-    try {
-      const parsed = await (await driveFetch(token, `${DRIVE_API}/files/${encodeURIComponent(deletedFileMeta.id)}?alt=media`)).json();
-      if (parsed && typeof parsed === 'object') remoteDeleted = parsed;
-    } catch {
-      remoteDeleted = {};
-    }
-  }
-  const mergedDeleted = { ...remoteDeleted };
-  for (const [id, iso] of Object.entries(localDeleted)) {
-    if (toEpoch(iso) > toEpoch(mergedDeleted[id])) mergedDeleted[id] = iso;
-  }
-
   let pulled = 0;
   let pushed = 0;
   let updated = 0;
   let deletedCount = 0;
+  const conflictItems = [];
 
-  // Apply deletions to local entries if tombstone is newer than entry's updatedAt
-  for (const [id, delIso] of Object.entries(mergedDeleted)) {
-    const delTime = toEpoch(delIso);
-    const localEntry = localMap.get(id);
-    if (localEntry) {
-      const localTime = toEpoch(localEntry.updatedAt || localEntry.date);
-      if (delTime >= localTime) {
-        await remove(id, { trackDeletion: false });
-        localMap.delete(id);
-        deletedCount++;
-      } else {
-        // Re-saved locally after deletion -> resurrect by clearing stale tombstone
-        delete mergedDeleted[id];
+  // 0. Load & merge deletion tombstones (CellarNote/deleted.json)
+  {
+    const localDeleted = getDeletedMap();
+    const deletedFileMeta = await findFile(token, DELETED_FILE_NAME, rootFolderId);
+    let remoteDeleted = {};
+    if (deletedFileMeta) {
+      try {
+        const parsed = await (await driveFetch(token, `${DRIVE_API}/files/${encodeURIComponent(deletedFileMeta.id)}?alt=media`)).json();
+        if (parsed && typeof parsed === 'object') remoteDeleted = parsed;
+      } catch {
+        remoteDeleted = {};
       }
     }
-  }
+    const mergedDeleted = { ...remoteDeleted };
+    for (const [id, iso] of Object.entries(localDeleted)) {
+      if (toEpoch(iso) > toEpoch(mergedDeleted[id])) mergedDeleted[id] = iso;
+    }
 
-  // Apply deletions to remote files if tombstone is newer than remote modifiedTime
-  for (const [id, delIso] of Object.entries({ ...mergedDeleted })) {
-    const delTime = toEpoch(delIso);
-    const remoteMeta = remoteMap.get(id);
-    if (remoteMeta) {
-      const remoteTime = toEpoch(remoteMeta.modifiedTime);
-      if (delTime >= remoteTime - 2000) {
-        try {
-          await driveFetch(token, `${DRIVE_API}/files/${encodeURIComponent(remoteMeta.id)}`, { method: 'DELETE' });
-        } catch {
-          // Ignore already-deleted remote file
+    // Apply deletions to local entries if tombstone is newer than entry's updatedAt
+    for (const [id, delIso] of Object.entries(mergedDeleted)) {
+      const delTime = toEpoch(delIso);
+      const localEntry = localMap.get(id);
+      if (localEntry) {
+        const localTime = toEpoch(localEntry.updatedAt || localEntry.date);
+        if (delTime >= localTime) {
+          await remove(id, { trackDeletion: false });
+          localMap.delete(id);
+          deletedCount++;
+        } else {
+          delete mergedDeleted[id];
         }
-        remoteMap.delete(id);
-        deletedCount++;
-      } else {
-        delete mergedDeleted[id];
       }
+    }
+
+    // Apply deletions to remote files if tombstone is newer than remote logical/modified time
+    for (const [id, delIso] of Object.entries({ ...mergedDeleted })) {
+      const delTime = toEpoch(delIso);
+      const remoteMeta = remoteMap.get(id);
+      if (remoteMeta) {
+        const remoteTime = toEpoch(remoteMeta.appProperties?.updatedAt) || toEpoch(remoteMeta.modifiedTime);
+        if (delTime >= remoteTime - 2000) {
+          try {
+            await driveFetch(token, `${DRIVE_API}/files/${encodeURIComponent(remoteMeta.id)}`, { method: 'DELETE' });
+          } catch {
+            // Ignore already-deleted remote file
+          }
+          remoteMap.delete(id);
+          deletedCount++;
+        } else {
+          delete mergedDeleted[id];
+        }
+      }
+    }
+
+    const finalDeleted = setDeletedMap(mergedDeleted);
+    if (JSON.stringify(finalDeleted) !== JSON.stringify(remoteDeleted)) {
+      await upsertMultipartFile(token, {
+        fileId: deletedFileMeta?.id || null,
+        name: DELETED_FILE_NAME,
+        parentId: rootFolderId,
+        mimeType: 'application/json',
+        content: JSON.stringify(finalDeleted, null, 2),
+      });
     }
   }
 
-  const finalDeleted = setDeletedMap(mergedDeleted);
-  if (JSON.stringify(finalDeleted) !== JSON.stringify(remoteDeleted)) {
-    await upsertMultipartFile(token, {
-      fileId: deletedFileMeta?.id || null,
-      name: DELETED_FILE_NAME,
-      parentId: rootFolderId,
-      mimeType: 'application/json',
-      content: JSON.stringify(finalDeleted, null, 2),
-    });
-  }
-
-  // 1. Pull new or newer remote entries
+  // 1. Pull new or newer remote entries (preserve conflict copy if both devices edited the same note)
   for (const [id, meta] of remoteMap) {
     const localEntry = localMap.get(id);
-    const remoteTime = toEpoch(meta.modifiedTime);
     const localTime = toEpoch(localEntry?.updatedAt);
+    const propUpdated = meta.appProperties?.updatedAt || '';
+    const remoteTime = propUpdated ? toEpoch(propUpdated) : toEpoch(meta.modifiedTime);
+    const sameCachedMtime = Boolean(localEntry && prevMtimes[id] && prevMtimes[id] === meta.modifiedTime);
 
-    if (!localEntry || (remoteTime > localTime + 2000 && (!localEntry.updatedAt || remoteTime > localTime))) {
+    const shouldFetch = !localEntry || (
+      !sameCachedMtime && (
+        propUpdated
+          ? remoteTime > localTime + 1000 || (prevSyncAt > 0 && localTime > prevSyncAt + 2000 && remoteTime > prevSyncAt + 2000 && Math.abs(remoteTime - localTime) > 1000)
+          : remoteTime > localTime + 2000
+      )
+    );
+
+    if (shouldFetch) {
       const entry = await (await driveFetch(token, `${DRIVE_API}/files/${encodeURIComponent(meta.id)}?alt=media`)).json();
       if (entry?.id !== id || typeof entry.wine !== 'string' || typeof entry.date !== 'string') continue;
       if (!localEntry) {
@@ -383,60 +452,116 @@ export async function syncGoogleDrive(clientIdInput, progress = () => {}, { sile
         localMap.set(id, entry);
         pulled++;
         progress(`드라이브에서 불러오는 중… (${pulled}건)`);
-      } else if (toEpoch(entry.updatedAt) > localTime) {
-        await save(entry);
-        localMap.set(id, entry);
-        pulled++;
-        progress(`드라이브 최신 수정본 반영 중… (${pulled}건)`);
+      } else {
+        const entryTime = toEpoch(entry.updatedAt) || remoteTime;
+        const bothEdited = Boolean(
+          prevSyncAt > 0 &&
+          localTime > prevSyncAt + 2000 &&
+          entryTime > prevSyncAt + 2000 &&
+          entryFingerprint(localEntry) !== entryFingerprint(entry)
+        );
+        if (bothEdited) {
+          const remoteNewer = entryTime >= localTime;
+          const winner = remoteNewer ? entry : localEntry;
+          const loser = remoteNewer ? localEntry : entry;
+          const copyId = generateUuid();
+          const copyEntry = {
+            ...loser,
+            id: copyId,
+            memo: loser.memo && String(loser.memo).startsWith('[충돌 사본]') ? loser.memo : `[충돌 사본] ${loser.memo || ''}`.trim(),
+            updatedAt: new Date().toISOString(),
+          };
+          await save(winner);
+          localMap.set(id, winner);
+          await save(copyEntry);
+          localMap.set(copyId, copyEntry);
+          conflictItems.push({ name: winner.name || winner.wine, date: winner.date || '' });
+          if (remoteNewer) pulled++;
+          progress(`충돌 감지 · 사본 보존 중… (${conflictItems.length}건)`);
+        } else if (entryTime > localTime) {
+          await save(entry);
+          localMap.set(id, entry);
+          pulled++;
+          progress(`드라이브 최신 수정본 반영 중… (${pulled}건)`);
+        }
       }
     }
+    nextMtimes[id] = meta.modifiedTime;
   }
 
   // 2. Push local entries missing or newer than remote
   for (const [id, entry] of localMap) {
     const remoteMeta = remoteMap.get(id);
     const localTime = toEpoch(entry.updatedAt);
-    const remoteTime = toEpoch(remoteMeta?.modifiedTime);
+    const propUpdated = remoteMeta?.appProperties?.updatedAt || '';
+    const remoteTime = propUpdated ? toEpoch(propUpdated) : toEpoch(remoteMeta?.modifiedTime);
+    const appProperties = { updatedAt: entry.updatedAt || '' };
 
     if (!remoteMeta) {
-      await upsertMultipartFile(token, {
+      const uploaded = await upsertMultipartFile(token, {
         fileId: null,
         name: `${id}.json`,
         parentId: entriesFolderId,
         mimeType: 'application/json',
         content: JSON.stringify(entry, null, 2),
+        appProperties,
       });
+      nextMtimes[id] = uploaded?.modifiedTime || '';
       pushed++;
       progress(`드라이브로 올리는 중… (${pushed}건)`);
-    } else if (localTime > remoteTime + 2000) {
-      await upsertMultipartFile(token, {
+    } else if (localTime > remoteTime + (propUpdated ? 1000 : 2000)) {
+      const uploaded = await upsertMultipartFile(token, {
         fileId: remoteMeta.id,
         name: `${id}.json`,
         parentId: entriesFolderId,
         mimeType: 'application/json',
         content: JSON.stringify(entry, null, 2),
+        appProperties,
       });
+      nextMtimes[id] = uploaded?.modifiedTime || remoteMeta.modifiedTime;
       updated++;
       progress(`드라이브 기록 갱신 중… (${updated}건)`);
     }
   }
 
-  // 3. Update Gemini-readable Markdown summary in CellarNote/나의_와인_시음기록.md
-  progress('Gemini 연동용 시음 요약본 갱신 중…');
+  setMtimeCache(nextMtimes);
+
+  const conflicts = conflictItems.length;
+  const changed = pulled + pushed + updated + deletedCount + conflicts > 0;
   const merged = [...localMap.values()];
+
+  // 3. Update Gemini-readable Markdown summary only when data changed or file is missing
   const summaryExisting = await findFile(token, SUMMARY_FILE_NAME, rootFolderId);
-  await upsertMultipartFile(token, {
-    fileId: summaryExisting?.id || null,
-    name: SUMMARY_FILE_NAME,
-    parentId: rootFolderId,
-    mimeType: 'text/markdown',
-    content: buildGeminiSummaryMarkdown(merged),
-  });
+  if (changed || !summaryExisting) {
+    progress('Gemini 연동용 시음 요약본 갱신 중…');
+    await upsertMultipartFile(token, {
+      fileId: summaryExisting?.id || null,
+      name: SUMMARY_FILE_NAME,
+      parentId: rootFolderId,
+      mimeType: 'text/markdown',
+      content: buildGeminiSummaryMarkdown(merged),
+    });
+  }
 
   safeSet(LAST_SYNC_STORAGE_KEY, new Date().toISOString());
 
   const parts = [`받은 기록 ${pulled}건`, `보낸 기록 ${pushed}건`];
   if (updated) parts.push(`갱신 ${updated}건`);
   if (deletedCount) parts.push(`삭제 반영 ${deletedCount}건`);
-  return `Google 드라이브 동기화 완료 · ${parts.join(' / ')} (총 ${merged.length}건 · CellarNote 폴더 반영)`;
+  if (conflicts) parts.push(`충돌 사본 ${conflicts}건`);
+  const message = changed
+    ? `Google 드라이브 동기화 완료 · ${parts.join(' / ')} (총 ${merged.length}건)`
+    : `Google 드라이브 최신 상태 확인 완료 (변경 없음 · 총 ${merged.length}건)`;
+
+  return {
+    message,
+    changed,
+    pulled,
+    pushed,
+    updated,
+    deleted: deletedCount,
+    conflicts,
+    conflictItems,
+    total: merged.length,
+  };
 }

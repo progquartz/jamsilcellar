@@ -1,5 +1,14 @@
 import {all,exportBackupPayload,importBackupPayload,remove,save,syncEntries} from './storage.js?v=20261207c';
-import {DEFAULT_GOOGLE_CLIENT_ID,disconnectDrive,getLastDriveSync,getSavedClientId,isDriveConnected,syncGoogleDrive,wasDriveLinked} from './gdrive.js?v=20261207c';
+import {
+ DEFAULT_GOOGLE_CLIENT_ID,
+ disconnectDrive,
+ getLastDriveSync,
+ getSavedClientId,
+ getTokenRemainingMs,
+ isDriveConnected,
+ syncGoogleDrive,
+ wasDriveLinked,
+} from './gdrive.js?v=20261207f';
 import {classifyGrapes,mountTastingSheet,renderSavedNote} from './tasting-sheet.js?v=20261207e';
 import {fetchWithTimeout,friendlyError,installGlobalErrorGuards,safeGet,safeSet,showToast} from './resilience.js?v=20261207c';
 import {
@@ -846,46 +855,92 @@ function detail(w){
  }
 }
 for(const b of document.querySelectorAll('.close'))b.onclick=()=>b.closest('dialog').close();
-let autoSyncTimer=null,autoSyncBusy=false;
+let autoSyncTimer=null,periodicSyncTimer=null,autoSyncBusy=false,pendingSaveResync=false,lastBgSyncAt=0;
 function updateSyncHeaderBtn(stateText=''){
  const btn=$('#syncOpen');
  if(!btn)return;
  if(stateText){
   btn.textContent=stateText;
   btn.classList.add('is-synced');
+  btn.classList.remove('is-expired');
   return;
  }
  if(isDriveConnected()){
   btn.textContent='☁️ 동기화됨';
   btn.classList.add('is-synced');
+  btn.classList.remove('is-expired');
  }else if(wasDriveLinked()){
-  btn.textContent='☁️ 기기 동기화';
+  btn.textContent='☁️ 재연결';
   btn.classList.remove('is-synced');
+  btn.classList.add('is-expired');
  }else{
   btn.textContent='기기 동기화 ↗';
-  btn.classList.remove('is-synced');
+  btn.classList.remove('is-synced','is-expired');
+ }
+}
+function notifySyncConflicts(res){
+ if(!res?.conflicts)return;
+ const first=res.conflictItems?.[0]?.name;
+ const target=first?(res.conflicts>1?`"${first}" 외 ${res.conflicts-1}건`:`"${first}"`):`${res.conflicts}건`;
+ showToast(`⚠️ 동기화 충돌 감지 (${target}) · 둘 다 잃지 않도록 [충돌 사본]으로 보존했습니다.`,{type:'warn',duration:7000});
+}
+async function runBackgroundDriveSync({reason='save',notifyIfPulled=false}={}){
+ if(!isDriveConnected()){updateSyncHeaderBtn();return}
+ if(typeof navigator!=='undefined'&&navigator.onLine===false)return;
+ if(reason==='periodic'&&document.visibilityState==='hidden')return;
+ if(reason==='resume'&&Date.now()-lastBgSyncAt<30_000)return;
+ if(autoSyncBusy){
+  if(reason==='save')pendingSaveResync=true;
+  return;
+ }
+ autoSyncBusy=true;
+ updateSyncHeaderBtn('☁️ 동기화 중…');
+ try{
+  const res=await syncGoogleDrive(getSavedClientId(),()=>{},{silent:true});
+  lastBgSyncAt=Date.now();
+  if(res?.changed){
+   notes=await loadNotesSafe();
+   profile();render();
+   if($('#detail').open&&active&&!$('#tastingDialog').open)detail(active);
+   if(res.conflicts>0){
+    notifySyncConflicts(res);
+   }else if(notifyIfPulled&&(res.pulled>0||res.deleted>0)){
+    const bits=[];
+    if(res.pulled)bits.push('받음 '+res.pulled+'건');
+    if(res.deleted)bits.push('삭제 '+res.deleted+'건');
+    showToast('☁️ 다른 기기 변경사항 반영 ('+bits.join(' · ')+')',{type:'info',duration:3200});
+   }
+  }
+ }catch(err){
+  if(reason==='save'){
+   showToast('Google 자동 동기화 지연 · '+friendlyError(err),{type:'warn',duration:4500});
+  }
+ }finally{
+  autoSyncBusy=false;
+  updateSyncHeaderBtn();
+  if($('#sync')?.open)updateDriveUi();
+  if(pendingSaveResync){
+   pendingSaveResync=false;
+   scheduleAutoDriveSync();
+  }
  }
 }
 function scheduleAutoDriveSync(){
  if(!isDriveConnected()||typeof navigator!=='undefined'&&navigator.onLine===false)return;
  clearTimeout(autoSyncTimer);
- autoSyncTimer=setTimeout(async()=>{
-  if(autoSyncBusy||!isDriveConnected())return;
-  autoSyncBusy=true;
-  updateSyncHeaderBtn('☁️ 동기화 중…');
-  try{
-   await syncGoogleDrive(getSavedClientId(),()=>{},{silent:true});
-   notes=await loadNotesSafe();
-   profile();render();
-   if($('#detail').open&&active)detail(active);
-  }catch(err){
-   showToast('Google 자동 동기화 지연 · '+friendlyError(err),{type:'warn',duration:4500});
-  }finally{
-   autoSyncBusy=false;
-   updateSyncHeaderBtn();
-  }
- },700);
+ autoSyncTimer=setTimeout(()=>runBackgroundDriveSync({reason:'save',notifyIfPulled:false}),700);
 }
+periodicSyncTimer=setInterval(()=>runBackgroundDriveSync({reason:'periodic',notifyIfPulled:true}),5*60*1000);
+setInterval(()=>updateSyncHeaderBtn(),60_000);
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState==='visible'){
+  updateSyncHeaderBtn();
+  runBackgroundDriveSync({reason:'resume',notifyIfPulled:true});
+ }
+});
+window.addEventListener('online',()=>{
+ runBackgroundDriveSync({reason:'resume',notifyIfPulled:true});
+});
 function updateDriveUi(){
  const field=$('#gdriveClientField'),inp=$('#gdriveForm').elements.clientId,disc=$('#gdriveDisconnect'),guide=$('#gdriveGuide'),meta=$('#gdriveMeta'),syncBtn=$('#gdriveSyncBtn');
  if(DEFAULT_GOOGLE_CLIENT_ID){
@@ -897,12 +952,17 @@ function updateDriveUi(){
  }
  const connected=isDriveConnected();
  disc.hidden=!(connected||wasDriveLinked());
- if(syncBtn)syncBtn.textContent=connected?'지금 다시 동기화':wasDriveLinked()?'Google 드라이브 다시 동기화':'Google로 연결 및 동기화';
+ if(syncBtn)syncBtn.textContent=connected?'지금 다시 동기화':wasDriveLinked()?'Google 드라이브 다시 연결 및 동기화':'Google로 연결 및 동기화';
  if(meta){
   const last=getLastDriveSync();
-  if(last){
-   const formatted=new Date(last).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
-   meta.textContent=(connected?'● 연결됨':'○ 이전 연결됨')+' · 마지막 동기화 '+formatted;
+  const remMin=Math.max(1,Math.round(getTokenRemainingMs()/60000));
+  if(connected){
+   const formatted=last?new Date(last).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'방금';
+   meta.textContent='● 연결됨 (약 '+remMin+'분 유지 · 5분마다 자동) · 마지막 '+formatted;
+   meta.hidden=false;
+  }else if(last||wasDriveLinked()){
+   const formatted=last?new Date(last).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'이전 기록';
+   meta.textContent='○ 이전 연결됨 · 다시 연결하면 자동 동기화 재개 (마지막 '+formatted+')';
    meta.hidden=false;
   }else{
    meta.hidden=true;
@@ -966,7 +1026,12 @@ $('#gdriveForm').onsubmit=async e=>{
  const b=$('#gdriveSyncBtn');b.disabled=true;
  const status=t=>$('#syncStatus').textContent=t;
  status('연결 준비 중…');
- try{status(await syncGoogleDrive(e.target.elements.clientId.value,status))}
+ try{
+  const res=await syncGoogleDrive(e.target.elements.clientId.value,status);
+  lastBgSyncAt=Date.now();
+  status(res.message);
+  notifySyncConflicts(res);
+ }
  catch(err){status('동기화 실패 · '+friendlyError(err))}
  finally{
   try{notes=await loadNotesSafe();profile();render();updateDriveUi()}
