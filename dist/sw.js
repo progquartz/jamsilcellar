@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cellarnote-v11';
+const CACHE_NAME = 'cellarnote-v13';
 
 self.addEventListener('install', event => {
   self.skipWaiting();
@@ -28,9 +28,13 @@ self.addEventListener('fetch', event => {
       caches.open(CACHE_NAME).then(async cache => {
         const hit = await cache.match(req);
         if (hit) return hit;
-        const res = await fetch(req);
-        if (res.ok) cache.put(req, res.clone());
-        return res;
+        try {
+          const res = await fetch(req);
+          if (res.ok) cache.put(req, res.clone()).catch(() => {});
+          return res;
+        } catch {
+          return new Response('', { status: 503 });
+        }
       })
     );
     return;
@@ -42,10 +46,17 @@ self.addEventListener('fetch', event => {
       .then(res => {
         if (res.ok) {
           const copy = res.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(req, copy));
+          caches.open(CACHE_NAME).then(cache => cache.put(req, copy).catch(() => {})).catch(() => {});
         }
         return res;
       })
-      .catch(() => caches.match(req))
+      .catch(async () => {
+        const hit = await caches.match(req);
+        if (hit) return hit;
+        return new Response('오프라인 상태입니다. 인터넷 연결 후 새로고침해 주세요.', {
+          status: 503,
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+        });
+      })
   );
 });

@@ -1,6 +1,7 @@
-import {all,save,remove,syncEntries} from './storage.js?v=20261204m';
-import {DEFAULT_GOOGLE_CLIENT_ID,disconnectDrive,getSavedClientId,isDriveConnected,syncGoogleDrive} from './gdrive.js?v=20261204m';
-import {classifyGrapes,mountTastingSheet,renderSavedNote} from './tasting-sheet.js?v=20261204m';
+import {all,save,remove,syncEntries} from './storage.js?v=20261207b';
+import {DEFAULT_GOOGLE_CLIENT_ID,disconnectDrive,getSavedClientId,isDriveConnected,syncGoogleDrive} from './gdrive.js?v=20261207b';
+import {classifyGrapes,mountTastingSheet,renderSavedNote} from './tasting-sheet.js?v=20261207b';
+import {fetchWithTimeout,friendlyError,installGlobalErrorGuards,safeGet,safeSet,showToast} from './resilience.js?v=20261207b';
 import {
  countActiveCriteria,
  createEmptyFlavorFilter,
@@ -9,7 +10,8 @@ import {
  intensityDots,
  openFlavorSearchDialog,
  profileForCategory,
-} from './search-filter.js?v=20261204m';
+} from './search-filter.js?v=20261207b';
+installGlobalErrorGuards();
 const $=s=>document.querySelector(s), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const data=[...(window.CATALOG||[]),...(window.LIQUOR_CATALOG||[])], money=n=>n>0?Number(n).toLocaleString('ko-KR')+'원':'가격 미확인';
 const show=x=>x==null||x===''||Array.isArray(x)&&!x.length?'미확인':typeof x==='object'?JSON.stringify(x):String(x);
@@ -97,10 +99,18 @@ const CATEGORIES=[
 ];
 function itemCategory(w){return w.category||'wine'}
 const PAGE_SIZE_KEY='cellarnote-page-size', VALID_SIZES=[12,24,48,96,200];
-let pageSize=Number(localStorage.getItem(PAGE_SIZE_KEY));
+let pageSize=Number(safeGet(PAGE_SIZE_KEY,'24'));
 if(!VALID_SIZES.includes(pageSize))pageSize=24;
 $('#pageSize').value=String(pageSize);
-let notes=await all(),category='all',tab='official',saleOnly=false,page=0,maxPage=1,list=[],active,historyMap,preferences;
+async function loadNotesSafe(){
+ try{return await all()}
+ catch(err){
+  console.error('[CellarNote loadNotes]',err);
+  showToast('저장된 시음 기록을 불러오지 못했습니다 · '+friendlyError(err),{type:'warn',duration:6000});
+  return [];
+ }
+}
+let notes=await loadNotesSafe(),category='all',tab='official',saleOnly=false,page=0,maxPage=1,list=[],active,historyMap,preferences;
 const flavorFilters={
  wine:createEmptyFlavorFilter('wine'),
  whisky:createEmptyFlavorFilter('whisky'),
@@ -563,7 +573,7 @@ $('#pageSize').onchange=e=>{
  if(!VALID_SIZES.includes(next))return;
  const firstIdx=page*pageSize;
  pageSize=next;
- localStorage.setItem(PAGE_SIZE_KEY,String(pageSize));
+ safeSet(PAGE_SIZE_KEY,String(pageSize));
  page=Math.floor(firstIdx/pageSize);
  render();
 };
@@ -693,7 +703,7 @@ async function openWine(w){
  if((w.tasteFetched||hasProfile)||!code||!['localhost','127.0.0.1'].includes(location.hostname))return;
  w.tasteFetched=true;
  try{
-  const res=await fetch('/wine-detail?id='+encodeURIComponent(w.id)+'&item_cd='+encodeURIComponent(code));
+  const res=await fetchWithTimeout('/wine-detail?id='+encodeURIComponent(w.id)+'&item_cd='+encodeURIComponent(code),{},{timeoutMs:6000});
   if(!res.ok)return;
   const extra=await res.json();
   if(extra.liquorProfile)w.liquorProfile=extra.liquorProfile;
@@ -729,10 +739,11 @@ function openTastingPopup(w,editingNote=null){
   onSubmit:async entry=>{
    await save(entry);
    dlg.close();
-   notes=await all();
+   notes=await loadNotesSafe();
    profile();
    render();
    if($('#detail').open&&active===w)detail(w);
+   showToast('시음 기록이 저장되었습니다.',{type:'info',duration:2500});
   },
   onCancel:()=>dlg.close()
  });
@@ -800,7 +811,17 @@ function detail(w){
    const editBtn=e.target.closest('[data-edit-note]');
    if(editBtn){const target=sorted.find(x=>x.id===editBtn.dataset.editNote);if(target)openTastingPopup(w,target);return}
    const delBtn=e.target.closest('[data-delete-note]');
-   if(delBtn){if(!confirm('이 시음 기록을 삭제할까요?'))return;await remove(delBtn.dataset.deleteNote);notes=await all();profile();render();detail(w)}
+   if(delBtn){
+    if(!confirm('이 시음 기록을 삭제할까요?'))return;
+    try{
+     await remove(delBtn.dataset.deleteNote);
+     notes=await loadNotesSafe();
+     profile();render();detail(w);
+     showToast('시음 기록을 삭제했습니다.',{type:'info',duration:2400});
+    }catch(err){
+     showToast('삭제 실패 · '+friendlyError(err),{type:'error',duration:5000});
+    }
+   }
   };
  }
 }
@@ -829,8 +850,22 @@ $('#gdriveForm').onsubmit=async e=>{
  const status=t=>$('#syncStatus').textContent=t;
  status('연결 준비 중…');
  try{status(await syncGoogleDrive(e.target.elements.clientId.value,status))}
- catch(err){status('동기화 실패 · '+err.message)}
- finally{notes=await all();profile();render();updateDriveUi();b.disabled=false}
+ catch(err){status('동기화 실패 · '+friendlyError(err))}
+ finally{
+  try{notes=await loadNotesSafe();profile();render();updateDriveUi()}
+  finally{b.disabled=false}
+ }
 };
-$('#cloud').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;const status=t=>$('#syncStatus').textContent=t;status('연결 중…');try{status(await syncEntries(Object.fromEntries(new FormData(e.target)),status))}catch(err){status('동기화 실패 · '+err.message)}finally{notes=await all();profile();render();b.disabled=false}};
+$('#cloud').onsubmit=async e=>{
+ e.preventDefault();
+ const b=e.target.querySelector('button');b.disabled=true;
+ const status=t=>$('#syncStatus').textContent=t;
+ status('연결 중…');
+ try{status(await syncEntries(Object.fromEntries(new FormData(e.target)),status))}
+ catch(err){status('동기화 실패 · '+friendlyError(err))}
+ finally{
+  try{notes=await loadNotesSafe();profile();render()}
+  finally{b.disabled=false}
+ }
+};
 if(location.protocol==='https:'&&'serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{})}

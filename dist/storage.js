@@ -1,61 +1,133 @@
 import { AwsClient } from './vendor/aws4fetch.mjs';
+import { fetchWithTimeout, friendlyError, safeGet, safeSet } from './resilience.js?v=20261207b';
 
 const MIGRATE_FLAG = 'cellarnote-migrated-to-files';
 const IS_LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 
 let idbPromise = null;
+
+function resetDb() {
+  const prev = idbPromise;
+  idbPromise = null;
+  if (prev) {
+    prev.then(db => {
+      try { db?.close?.(); } catch {}
+    }).catch(() => {});
+  }
+}
+
 function getDb() {
   if (!idbPromise) {
     idbPromise = new Promise((resolve, reject) => {
       const req = indexedDB.open('cellar-notes-v1', 1);
-      req.onupgradeneeded = () => req.result.createObjectStore('entries', { keyPath: 'id' });
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains('entries')) {
+          req.result.createObjectStore('entries', { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = () => {
+        const db = req.result;
+        db.onclose = () => {
+          if (idbPromise) idbPromise = null;
+        };
+        db.onversionchange = () => {
+          try { db.close(); } catch {}
+          idbPromise = null;
+        };
+        db.onerror = () => {};
+        resolve(db);
+      };
+      req.onerror = () => {
+        idbPromise = null;
+        reject(req.error);
+      };
+      req.onblocked = () => {
+        idbPromise = null;
+        reject(new Error('IndexedDB 연결이 다른 탭에 의해 차단되었습니다.'));
+      };
     });
   }
   return idbPromise;
 }
 
+// iOS Safari / WebKit often terminates idle IndexedDB connections when backgrounded
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => resetDb());
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') resetDb();
+  });
+}
+
+function isStaleIdbError(err) {
+  const name = String(err?.name || '');
+  const msg = String(err?.message || err || '').toLowerCase();
+  return (
+    name === 'InvalidStateError' ||
+    name === 'AbortError' ||
+    name === 'UnknownError' ||
+    msg.includes('closing') ||
+    msg.includes('closed') ||
+    msg.includes('connection')
+  );
+}
+
+async function withIdb(run) {
+  let lastErr;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const db = await getDb();
+      return await run(db);
+    } catch (err) {
+      lastErr = err;
+      if (!isStaleIdbError(err) || attempt === 2) throw err;
+      resetDb();
+      await new Promise(r => setTimeout(r, 40 * (attempt + 1)));
+    }
+  }
+  throw lastErr;
+}
+
 async function idbAll() {
-  const db = await getDb();
-  return new Promise((resolve, reject) => {
-    const r = db.transaction('entries').objectStore('entries').getAll();
+  return withIdb(db => new Promise((resolve, reject) => {
+    const tx = db.transaction('entries', 'readonly');
+    const r = tx.objectStore('entries').getAll();
     r.onsuccess = () => resolve(r.result);
     r.onerror = () => reject(r.error);
-  });
+    tx.onabort = () => reject(tx.error || new DOMException('Transaction aborted', 'AbortError'));
+  }));
 }
 
 async function idbSave(entry) {
-  const db = await getDb();
-  return new Promise((resolve, reject) => {
+  return withIdb(db => new Promise((resolve, reject) => {
     const tx = db.transaction('entries', 'readwrite');
     tx.objectStore('entries').put(entry);
-    tx.oncomplete = resolve;
+    tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
-  });
+    tx.onabort = () => reject(tx.error || new DOMException('Transaction aborted', 'AbortError'));
+  }));
 }
 
 async function idbRemove(id) {
-  const db = await getDb();
-  return new Promise((resolve, reject) => {
+  return withIdb(db => new Promise((resolve, reject) => {
     const tx = db.transaction('entries', 'readwrite');
     tx.objectStore('entries').delete(id);
-    tx.oncomplete = resolve;
+    tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
-  });
+    tx.onabort = () => reject(tx.error || new DOMException('Transaction aborted', 'AbortError'));
+  }));
 }
 
 async function fileSave(entry) {
-  const res = await fetch('/__entries/' + encodeURIComponent(entry.id), {
+  const res = await fetchWithTimeout('/__entries/' + encodeURIComponent(entry.id), {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(entry),
-  });
+  }, { timeoutMs: 12000, retries: 1 });
   if (!res.ok) throw Error('로컬 파일 저장 실패 (' + res.status + ')');
 }
 
 async function fileRemove(id) {
-  const res = await fetch('/__entries/' + encodeURIComponent(id), { method: 'DELETE' });
+  const res = await fetchWithTimeout('/__entries/' + encodeURIComponent(id), { method: 'DELETE' }, { timeoutMs: 12000, retries: 1 });
   if (!res.ok) throw Error('로컬 파일 삭제 실패 (' + res.status + ')');
 }
 
@@ -65,12 +137,12 @@ function detectStorageMode() {
     storageModePromise = (async () => {
       if (!IS_LOCAL) return false;
       try {
-        const res = await fetch('/__entries', { cache: 'no-store' });
+        const res = await fetchWithTimeout('/__entries', { cache: 'no-store' }, { timeoutMs: 3500 });
         if (!res.ok) return false;
         const data = await res.json();
         if (data?.storage !== 'file' || !Array.isArray(data.entries)) return false;
 
-        if (!localStorage.getItem(MIGRATE_FLAG)) {
+        if (!safeGet(MIGRATE_FLAG)) {
           try {
             const existingIds = new Set(data.entries.map(x => x.id));
             const legacy = await idbAll();
@@ -79,7 +151,7 @@ function detectStorageMode() {
                 await fileSave(item);
               }
             }
-            localStorage.setItem(MIGRATE_FLAG, '1');
+            safeSet(MIGRATE_FLAG, '1');
           } catch {
             // Keep running even if IndexedDB is unavailable
           }
@@ -95,7 +167,7 @@ function detectStorageMode() {
 
 export async function all() {
   if (await detectStorageMode()) {
-    const res = await fetch('/__entries', { cache: 'no-store' });
+    const res = await fetchWithTimeout('/__entries', { cache: 'no-store' }, { timeoutMs: 10000, retries: 1 });
     if (!res.ok) throw Error('로컬 시음 기록 조회 실패 (' + res.status + ')');
     const data = await res.json();
     return Array.isArray(data.entries) ? data.entries : [];
@@ -108,7 +180,12 @@ export async function save(entry) {
     await fileSave(entry);
     return;
   }
-  await idbSave(entry);
+  try {
+    await idbSave(entry);
+  } catch (err) {
+    if (err?.name === 'QuotaExceededError') throw err;
+    throw new Error(friendlyError(err));
+  }
 }
 
 export async function remove(id) {
@@ -120,6 +197,9 @@ export async function remove(id) {
 }
 
 export async function syncEntries(config, progress) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    throw Error('현재 오프라인 상태입니다. 인터넷 연결 후 다시 시도해 주세요.');
+  }
   const { endpoint, bucket, region, prefix, accessKeyId, secretAccessKey, sessionToken } = config;
   const base = new URL(endpoint);
   if (base.protocol !== 'https:' || base.username || base.password || base.search || base.hash) throw Error('HTTPS 엔드포인트 주소를 확인하세요.');
@@ -127,7 +207,16 @@ export async function syncEntries(config, progress) {
   const folder = prefix.replace(/^\/+|\/+$/g, '') + '/entries/';
   const root = base.href.replace(/\/$/, '') + '/' + bucket + '/';
   const client = new AwsClient({ accessKeyId, secretAccessKey, sessionToken: sessionToken || undefined, region, service: 's3' });
-  async function request(url, opts) { const res = await client.fetch(url, opts); if (!res.ok) throw Error('S3 응답 ' + res.status + ' · 주소, 권한, CORS 설정을 확인하세요.'); return res; }
+  async function request(url, opts) {
+    const res = await fetchWithTimeout(url, opts, {
+      timeoutMs: 20000,
+      retries: 1,
+      requireOnline: true,
+      fetcher: (u, o) => client.fetch(u, o),
+    });
+    if (!res.ok) throw Error('S3 응답 ' + res.status + ' · 주소, 권한, CORS 설정을 확인하세요.');
+    return res;
+  }
   const local = new Map((await all()).map(x => [x.id, x]));
   const keys = new Set(); let token = '';
   do {

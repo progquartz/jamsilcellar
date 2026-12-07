@@ -1,4 +1,51 @@
+import { friendlyError, generateUuid, safeGet, safeRemove, safeSet } from './resilience.js?v=20261207b';
+
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+async function compressPhotoFile(file, maxDim = 1200, quality = 0.82) {
+  // Path 1: createImageBitmap (fast on modern browsers)
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bitmap = await createImageBitmap(file);
+      try {
+        const scale = Math.min(1, maxDim / Math.max(bitmap.width || 1, bitmap.height || 1));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('Canvas context unavailable');
+        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL('image/jpeg', quality);
+      } finally {
+        bitmap.close?.();
+      }
+    } catch {
+      // Fall through to HTMLImageElement fallback (critical for iOS Safari HEIC / 48MP photos)
+    }
+  }
+  // Path 2: HTMLImageElement + ObjectURL fallback
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('사진을 변환하지 못했습니다. 다른 형식(JPG/PNG)으로 시도해 주세요.'));
+      el.src = url;
+    });
+    const w = img.naturalWidth || img.width || 1;
+    const h = img.naturalHeight || img.height || 1;
+    const scale = Math.min(1, maxDim / Math.max(w, h));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(w * scale));
+    canvas.height = Math.max(1, Math.round(h * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('사진 캔버스 생성에 실패했습니다.');
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', quality);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
 
 const SVG_ICONS = {
   lime: '<svg viewBox="0 0 28 28" aria-hidden="true"><ellipse cx="14" cy="15" rx="9" ry="7.5" fill="#88c440" stroke="#5b9122" stroke-width="1.4"/><path d="M14 7.5c1-3 4-4 6-3-1 2.5-3 3.5-6 3z" fill="#529a2e"/></svg>',
@@ -821,40 +868,55 @@ export function mountTastingSheet(
       : wine.vintage || '';
   const defaultAlc = officialProfile?.alc || wine.alc || '';
 
+  const draftKey = !initialNote ? `cellarnote-draft:${wine.id}` : '';
+  let restoredDraft = null;
+  if (draftKey) {
+    try {
+      const rawDraft = safeGet(draftKey, '');
+      if (rawDraft) {
+        const parsed = JSON.parse(rawDraft);
+        if (parsed && typeof parsed === 'object') restoredDraft = parsed;
+      }
+    } catch {
+      safeRemove(draftKey);
+    }
+  }
+  const srcNote = initialNote || restoredDraft;
+
   const tasteInit = {};
   for (const row of profile.tasteRows) {
-    tasteInit[row.key] = Number(initialNote?.[row.key]) || 0;
+    tasteInit[row.key] = Number(srcNote?.[row.key]) || 0;
   }
 
   const state = {
     id: initialNote?.id || null,
     profileType: profileId,
-    date: initialNote?.date || todayISO(),
-    number: initialNote?.number || nextNumber,
+    date: srcNote?.date || todayISO(),
+    number: srcNote?.number || nextNumber,
     ratings: {
-      overall: initialNote?.stars != null && initialNote.stars !== '' ? clampTenths(initialNote.stars) : 40,
-      aroma: parseOptionalTenths(initialNote?.aromaStars),
-      taste: parseOptionalTenths(initialNote?.tasteStars),
+      overall: srcNote?.stars != null && srcNote.stars !== '' ? clampTenths(srcNote.stars) : 40,
+      aroma: parseOptionalTenths(srcNote?.aromaStars),
+      taste: parseOptionalTenths(srcNote?.tasteStars),
     },
-    name: initialNote?.name || wine.name || '',
-    kind: inferredType || initialNote?.kind || wine.kind || '',
+    name: srcNote?.name || wine.name || '',
+    kind: (srcNote?.kind || inferredType || wine.kind || ''),
     method:
-      initialNote?.method && initialNote.method !== '미확인'
-        ? initialNote.method
+      srcNote?.method && srcNote.method !== '미확인'
+        ? srcNote.method
         : inferSubOption(wine.kind, profileId),
-    grapes: initialNote?.grapes ?? defaultGrapes,
-    region: initialNote?.region ?? defaultRegion,
-    vintage: initialNote?.vintage ?? defaultVintage,
-    alc: initialNote?.alc ?? defaultAlc,
-    price: initialNote?.price ?? wine.price ?? '',
-    where: initialNote?.where || '',
-    with: initialNote?.with || '',
-    pairing: initialNote?.pairing || '',
-    color: initialNote?.color || defaultColorForProfile(profileId, inferredType, fullNameText),
-    aromas: new Set(splitTags(initialNote?.aromas)),
+    grapes: srcNote?.grapes ?? defaultGrapes,
+    region: srcNote?.region ?? defaultRegion,
+    vintage: srcNote?.vintage ?? defaultVintage,
+    alc: srcNote?.alc ?? defaultAlc,
+    price: srcNote?.price ?? wine.price ?? '',
+    where: srcNote?.where || '',
+    with: srcNote?.with || '',
+    pairing: srcNote?.pairing || '',
+    color: srcNote?.color || defaultColorForProfile(profileId, inferredType, fullNameText),
+    aromas: new Set(splitTags(srcNote?.aromas)),
     aromaCat: 'all',
     taste: tasteInit,
-    memo: initialNote?.memo || '',
+    memo: srcNote?.memo || '',
     photoDataUrl: initialNote?.photo || '',
     photoFile: null,
   };
@@ -871,6 +933,7 @@ export function mountTastingSheet(
       <form id="taste" class="ts-card" novalidate>
         <div class="ts-ribbon" aria-hidden="true"><span>${esc(profile.ribbon)}</span></div>
         <div class="ts-content">
+          ${restoredDraft ? `<div class="ts-draft-bar" id="tsDraftBar"><span>작성 중이던 임시 저장 내용을 불러왔습니다.</span><button type="button" id="tsClearDraftBtn">초안 비우기</button></div>` : ''}
           <div class="ts-topbar">
             <label class="ts-inline-field">
               <span class="ts-key">TASTING DATE</span>
@@ -1163,9 +1226,18 @@ export function mountTastingSheet(
   }
 
   function setPhotoFile(file) {
-    if (!file || !file.type.startsWith('image/')) return;
+    const msgEl = form.querySelector('#message');
+    if (!file) return;
+    if (file.type && !file.type.startsWith('image/')) {
+      if (msgEl) msgEl.textContent = '이미지 파일만 첨부할 수 있습니다.';
+      return;
+    }
     state.photoFile = file;
     const reader = new FileReader();
+    reader.onerror = () => {
+      state.photoFile = null;
+      if (msgEl) msgEl.textContent = '사진을 불러오지 못했습니다. 다시 선택해 주세요.';
+    };
     reader.onload = () => {
       state.photoDataUrl = String(reader.result || '');
       const box = form.querySelector('#tsPhotoDrop');
@@ -1497,13 +1569,74 @@ export function mountTastingSheet(
       return;
     }
 
+    if (e.target.closest('#tsClearDraftBtn') && draftKey) {
+      safeRemove(draftKey);
+      mountTastingSheet(container, { wine, nextNumber, initialNote: null, officialPairings, officialProfile, onSubmit, onCancel });
+      return;
+    }
+
     if (e.target.closest('#tsCancelBtn') && onCancel) {
       onCancel();
     }
   });
 
+  // Auto-save draft for new notes so iOS Safari tab reloads never lose typed tasting notes
+  let draftTimer = null;
+  function scheduleDraftSave() {
+    if (!draftKey) return;
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(() => {
+      const tasteDraft = {};
+      for (const row of profile.tasteRows) {
+        if (state.taste[row.key]) tasteDraft[row.key] = state.taste[row.key];
+      }
+      const payload = {
+        date: form.elements.date?.value || state.date,
+        number: form.elements.number?.value || state.number,
+        stars: formatTenths(state.ratings.overall),
+        ...(state.ratings.aroma !== null ? { aromaStars: formatTenths(state.ratings.aroma) } : {}),
+        ...(state.ratings.taste !== null ? { tasteStars: formatTenths(state.ratings.taste) } : {}),
+        name: form.elements.name?.value || state.name,
+        kind: state.kind,
+        method: state.method,
+        grapes: form.elements.grapes?.value ?? state.grapes,
+        region: form.elements.region?.value ?? state.region,
+        vintage: form.elements.vintage?.value ?? state.vintage,
+        alc: form.elements.alc?.value ?? state.alc,
+        price: form.elements.price?.value ?? state.price,
+        where: form.elements.where?.value || '',
+        with: form.elements.with?.value || '',
+        pairing: form.elements.pairing?.value || '',
+        color: state.color,
+        aromas: [...state.aromas].join(', '),
+        ...tasteDraft,
+        memo: form.elements.memo?.value || '',
+      };
+      const hasUserInput = Boolean(
+        payload.memo.trim() ||
+        payload.aromas ||
+        payload.where ||
+        payload.with ||
+        payload.pairing ||
+        Object.keys(tasteDraft).length ||
+        state.ratings.overall !== 40 ||
+        state.ratings.aroma !== null ||
+        state.ratings.taste !== null
+      );
+      if (hasUserInput) safeSet(draftKey, JSON.stringify(payload));
+      else safeRemove(draftKey);
+    }, 300);
+  }
+  form.addEventListener('input', scheduleDraftSave);
+  form.addEventListener('click', e => {
+    if (!e.target.closest('#tsCancelBtn') && !e.target.closest('#tsClearDraftBtn') && !e.target.closest('.ts-btn-save')) {
+      scheduleDraftSave();
+    }
+  });
+
   form.addEventListener('submit', async e => {
     e.preventDefault();
+    clearTimeout(draftTimer);
     addCustomAroma();
     const saveBtn = form.querySelector('.ts-btn-save');
     const msgEl = form.querySelector('#message');
@@ -1513,14 +1646,7 @@ export function mountTastingSheet(
     try {
       let photo = state.photoDataUrl;
       if (state.photoFile && state.photoFile.size) {
-        const bitmap = await createImageBitmap(state.photoFile);
-        const scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-        canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-        bitmap.close();
-        photo = canvas.toDataURL('image/jpeg', 0.82);
+        photo = await compressPhotoFile(state.photoFile, 1200, 0.82);
       }
 
       const tastePayload = {};
@@ -1529,7 +1655,7 @@ export function mountTastingSheet(
       }
 
       const entry = {
-        id: state.id || crypto.randomUUID(),
+        id: state.id || generateUuid(),
         wine: String(wine.id),
         profileType: profileId,
         date: form.elements.date.value || todayISO(),
@@ -1556,9 +1682,20 @@ export function mountTastingSheet(
       };
       if (photo) entry.photo = photo;
 
-      await onSubmit(entry);
+      try {
+        await onSubmit(entry);
+      } catch (saveErr) {
+        // Retry once with stronger photo compression if browser storage quota was hit
+        if (saveErr?.name === 'QuotaExceededError' && state.photoFile && state.photoFile.size) {
+          entry.photo = await compressPhotoFile(state.photoFile, 760, 0.6);
+          await onSubmit(entry);
+        } else {
+          throw saveErr;
+        }
+      }
+      if (draftKey) safeRemove(draftKey);
     } catch (err) {
-      msgEl.textContent = '저장 실패 · ' + err.message;
+      msgEl.textContent = '저장 실패 · ' + friendlyError(err);
       saveBtn.disabled = false;
     }
   });

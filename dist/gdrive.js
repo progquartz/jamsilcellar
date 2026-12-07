@@ -1,4 +1,5 @@
-import { all, save } from './storage.js?v=20261204m';
+import { all, save } from './storage.js?v=20261207b';
+import { fetchWithTimeout, safeGet, safeRemove, safeSet } from './resilience.js?v=20261207b';
 
 // Google Cloud Console에서 발급한 웹 OAuth 2.0 클라이언트 ID를 여기에 넣으면
 // 모든 방문자가 별도 입력 없이 바로 'Google 드라이브 동기화'를 사용할 수 있습니다.
@@ -20,13 +21,13 @@ let cachedToken = '';
 let cachedTokenExp = 0;
 
 export function getSavedClientId() {
-  return DEFAULT_GOOGLE_CLIENT_ID || localStorage.getItem(CLIENT_ID_STORAGE_KEY) || '';
+  return DEFAULT_GOOGLE_CLIENT_ID || safeGet(CLIENT_ID_STORAGE_KEY, '');
 }
 
 export function setSavedClientId(id) {
   const clean = String(id || '').trim();
-  if (clean) localStorage.setItem(CLIENT_ID_STORAGE_KEY, clean);
-  else localStorage.removeItem(CLIENT_ID_STORAGE_KEY);
+  if (clean) safeSet(CLIENT_ID_STORAGE_KEY, clean);
+  else safeRemove(CLIENT_ID_STORAGE_KEY);
 }
 
 export function isDriveConnected() {
@@ -47,14 +48,23 @@ export function disconnectDrive() {
 
 function loadGis() {
   if (window.google?.accounts?.oauth2) return Promise.resolve();
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return Promise.reject(new Error('현재 오프라인 상태입니다. 인터넷 연결 후 Google 동기화를 시도해 주세요.'));
+  }
   if (!gisPromise) {
     gisPromise = new Promise((resolve, reject) => {
       const script = document.createElement('script');
+      const timer = setTimeout(() => {
+        gisPromise = null;
+        script.remove();
+        reject(new Error('Google 로그인 스크립트 응답 시간이 초과되었습니다. 네트워크를 확인해 주세요.'));
+      }, 15000);
       script.src = GIS_SRC;
       script.async = true;
       script.defer = true;
-      script.onload = () => resolve();
+      script.onload = () => { clearTimeout(timer); resolve(); };
       script.onerror = () => {
+        clearTimeout(timer);
         gisPromise = null;
         reject(new Error('Google 로그인 스크립트를 불러오지 못했습니다. 네트워크 연결을 확인하세요.'));
       };
@@ -91,7 +101,7 @@ async function requestAccessToken(clientId) {
 async function driveFetch(token, url, opts = {}) {
   const headers = new Headers(opts.headers || {});
   headers.set('Authorization', 'Bearer ' + token);
-  const res = await fetch(url, { ...opts, headers });
+  const res = await fetchWithTimeout(url, { ...opts, headers }, { timeoutMs: 20000, retries: 1, requireOnline: true });
   if (res.status === 401) {
     cachedToken = '';
     cachedTokenExp = 0;

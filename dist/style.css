@@ -149,12 +149,13 @@
 .ts-note-pad:focus{outline:none;box-shadow:0 0 0 2px rgba(27,56,42,.18)}
 
 /* Submit Bar */
-.ts-submit-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:6px}
-.ts-status{margin:0;color:#b8313b;font-size:13px;font-weight:600}
-.ts-submit-actions{display:flex;gap:8px;margin-left:auto}
-.ts-card .ts-btn-cancel{padding:9px 16px;border:1px solid #b9c0b3;background:#fff;color:#4a5d52;font-weight:600;border-radius:8px}
+.ts-submit-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 12px;padding-top:6px}
+.ts-status{margin:0;color:#b8313b;font-size:13px;font-weight:600;flex:1 1 220px;min-width:0;overflow-wrap:anywhere}
+.ts-status:empty{display:none}
+.ts-submit-actions{display:flex;gap:8px;margin-left:auto;flex:none}
+.ts-card .ts-btn-cancel{padding:9px 16px;border:1px solid #b9c0b3;background:#fff;color:#4a5d52;font-weight:600;border-radius:8px;white-space:nowrap}
 .ts-card .ts-btn-cancel:hover{background:#f2f4ef;border-color:#1b382a}
-.ts-card .ts-btn-save{padding:10px 22px;background:#1b382a;border:1px solid #1b382a;color:#fffef9;font-weight:700;border-radius:8px;transition:background .15s,transform .12s}
+.ts-card .ts-btn-save{padding:10px 22px;background:#1b382a;border:1px solid #1b382a;color:#fffef9;font-weight:700;border-radius:8px;white-space:nowrap;transition:background .15s,transform .12s}
 .ts-card .ts-btn-save:hover{background:#29523e;transform:translateY(-1px)}
 .ts-card .ts-btn-save:disabled{opacity:.55;cursor:wait}
 .ts-btn-ghost{padding:4px 10px!important;font-size:12px;border:1px solid #cfd4c7!important;background:#fffef9!important;color:#4d5f54!important;border-radius:6px}
@@ -541,3 +542,15 @@ header,.app-shell{max-width:1540px;margin:auto}
  .sp-card{width:64px;height:64px;border-radius:14px}
  .sp-icon,.sp-icon svg{width:32px;height:32px}
 }
+
+/* --- Resilience UI: Toast, Offline Banner & Draft Restore Bar --- */
+.cn-offline-bar{background:#7d2a2f;color:#fffef9;text-align:center;font-size:12.5px;font-weight:600;padding:7px 14px;position:sticky;top:0;z-index:80}
+.cn-toast-wrap{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:120;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;width:min(420px,calc(100vw - 24px))}
+.cn-toast{pointer-events:auto;padding:10px 16px;border-radius:10px;background:#1b382a;color:#fffef9;font-size:13px;font-weight:600;box-shadow:0 10px 26px rgba(15,28,22,.28);opacity:0;transform:translateY(10px);transition:opacity .2s,transform .2s;text-align:center;cursor:pointer;line-height:1.45}
+.cn-toast.show{opacity:1;transform:translateY(0)}
+.cn-toast.is-warn{background:#7d5318}
+.cn-toast.is-error{background:#a8222e}
+
+.ts-draft-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 11px;border-radius:8px;background:#f7f2df;border:1px solid #d9cba0;color:#5c4514;font-size:12.5px;font-weight:600}
+.ts-card .ts-draft-bar button{padding:3px 9px;border-radius:999px;border:1px solid #bfa96e;background:#fff;color:#5c4514;font-size:11.5px;font-weight:700;white-space:nowrap}
+.ts-card .ts-draft-bar button:hover{border-color:#8a6820;background:#fdf8e8}
