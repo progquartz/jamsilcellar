@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
   <link rel="apple-touch-icon" href="assets/icon-180.png">
-  <link rel="stylesheet" href="style.css?v=20261207f">
+  <link rel="stylesheet" href="style.css?v=20261208a">
 </head>
 <body>
   <header>
@@ -58,6 +58,7 @@
         <button type="button" id="flavorFilterBtn" class="flavor-toggle" aria-haspopup="dialog">향·맛 세부 검색</button>
       </section>
       <div id="activeFlavorBar" class="active-flavor-bar" hidden></div>
+      <div id="cellarDashboard" hidden></div>
       <div class="list-bar">
         <p id="count"></p>
         <div class="list-controls">
@@ -98,6 +99,24 @@
       <button type="button" class="close" aria-label="닫기">×</button>
     </div>
     <div id="flavorHost"></div>
+  </dialog>
+
+  <div id="compareTray" class="cmp-tray" hidden aria-live="polite"></div>
+
+  <dialog id="compareDialog" class="ts-dialog cmp-dialog">
+    <div class="ts-dialog-head">
+      <strong id="compareDialogTitle">술 나란히 비교</strong>
+      <button type="button" class="close" aria-label="닫기">×</button>
+    </div>
+    <div id="compareHost"></div>
+  </dialog>
+
+  <dialog id="shareDialog" class="ts-dialog sc-dialog">
+    <div class="ts-dialog-head">
+      <strong id="shareDialogTitle">시음 공유 카드</strong>
+      <button type="button" class="close" aria-label="닫기">×</button>
+    </div>
+    <div id="shareHost"></div>
   </dialog>
 
   <dialog id="sync">
@@ -167,6 +186,6 @@
   <script src="liquor_taste.js?v=20261207c"></script>
   <script src="liquor_ratings.js?v=20261207c"></script>
   <script src="flavor_index.js?v=20261207c"></script>
-  <script type="module" src="app.js?v=20261207f"></script>
+  <script type="module" src="app.js?v=20261208a"></script>
 </body>
 </html>

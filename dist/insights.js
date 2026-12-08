@@ -1,0 +1,560 @@
+import { SHEET_PROFILES, profileKeyForItem, renderRadarSvg } from './tasting-sheet.js?v=20261208a';
+import { getMergedFlavor } from './search-filter.js?v=20261208a';
+import { safeGet, safeSet } from './resilience.js?v=20261207c';
+
+const WISHLIST_KEY = 'cellarnote-wishlist-v1';
+const WISHLIST_TTL_MS = 365 * 24 * 3600 * 1000;
+
+const esc = x =>
+  String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ─── 1. Wishlist Persistence (with deletion tombstones for Drive sync) ───
+
+export function getWishlistState() {
+  try {
+    const raw = safeGet(WISHLIST_KEY, '');
+    if (!raw) return { items: {}, deleted: {} };
+    const parsed = JSON.parse(raw);
+    const items = parsed?.items && typeof parsed.items === 'object' ? { ...parsed.items } : {};
+    const deleted = parsed?.deleted && typeof parsed.deleted === 'object' ? { ...parsed.deleted } : {};
+    const cutoff = Date.now() - WISHLIST_TTL_MS;
+    for (const [k, iso] of Object.entries(deleted)) {
+      const t = Date.parse(String(iso || ''));
+      if (!Number.isFinite(t) || t < cutoff) delete deleted[k];
+    }
+    return { items, deleted };
+  } catch {
+    return { items: {}, deleted: {} };
+  }
+}
+
+export function setWishlistState(state) {
+  const clean = {
+    items: state?.items && typeof state.items === 'object' ? state.items : {},
+    deleted: state?.deleted && typeof state.deleted === 'object' ? state.deleted : {},
+  };
+  safeSet(WISHLIST_KEY, JSON.stringify(clean));
+  return clean;
+}
+
+export function getWishlistSet() {
+  return new Set(Object.keys(getWishlistState().items));
+}
+
+export function toggleWishlistItem(id) {
+  const key = String(id || '');
+  if (!key) return false;
+  const st = getWishlistState();
+  const now = new Date().toISOString();
+  if (st.items[key]) {
+    delete st.items[key];
+    st.deleted[key] = now;
+    setWishlistState(st);
+    return false;
+  }
+  st.items[key] = now;
+  delete st.deleted[key];
+  setWishlistState(st);
+  return true;
+}
+
+export function mergeWishlistStates(localSt, remoteSt) {
+  const toMs = iso => {
+    const t = Date.parse(String(iso || ''));
+    return Number.isFinite(t) ? t : 0;
+  };
+  const items = { ...(remoteSt?.items || {}) };
+  for (const [k, iso] of Object.entries(localSt?.items || {})) {
+    if (toMs(iso) >= toMs(items[k])) items[k] = iso;
+  }
+  const deleted = { ...(remoteSt?.deleted || {}) };
+  for (const [k, iso] of Object.entries(localSt?.deleted || {})) {
+    if (toMs(iso) >= toMs(deleted[k])) deleted[k] = iso;
+  }
+  for (const [k, delIso] of Object.entries({ ...deleted })) {
+    const addMs = toMs(items[k]);
+    const delMs = toMs(delIso);
+    if (addMs && delMs >= addMs) {
+      delete items[k];
+    } else if (addMs > delMs) {
+      delete deleted[k];
+    }
+  }
+  return { items, deleted };
+}
+
+// ─── 2. Personal Taste Profile & Match % Engine ───
+
+function splitAromas(str) {
+  return String(str || '')
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean);
+}
+
+export function buildUserTasteProfile(notes, byId) {
+  const list = Array.isArray(notes) ? notes : [];
+  const uniqueWines = new Set();
+  let starSum = 0;
+  let starCnt = 0;
+  let priceSum = 0;
+  let priceCnt = 0;
+
+  const kindCounts = new Map();
+  const countryCounts = new Map();
+  const kindAffinity = new Map();
+  const countryAffinity = new Map();
+  const aromaPref = new Map(); // aroma -> { weight, posCount, total }
+  const profileBuckets = new Map(); // profileId -> { count, axisSums: {}, axisCounts: {} }
+
+  for (const n of list) {
+    const w = byId.get(String(n.wine));
+    if (w) uniqueWines.add(String(w.id));
+    const stars = Number(n.stars);
+    const hasStar = Number.isFinite(stars) && stars > 0;
+    if (hasStar) {
+      starSum += stars;
+      starCnt++;
+    }
+    const price = Number(n.price || w?.price || 0);
+    if (price > 0) {
+      priceSum += price;
+      priceCnt++;
+    }
+
+    const prefDelta = hasStar ? stars - 3.2 : 0.3;
+    const posWeight = hasStar ? Math.max(0, stars - 3.0) : 0.5;
+
+    const kind = w?.kind || n.kind || '';
+    if (kind && kind !== '미확인') {
+      kindCounts.set(kind, (kindCounts.get(kind) || 0) + 1);
+      const [s, c] = kindAffinity.get(kind) || [0, 0];
+      kindAffinity.set(kind, [s + prefDelta, c + 1]);
+    }
+    const country = w?.country || '';
+    if (country && country !== '미확인') {
+      countryCounts.set(country, (countryCounts.get(country) || 0) + 1);
+      const [s, c] = countryAffinity.get(country) || [0, 0];
+      countryAffinity.set(country, [s + prefDelta, c + 1]);
+    }
+
+    for (const a of splitAromas(n.aromas)) {
+      const rec = aromaPref.get(a) || { weight: 0, posCount: 0, total: 0 };
+      rec.weight += prefDelta;
+      if (posWeight >= 0.5) rec.posCount += 1;
+      rec.total += 1;
+      aromaPref.set(a, rec);
+    }
+
+    const pid = n.profileType || (w ? profileKeyForItem(w) : 'wine');
+    const prof = SHEET_PROFILES[pid] || SHEET_PROFILES.wine;
+    const bucket = profileBuckets.get(pid) || { count: 0, axisSums: {}, axisCounts: {}, likedAxisSums: {}, likedAxisWeights: {} };
+    bucket.count += 1;
+    for (const row of prof.tasteRows) {
+      const v = Number(n[row.key]);
+      if (v >= 1 && v <= 5) {
+        bucket.axisSums[row.key] = (bucket.axisSums[row.key] || 0) + v;
+        bucket.axisCounts[row.key] = (bucket.axisCounts[row.key] || 0) + 1;
+        if (posWeight > 0) {
+          bucket.likedAxisSums[row.key] = (bucket.likedAxisSums[row.key] || 0) + v * posWeight;
+          bucket.likedAxisWeights[row.key] = (bucket.likedAxisWeights[row.key] || 0) + posWeight;
+        }
+      }
+    }
+    profileBuckets.set(pid, bucket);
+  }
+
+  // Compute top aromas (prioritizing high-rated notes)
+  const topAromas = [...aromaPref.entries()]
+    .map(([name, r]) => ({ name, score: r.weight + r.posCount * 0.4, count: r.total }))
+    .filter(x => x.score > 0)
+    .sort((a, b) => b.score - a.score || b.count - a.count)
+    .slice(0, 6);
+
+  const topKinds = [...kindCounts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 4)
+    .map(([name, count]) => ({ name, count }));
+
+  const topCountries = [...countryCounts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 4)
+    .map(([name, count]) => ({ name, count }));
+
+  // Build average & preferred taste centroids per profile
+  const profileStats = {};
+  for (const [pid, b] of profileBuckets.entries()) {
+    const prof = SHEET_PROFILES[pid] || SHEET_PROFILES.wine;
+    const avg = {};
+    const preferred = {};
+    let hasAxes = false;
+    for (const row of prof.tasteRows) {
+      if (b.axisCounts[row.key]) {
+        avg[row.key] = Number((b.axisSums[row.key] / b.axisCounts[row.key]).toFixed(1));
+        hasAxes = true;
+      }
+      if (b.likedAxisWeights[row.key]) {
+        preferred[row.key] = b.likedAxisSums[row.key] / b.likedAxisWeights[row.key];
+      } else if (avg[row.key]) {
+        preferred[row.key] = avg[row.key];
+      }
+    }
+    profileStats[pid] = { count: b.count, avg, preferred, hasAxes };
+  }
+
+  const primaryProfile = [...profileBuckets.entries()]
+    .sort((a, b) => b[1].count - a[1].count)[0]?.[0] || 'wine';
+
+  return {
+    totalNotes: list.length,
+    uniqueWines: uniqueWines.size,
+    avgStars: starCnt ? starSum / starCnt : 0,
+    avgPrice: priceCnt ? Math.round(priceSum / priceCnt) : 0,
+    topKinds,
+    topCountries,
+    topAromas,
+    kindAffinity,
+    countryAffinity,
+    aromaPref,
+    profileStats,
+    primaryProfile,
+    readyForMatch: list.length >= 2,
+  };
+}
+
+/**
+ * Compute personalized taste match percentage (55..99) for a catalog item.
+ * Returns null if user has < 2 notes or item has insufficient taste/flavor signal.
+ */
+export function computeTasteMatch(wine, userProfile, personalNotes = null) {
+  if (!userProfile?.readyForMatch || !wine) return null;
+  const merged = getMergedFlavor(wine, personalNotes, true);
+  const pid = profileKeyForItem(wine);
+  const pStat = userProfile.profileStats[pid];
+
+  let score = 70;
+  let signalCount = 0;
+
+  // 1. Aroma overlap against user's aroma preferences
+  if (merged?.aromas?.size && userProfile.aromaPref.size) {
+    let aromaSignal = 0;
+    let aromaHits = 0;
+    for (const [name, info] of merged.aromas.entries()) {
+      const pref = userProfile.aromaPref.get(name);
+      if (pref) {
+        const norm = Math.max(-1.5, Math.min(2.5, pref.weight / Math.max(1, pref.total)));
+        aromaSignal += norm * (0.7 + info.intensity * 0.25);
+        aromaHits++;
+      }
+    }
+    if (aromaHits > 0) {
+      score += Math.max(-14, Math.min(18, aromaSignal * 5.2));
+      signalCount += aromaHits;
+    }
+  }
+
+  // 2. 5/6-axis distance against user's liked taste centroid for this profile
+  if (pStat?.hasAxes && merged?.taste) {
+    let diffSum = 0;
+    let axisCount = 0;
+    for (const [axisKey, rec] of Object.entries(merged.taste)) {
+      const prefVal = pStat.preferred[axisKey];
+      if (prefVal && rec?.val >= 1 && rec?.val <= 5) {
+        diffSum += Math.abs(rec.val - prefVal);
+        axisCount++;
+      }
+    }
+    if (axisCount >= 2) {
+      const avgDiff = diffSum / axisCount; // 0 (exact match) .. 4 (opposite)
+      const axisBonus = (1.35 - avgDiff) * 10.5;
+      score += Math.max(-16, Math.min(15, axisBonus));
+      signalCount += axisCount;
+    }
+  }
+
+  // 3. Kind & country preference signal
+  if (wine.kind && userProfile.kindAffinity.has(wine.kind)) {
+    const [s, c] = userProfile.kindAffinity.get(wine.kind);
+    score += Math.max(-8, Math.min(8, (s / (c + 1)) * 5));
+    signalCount++;
+  }
+  if (wine.country && userProfile.countryAffinity.has(wine.country)) {
+    const [s, c] = userProfile.countryAffinity.get(wine.country);
+    score += Math.max(-6, Math.min(6, (s / (c + 1)) * 4));
+    signalCount++;
+  }
+
+  if (signalCount < 2) return null;
+  return Math.max(55, Math.min(99, Math.round(score)));
+}
+
+export function renderTasteDashboard(userProfile) {
+  if (!userProfile || userProfile.totalNotes === 0) return '';
+  const pid = userProfile.primaryProfile;
+  const prof = SHEET_PROFILES[pid] || SHEET_PROFILES.wine;
+  const pStat = userProfile.profileStats[pid];
+  const radarSvg = pStat?.hasAxes ? renderRadarSvg(pStat.avg, false, prof.radarOrder) : '';
+
+  const avgStarText = userProfile.avgStars ? `★ ${userProfile.avgStars.toFixed(1)}` : '—';
+  const avgPriceText = userProfile.avgPrice ? `${userProfile.avgPrice.toLocaleString('ko-KR')}원` : '—';
+
+  const topAromasHtml = userProfile.topAromas.length
+    ? userProfile.topAromas
+        .map(a => `<span class="td-chip is-aroma">${esc(a.name)} <small>${a.count}</small></span>`)
+        .join('')
+    : '<span class="td-muted">아로마를 기록하면 좋아하는 향 TOP 6가 표시됩니다</span>';
+
+  const topKindsHtml = userProfile.topKinds
+    .map(k => `<span class="td-chip">${esc(k.name)} <small>${k.count}</small></span>`)
+    .join('');
+
+  const topCountriesHtml = userProfile.topCountries
+    .map(c => `<span class="td-chip">${esc(c.name)} <small>${c.count}</small></span>`)
+    .join('');
+
+  return `
+    <section class="taste-dash" aria-label="내 취향 대시보드">
+      <div class="td-head">
+        <div>
+          <strong>📊 나의 술 취향 대시보드</strong>
+          <small>${userProfile.readyForMatch ? '기록을 바탕으로 카탈로그 각 상품에 취향 일치도(%)를 표시합니다' : '2건 이상 기록하면 카탈로그에 내 취향 일치도(%)가 자동 표시됩니다'}</small>
+        </div>
+      </div>
+      <div class="td-stats">
+        <div class="td-stat"><small>총 시음 기록</small><strong>${userProfile.totalNotes}건</strong></div>
+        <div class="td-stat"><small>평가한 술</small><strong>${userProfile.uniqueWines}종</strong></div>
+        <div class="td-stat"><small>내 평균 평점</small><strong class="is-red">${avgStarText}</strong></div>
+        <div class="td-stat"><small>평균 가격대</small><strong>${avgPriceText}</strong></div>
+      </div>
+      <div class="td-body">
+        <div class="td-lists">
+          <div class="td-group">
+            <span class="td-label">좋아하는 향 TOP</span>
+            <div class="td-chips">${topAromasHtml}</div>
+          </div>
+          ${topKindsHtml ? `<div class="td-group"><span class="td-label">자주 마신 종류</span><div class="td-chips">${topKindsHtml}</div></div>` : ''}
+          ${topCountriesHtml ? `<div class="td-group"><span class="td-label">자주 마신 국가</span><div class="td-chips">${topCountriesHtml}</div></div>` : ''}
+        </div>
+        ${
+          radarSvg
+            ? `<div class="td-radar">
+                <span class="td-label">내 평균 맛 프로필</span>
+                ${radarSvg}
+              </div>`
+            : ''
+        }
+      </div>
+    </section>
+  `;
+}
+
+// ─── 3. Quick Compare (Up to 3 Bottles Side-by-Side + Overlaid Radar) ───
+
+const COMPARE_COLORS = [
+  { stroke: '#c9333f', fill: 'rgba(201,51,63,.18)', label: 'A' },
+  { stroke: '#1b382a', fill: 'rgba(27,56,42,.18)', label: 'B' },
+  { stroke: '#c48b28', fill: 'rgba(196,139,40,.20)', label: 'C' },
+];
+
+function polygonCoord(index, total, radius) {
+  const angle = (2 * Math.PI * index) / total;
+  return [115 + radius * Math.sin(angle), 108 - radius * Math.cos(angle)];
+}
+
+function renderOverlayRadarSvg(items, axes) {
+  const total = axes.length;
+  const polyPoints = arr => arr.map((r, i) => polygonCoord(i, total, r).map(n => n.toFixed(1)).join(',')).join(' ');
+  const grids = [14, 28, 42, 56, 70]
+    .map(r => `<polygon class="ts-radar-grid" points="${polyPoints(axes.map(() => r))}"/>`)
+    .join('');
+  const spokes = axes
+    .map((_, i) => {
+      const [x, y] = polygonCoord(i, total, 70);
+      return `<line class="ts-radar-spoke" x1="115" y1="108" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`;
+    })
+    .join('');
+
+  const layers = items
+    .map((item, idx) => {
+      const c = COMPARE_COLORS[idx % COMPARE_COLORS.length];
+      const vals = axes.map(k => {
+        const v = Number(item.taste?.[k]?.val || 0);
+        return v >= 1 && v <= 5 ? v : 0;
+      });
+      if (!vals.some(v => v > 0)) return '';
+      const area = `<polygon points="${polyPoints(vals.map(v => v * 14))}" fill="${c.fill}" stroke="${c.stroke}" stroke-width="2.2" stroke-linejoin="round"/>`;
+      const dots = vals
+        .map((v, i) => {
+          if (v <= 0) return '';
+          const [x, y] = polygonCoord(i, total, v * 14);
+          return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.6" fill="${c.stroke}" stroke="#fff" stroke-width="1.2"/>`;
+        })
+        .join('');
+      return area + dots;
+    })
+    .join('');
+
+  const labels = axes
+    .map((k, i) => {
+      const [x, y] = polygonCoord(i, total, 90);
+      return `<text class="ts-radar-label" x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle">${esc(k)}</text>`;
+    })
+    .join('');
+
+  return `<svg class="ts-radar cmp-radar-svg" viewBox="0 0 230 218" role="img" aria-label="비교 레이더 차트">${grids}${spokes}${layers}${labels}</svg>`;
+}
+
+export function renderCompareModalBody(items, helpers) {
+  const { img, money, effectivePrice, parseVolumeMl, value, stockLabel, historyMap, userProfile, bunkerTaste, liquorProfile } = helpers;
+  if (!items.length) {
+    return '<p class="cmp-empty">비교할 술을 2~3종 담아주세요.</p>';
+  }
+
+  const enriched = items.map((w, idx) => {
+    const notes = historyMap.get(String(w.id)) || null;
+    const merged = getMergedFlavor(w, notes, true);
+    const pid = profileKeyForItem(w);
+    const vol = parseVolumeMl(w);
+    const eff = effectivePrice(w);
+    const stdVol = w.itemTp === 'LIQUOR' ? 700 : 750;
+    const bt = w.itemTp === 'LIQUOR' ? null : bunkerTaste(w);
+    const lp = w.itemTp === 'LIQUOR' ? liquorProfile(w) : null;
+    const pairings = bt?.pairings
+      ? bt.pairings.split(',').map(s => s.trim()).filter(Boolean)
+      : [];
+    const aromas = merged?.aromas ? [...merged.aromas.entries()].sort((a, b) => b[1].intensity - a[1].intensity).map(x => x[0]) : [];
+    const matchPct = computeTasteMatch(w, userProfile, notes);
+    return {
+      w,
+      idx,
+      color: COMPARE_COLORS[idx % COMPARE_COLORS.length],
+      pid,
+      vol,
+      eff,
+      stdVol,
+      valScore: value(w),
+      stockText: stockLabel(w),
+      alc: lp?.alc || w.alc || '',
+      country: lp?.country || w.country || '',
+      pairings,
+      aromas,
+      taste: merged?.taste || {},
+      matchPct,
+    };
+  });
+
+  // Check if all compared items share the same profile for overlaid radar
+  const pids = new Set(enriched.map(x => x.pid));
+  const sameProfile = pids.size === 1;
+  const sharedProfile = SHEET_PROFILES[enriched[0].pid] || SHEET_PROFILES.wine;
+  const hasAnyTaste = enriched.some(x => Object.keys(x.taste).length > 0);
+
+  // Common aromas across all compared bottles (when >= 2 items)
+  let commonAromas = [];
+  if (enriched.length >= 2) {
+    const firstSet = new Set(enriched[0].aromas);
+    commonAromas = [...firstSet].filter(a => enriched.every(x => x.aromas.includes(a)));
+  }
+  const commonSet = new Set(commonAromas);
+
+  // Find best price / best value / best rating for highlighting
+  const validPrices = enriched.map(x => Number(x.eff || x.w.price) || Infinity);
+  const minPrice = Math.min(...validPrices);
+  const maxVal = Math.max(...enriched.map(x => x.valScore ?? -999));
+  const maxRating = Math.max(...enriched.map(x => Number(x.w.rating) || 0));
+
+  const colsHtml = enriched
+    .map(item => {
+      const { w, color, vol, eff, stdVol, valScore, stockText, alc, country, pairings, aromas, matchPct } = item;
+      const isCheapest = enriched.length >= 2 && Number(eff || w.price) === minPrice && minPrice < Infinity;
+      const isBestVal = enriched.length >= 2 && valScore != null && valScore === maxVal;
+      const isBestRate = enriched.length >= 2 && Number(w.rating) > 0 && Number(w.rating) === maxRating;
+      const priceHtml =
+        w.discountPct >= 1
+          ? `<span class="cmp-price"><span class="dc-badge">-${w.discountPct}%</span> <del>${money(w.basePrice)}</del> <strong>${money(w.price)}</strong></span>`
+          : `<span class="cmp-price"><strong>${money(w.price)}</strong></span>`;
+      const effHtml = vol && vol !== stdVol && eff ? `<small class="cmp-sub">${stdVol}ml 환산 ${money(eff)}</small>` : '';
+      const uniqueAromas = aromas.filter(a => !commonSet.has(a)).slice(0, 6);
+
+      return `
+        <article class="cmp-col" style="--cmp-accent:${color.stroke}">
+          <div class="cmp-col-top">
+            <span class="cmp-letter" style="background:${color.stroke}">${color.label}</span>
+            <button type="button" class="cmp-remove" data-cmp-remove="${esc(w.id)}" aria-label="${esc(w.name)} 비교에서 제거">×</button>
+          </div>
+          <div class="cmp-thumb">${img(w)}</div>
+          <h4 class="cmp-name">${esc(w.name)}</h4>
+          <small class="cmp-kind">${esc(w.kind || '')}${country ? ` · ${esc(country)}` : ''}</small>
+
+          <div class="cmp-metrics">
+            <div class="cmp-metric ${isCheapest ? 'is-win' : ''}">
+              <small>가격 ${isCheapest ? '🏆 최저' : ''}</small>
+              ${priceHtml}
+              ${effHtml}
+            </div>
+            <div class="cmp-metric ${isBestRate ? 'is-win' : ''}">
+              <small>공식 평점 ${isBestRate ? '🏆' : ''}</small>
+              <strong>${w.rating ? `★ ${Number(w.rating).toFixed(1)}` : '미확인'}</strong>
+            </div>
+            <div class="cmp-metric ${isBestVal ? 'is-win' : ''}">
+              <small>가성비 지수 ${isBestVal ? '🏆' : ''}</small>
+              <strong>${valScore ?? '—'}</strong>
+            </div>
+            ${
+              matchPct != null
+                ? `<div class="cmp-metric"><small>내 취향 일치</small><strong class="is-match">${matchPct}%</strong></div>`
+                : ''
+            }
+            <div class="cmp-metric"><small>재고 · 도수</small><span>${esc(stockText)}${alc ? ` · ${esc(String(alc).replace(/%?$/, '%'))}` : ''}</span></div>
+          </div>
+
+          <div class="cmp-block">
+            <small>특징 향</small>
+            <div class="cmp-tags">
+              ${uniqueAromas.length ? uniqueAromas.map(a => `<span class="cmp-tag">${esc(a)}</span>`).join('') : '<span class="td-muted">정보 부족</span>'}
+            </div>
+          </div>
+
+          ${
+            pairings.length
+              ? `<div class="cmp-block"><small>추천 페어링</small><div class="cmp-tags">${pairings.slice(0, 4).map(p => `<span class="cmp-tag is-pair">${esc(p)}</span>`).join('')}</div></div>`
+              : ''
+          }
+
+          <button type="button" class="cmp-open-btn" data-cmp-open="${esc(w.id)}">상세 · 시음 기록 보기</button>
+        </article>
+      `;
+    })
+    .join('');
+
+  const radarBlock =
+    sameProfile && hasAnyTaste
+      ? `<section class="cmp-radar-sec">
+          <div class="cmp-radar-legend">
+            <strong>맛 프로필 겹쳐 비교 (${sharedProfile.tasteRows.length}축)</strong>
+            <div class="cmp-legend-items">
+              ${enriched.map(item => `<span class="cmp-legend-item"><i style="background:${item.color.stroke}"></i>${item.color.label}. ${esc(item.w.name)}</span>`).join('')}
+            </div>
+          </div>
+          <div class="cmp-radar-wrap">${renderOverlayRadarSvg(enriched, sharedProfile.radarOrder)}</div>
+        </section>`
+      : '';
+
+  const commonBlock =
+    commonAromas.length
+      ? `<div class="cmp-common">
+          <strong>공통 아로마</strong>
+          <div class="cmp-tags">${commonAromas.slice(0, 8).map(a => `<span class="cmp-tag is-common">${esc(a)}</span>`).join('')}</div>
+        </div>`
+      : '';
+
+  return `
+    <div class="cmp-wrap">
+      ${radarBlock}
+      ${commonBlock}
+      <div class="cmp-grid" style="--cmp-cols:${enriched.length}">
+        ${colsHtml}
+      </div>
+    </div>
+  `;
+}

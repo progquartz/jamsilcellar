@@ -1,5 +1,6 @@
-import { all, getDeletedMap, remove, save, setDeletedMap } from './storage.js?v=20261207c';
+import { all, getDeletedMap, remove, save, setDeletedMap } from './storage.js?v=20261207g';
 import { fetchWithTimeout, generateUuid, safeGet, safeRemove, safeSet } from './resilience.js?v=20261207c';
+import { getWishlistState, mergeWishlistStates, setWishlistState } from './insights.js?v=20261207g';
 
 // Google Cloud Console에서 발급한 웹 OAuth 2.0 클라이언트 ID (브라우저용 공개 식별자)
 export const DEFAULT_GOOGLE_CLIENT_ID = '604559919009-sshm9p7kcj4pnr5nntc7vm09vs39bjb8.apps.googleusercontent.com';
@@ -16,6 +17,7 @@ const ROOT_FOLDER_NAME = 'CellarNote';
 const ENTRIES_FOLDER_NAME = 'entries';
 const SUMMARY_FILE_NAME = '나의_와인_시음기록.md';
 const DELETED_FILE_NAME = 'deleted.json';
+const WISHLIST_FILE_NAME = 'wishlist.json';
 const UUID_JSON_RE = /^[a-f0-9-]{36}\.json$/;
 
 let gisPromise = null;
@@ -526,8 +528,43 @@ async function runSyncGoogleDrive(clientIdInput, progress = () => {}, { silent =
 
   setMtimeCache(nextMtimes);
 
+  // 2.5 Sync Wishlist (CellarNote/wishlist.json)
+  let wishlistChanged = false;
+  try {
+    const localWish = getWishlistState();
+    const wishFileMeta = await findFile(token, WISHLIST_FILE_NAME, rootFolderId);
+    let remoteWish = { items: {}, deleted: {} };
+    if (wishFileMeta) {
+      try {
+        const parsed = await (await driveFetch(token, `${DRIVE_API}/files/${encodeURIComponent(wishFileMeta.id)}?alt=media`)).json();
+        if (parsed && typeof parsed === 'object') remoteWish = parsed;
+      } catch {
+        remoteWish = { items: {}, deleted: {} };
+      }
+    }
+    const mergedWish = mergeWishlistStates(localWish, remoteWish);
+    const localJson = JSON.stringify(localWish);
+    const remoteJson = JSON.stringify(remoteWish);
+    const mergedJson = JSON.stringify(mergedWish);
+    if (mergedJson !== localJson) {
+      setWishlistState(mergedWish);
+      wishlistChanged = true;
+    }
+    if (mergedJson !== remoteJson && (Object.keys(mergedWish.items).length || Object.keys(mergedWish.deleted).length || wishFileMeta)) {
+      await upsertMultipartFile(token, {
+        fileId: wishFileMeta?.id || null,
+        name: WISHLIST_FILE_NAME,
+        parentId: rootFolderId,
+        mimeType: 'application/json',
+        content: JSON.stringify(mergedWish, null, 2),
+      });
+    }
+  } catch {
+    // Keep core note sync resilient if wishlist sync fails
+  }
+
   const conflicts = conflictItems.length;
-  const changed = pulled + pushed + updated + deletedCount + conflicts > 0;
+  const changed = pulled + pushed + updated + deletedCount + conflicts > 0 || wishlistChanged;
   const merged = [...localMap.values()];
 
   // 3. Update Gemini-readable Markdown summary only when data changed or file is missing

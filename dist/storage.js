@@ -1,5 +1,6 @@
 import { AwsClient } from './vendor/aws4fetch.mjs';
 import { fetchWithTimeout, friendlyError, safeGet, safeSet } from './resilience.js?v=20261207c';
+import { getWishlistState, mergeWishlistStates, setWishlistState } from './insights.js?v=20261207g';
 
 const MIGRATE_FLAG = 'cellarnote-migrated-to-files';
 const TOMBSTONE_KEY = 'cellarnote-deleted-tombstones';
@@ -249,16 +250,20 @@ export async function exportBackupPayload() {
   const entries = await all();
   return {
     app: 'CellarNote',
-    version: 2,
+    version: 3,
     exportedAt: new Date().toISOString(),
     entries,
     deleted: getDeletedMap(),
+    wishlist: getWishlistState(),
   };
 }
 
 export async function importBackupPayload(payload) {
   const incoming = Array.isArray(payload) ? payload : Array.isArray(payload?.entries) ? payload.entries : null;
   if (!incoming) throw new Error('올바른 CellarNote 백업 파일(.json) 형식이 아닙니다.');
+  if (payload?.wishlist && typeof payload.wishlist === 'object') {
+    setWishlistState(mergeWishlistStates(getWishlistState(), payload.wishlist));
+  }
   const localMap = new Map((await all()).map(x => [String(x.id), x]));
   let added = 0;
   let updated = 0;

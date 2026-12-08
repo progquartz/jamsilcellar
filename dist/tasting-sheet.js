@@ -497,7 +497,7 @@ export const SHEET_PROFILES = {
   },
 };
 
-const ALL_COLOR_BY_HEX = new Map();
+export const ALL_COLOR_BY_HEX = new Map();
 for (const p of Object.values(SHEET_PROFILES)) {
   for (const c of p.colors) {
     if (!ALL_COLOR_BY_HEX.has(c.hex.toLowerCase())) {
@@ -828,6 +828,7 @@ export function renderSavedNote(note) {
           </div>
         </div>
         <div class="ts-saved-actions">
+          <button type="button" class="ts-btn-ghost ts-btn-share" data-share-note="${esc(note.id)}">공유 카드</button>
           <button type="button" class="ts-btn-ghost" data-edit-note="${esc(note.id)}">수정</button>
           <button type="button" class="ts-btn-ghost danger" data-delete-note="${esc(note.id)}">삭제</button>
         </div>
