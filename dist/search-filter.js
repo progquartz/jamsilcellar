@@ -17,6 +17,456 @@ export function intensityDots(lvl) {
   return '●'.repeat(n) + '○'.repeat(3 - n);
 }
 
+// ─── Space-Free & Synonym-Aware Smart Search Engine ───
+
+const SYNONYM_GROUPS = [
+  // Grapes
+  ['카베르네소비뇽', '카베르네쇼비뇽', '까베르네소비뇽', '까베르네쇼비뇽', '카쇼', '까쇼', 'cabernetsauvignon', 'cabsav'],
+  ['소비뇽블랑', '쇼비뇽블랑', '쇼블', '소블', 'sauvignonblanc', 'savblanc'],
+  ['샤르도네', '샤도네이', '샤도네', 'chardonnay'],
+  ['피노누아', '피노누와', '피노노아', '삐노누아', 'pinotnoir'],
+  ['피노그리지오', '피노그리', 'pinotgrigio', 'pinotgris'],
+  ['메를로', '멜롯', '멀롯', 'merlot'],
+  ['시라', '쉬라즈', '시라즈', '쉬라', 'syrah', 'shiraz'],
+  ['리슬링', 'riesling'],
+  ['모스카토', '모스까또', '머스캣', '뮈스까', 'moscato', 'muscat'],
+  ['말벡', '말백', 'malbec'],
+  ['산지오베제', '산지오베세', 'sangiovese'],
+  ['네비올로', 'nebbiolo'],
+  ['그르나슈', '그르나쉬', '가르나차', 'grenache', 'garnacha'],
+  ['템프라니요', '템프라니오', 'tempranillo'],
+  ['진판델', '프리미티보', 'zinfandel', 'primitivo'],
+  ['카르메네르', '까르메네르', 'carmenere'],
+  ['게뷔르츠트라미너', '게뷔르츠', 'gewurztraminer'],
+  ['비오니에', 'viognier'],
+  ['슈냉블랑', 'cheninblanc'],
+  ['세미용', 'semillon'],
+  ['알바리뇨', 'albarino'],
+  // Wine & Liquor Styles
+  ['샴페인', '샹파뉴', 'champagne'],
+  ['스파클링', '스파클링와인', 'sparkling', '브륏', '브뤼', 'brut'],
+  ['프로세코', '프로세꼬', 'prosecco'],
+  ['까바', '카바', 'cava'],
+  ['크레망', 'cremant'],
+  ['포트와인', '포트', 'port', 'porto'],
+  ['내추럴', '내츄럴', '내추럴와인', 'natural'],
+  ['싱글몰트', '싱몰', 'singlemalt'],
+  ['블렌디드', '블렌디드위스키', 'blended'],
+  ['버번', '버본', 'bourbon'],
+  ['라이위스키', 'rye'],
+  ['피트', '피트위스키', '스모키', 'peat', 'peated', 'islay', '아일라'],
+  ['셰리', '쉐리', '셰리캐스크', '쉐리캐스크', 'sherry'],
+  ['꼬냑', '코냑', 'cognac'],
+  ['브랜디', 'brandy'],
+  ['데킬라', '테킬라', '데낄라', 'tequila'],
+  ['메스칼', '메즈칼', 'mezcal'],
+  ['리큐르', '리큐어', 'liqueur'],
+  ['준마이다이긴죠', '준마이다이긴조', '준다이', 'junmaidaiginjo'],
+  ['다이긴죠', '다이긴조', 'daiginjo'],
+  ['준마이긴죠', '준마이긴조', 'junmaiginjo'],
+  ['준마이', 'junmai'],
+  ['혼죠조', '혼조조', 'honjozo'],
+  ['고량주', '백주', '바이주', 'baijiu'],
+  // Countries & Regions
+  ['프랑스', 'france', 'french'],
+  ['보르도', 'bordeaux'],
+  ['부르고뉴', '버건디', 'bourgogne', 'burgundy'],
+  ['이탈리아', '이태리', 'italy', 'italian'],
+  ['토스카나', '투스카니', 'tuscany', 'toscana'],
+  ['피에몬테', 'piedmont', 'piemonte'],
+  ['미국', 'usa', 'unitedstates', 'california', '캘리포니아'],
+  ['나파밸리', '나파벨리', '나파', 'napavalley', 'napa'],
+  ['칠레', 'chile', 'chilean'],
+  ['스페인', 'spain', 'spanish', '리오하', 'rioja'],
+  ['뉴질랜드', '뉴질', 'newzealand', '말보로', 'marlborough'],
+  ['호주', '오스트레일리아', 'australia', '바로사', 'barossa'],
+  ['아르헨티나', 'argentina', '멘도사', 'mendoza'],
+  ['독일', 'germany', '모젤', 'mosel'],
+  ['포르투갈', 'portugal'],
+  ['남아공', '남아프리카', '남아프리카공화국', 'southafrica'],
+  ['일본', '재팬', 'japan', 'japanese'],
+  ['스코틀랜드', '스카치', 'scotland', 'scotch'],
+  ['아일랜드', '아이리시', '아이리쉬', 'ireland', 'irish'],
+  // Wine & Regional Appellations / Famous Producers
+  ['샤블리', 'chablis'],
+  ['소테른', 'sauternes'],
+  ['바롤로', 'barolo'],
+  ['바르바레스코', 'barbaresco'],
+  ['브루넬로', 'bdm', 'brunello'],
+  ['키안티', 'chianti'],
+  ['아마로네', 'amarone'],
+  ['보졸레', 'beaujolais'],
+  ['산세르', '상세르', 'sancerre'],
+  ['알자스', 'alsace'],
+  ['그랑크뤼', 'grandcru'],
+  ['리제르바', '리세르바', 'riserva', 'reserva'],
+  ['몽테스알파', '몽알', 'montes'],
+  ['케이머스', 'caymus'],
+  ['실버오크', 'silveroak'],
+  ['디코이', 'decoy'],
+  ['브레드앤버터', '브버', 'breadbutter'],
+  ['빌라엠', '빌엠', 'villam'],
+  ['펜폴즈', 'penfolds'],
+  ['투핸즈', 'twohands'],
+  ['김크로포드', 'kimcrawford'],
+  ['오이스터베이', 'oysterbay'],
+  ['루이로드레', '크리스탈', 'louisroederer'],
+  ['볼랭저', 'bollinger'],
+  ['파이퍼하이직', 'piperheidsieck'],
+  // Popular Brands & Abbreviations
+  ['조니워커', '조니', 'johnniewalker'],
+  ['맥캘란', '맥칼란', 'macallan'],
+  ['발베니', 'balvenie'],
+  ['글렌피딕', '글피', 'glenfiddich'],
+  ['글렌리벳', '글리', 'glenlivet'],
+  ['글렌모렌지', '글렌모란지', '글모', 'glenmorangie'],
+  ['글렌드로낙', '글드', 'glendronach'],
+  ['글렌파클라스', '글파', 'glenfarclas'],
+  ['라가불린', '라가', 'lagavulin'],
+  ['아드벡', '아드백', 'ardbeg'],
+  ['라프로익', '라프로이그', '라프', 'laphroaig'],
+  ['탈리스커', '탈리스카', 'talisker'],
+  ['스프링뱅크', '스뱅', 'springbank'],
+  ['부나하벤', 'bunnahabhain'],
+  ['보모어', 'bowmore'],
+  ['카발란', 'kavalan'],
+  ['아벨라워', 'aberlour'],
+  ['달모어', 'dalmore'],
+  ['오반', 'oban'],
+  ['하이랜드파크', '하팍', 'highlandpark'],
+  ['히비키', 'hibiki'],
+  ['야마자키', 'yamazaki'],
+  ['하쿠슈', 'hakushu'],
+  ['와일드터키', '와터', 'wildturkey'],
+  ['메이커스마크', '메막', 'makersmark'],
+  ['버팔로트레이스', '버트', 'buffalotrace'],
+  ['우드포드리저브', '우포', 'woodford'],
+  ['러셀리저브', '러셀', 'russells'],
+  ['포로지스', '포로', 'fourroses'],
+  ['노브크릭', 'knobcreek'],
+  ['잭다니엘', '잭다니엘스', 'jackdaniels'],
+  ['짐빔', 'jimbeam'],
+  ['모엣샹동', '모엣', '모에샹동', 'moetchandon', 'moet'],
+  ['뵈브클리코', '뵈브', 'veuveclicquot'],
+  ['돔페리뇽', '돔페', 'domperignon'],
+  ['크루그', '크뤼그', 'krug'],
+  ['클라우디베이', '클베', 'cloudybay'],
+  ['덕혼', 'duckhorn'],
+  ['오퍼스원', 'opusone'],
+  ['닷사이', 'dassai'],
+  ['쿠보타', '구보타', 'kubota'],
+  ['하카이산', 'hakkaisan'],
+  ['헤네시', 'hennessy'],
+  ['레미마틴', 'remymartin'],
+  ['마르텔', 'martell'],
+  ['봄베이사파이어', '봄베이', 'bombay'],
+  ['핸드릭스', 'hendricks'],
+  ['탱커레이', 'tanqueray'],
+  ['몽키47', 'monkey47'],
+  ['로쿠진', 'roku'],
+  ['호세쿠엘보', '호세', 'josecuervo'],
+  ['돈훌리오', 'donjulio'],
+  ['패트론', 'patron'],
+  ['바카디', 'bacardi'],
+  ['캡틴모건', 'captainmorgan'],
+  ['예거마이스터', '예거', 'jagermeister'],
+  ['캄파리', 'campari'],
+  ['아페롤', 'aperol'],
+  ['깔루아', 'kahlua'],
+  ['베일리스', 'baileys'],
+  ['말리부', 'malibu'],
+  ['디사론노', '아마레토', 'disaronno', 'amaretto'],
+];
+
+const CHOSEONG_LIST = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+const JUNGSEONG_LIST = ['ㅏ', 'ㅐ', 'ㅑ', 'ㅒ', 'ㅓ', 'ㅔ', 'ㅕ', 'ㅖ', 'ㅗ', 'ㅘ', 'ㅙ', 'ㅚ', 'ㅛ', 'ㅜ', 'ㅝ', 'ㅞ', 'ㅟ', 'ㅠ', 'ㅡ', 'ㅢ', 'ㅣ'];
+const JONGSEONG_LIST = ['', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+const CHO_FOLD_INDEX = { 1: 15, 4: 16, 8: 17, 10: 9, 13: 12 }; // ㄲ->ㅋ, ㄸ->ㅌ, ㅃ->ㅍ, ㅆ->ㅅ, ㅉ->ㅈ
+const JUNG_FOLD_INDEX = { 1: 5, 3: 5, 6: 4, 7: 5, 10: 5, 12: 8, 15: 5, 17: 13 }; // ㅐ/ㅒ/ㅖ/ㅙ/ㅞ->ㅔ, ㅕ->ㅓ, ㅛ->ㅗ, ㅠ->ㅜ
+const CHO_CHAR_FOLD = { 'ㄲ': 'ㅋ', 'ㄸ': 'ㅌ', 'ㅃ': 'ㅍ', 'ㅆ': 'ㅅ', 'ㅉ': 'ㅈ' };
+const PURE_CHOSEONG_RE = /^[ㄱ-ㅎ]{2,}$/;
+
+function toFoldedJamo(str) {
+  const norm = normalizeSearchText(str);
+  let out = '';
+  for (let i = 0; i < norm.length; i++) {
+    const code = norm.charCodeAt(i);
+    if (code >= 0xac00 && code <= 0xd7a3) {
+      const offset = code - 0xac00;
+      const cho = Math.floor(offset / 588);
+      const jung = Math.floor((offset % 588) / 28);
+      const jong = offset % 28;
+      out += CHOSEONG_LIST[cho] + JUNGSEONG_LIST[jung] + JONGSEONG_LIST[jong];
+    } else {
+      out += norm[i];
+    }
+  }
+  return out;
+}
+
+function foldHangulPhonetics(str) {
+  let out = '';
+  for (let i = 0; i < str.length; i++) {
+    const code = str.charCodeAt(i);
+    if (code >= 0xac00 && code <= 0xd7a3) {
+      const offset = code - 0xac00;
+      const cho = Math.floor(offset / 588);
+      const jung = Math.floor((offset % 588) / 28);
+      const jong = offset % 28;
+      const nCho = CHO_FOLD_INDEX[cho] ?? cho;
+      const nJung = JUNG_FOLD_INDEX[jung] ?? jung;
+      out += String.fromCharCode(0xac00 + nCho * 588 + nJung * 28 + jong);
+    } else {
+      out += str[i];
+    }
+  }
+  return out;
+}
+
+function extractChoseong(str) {
+  let out = '';
+  for (let i = 0; i < str.length; i++) {
+    const code = str.charCodeAt(i);
+    if (code >= 0xac00 && code <= 0xd7a3) {
+      const cho = Math.floor((code - 0xac00) / 588);
+      const folded = CHO_FOLD_INDEX[cho] ?? cho;
+      out += CHOSEONG_LIST[folded];
+    } else if (code >= 0x3131 && code <= 0x314e) {
+      const ch = str[i];
+      out += CHO_CHAR_FOLD[ch] || ch;
+    }
+  }
+  return out;
+}
+
+function extractWordAcronym(name) {
+  const words = String(name || '')
+    .replace(/[,/·()[\]\-_]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (words.length < 2) return '';
+  let acro = '';
+  for (const w of words) {
+    const first = w[0];
+    if (first) acro += first;
+  }
+  return foldHangulPhonetics(acro.toLowerCase());
+}
+
+export function normalizeSearchText(str) {
+  const stripped = String(str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .normalize('NFC')
+    .toLowerCase()
+    .replace(/[\s\-_·.,'"`()[\]/&]+/g, '');
+  return foldHangulPhonetics(stripped);
+}
+
+const SYNONYM_LOOKUP = new Map();
+const COMPOUND_KEYS = [];
+
+for (const group of SYNONYM_GROUPS) {
+  const normGroup = [...new Set(group.map(normalizeSearchText).filter(Boolean))];
+  for (const term of normGroup) {
+    const existing = SYNONYM_LOOKUP.get(term);
+    if (existing) {
+      for (const t of normGroup) existing.add(t);
+    } else {
+      SYNONYM_LOOKUP.set(term, new Set(normGroup));
+    }
+    if (term.length >= 2) COMPOUND_KEYS.push(term);
+  }
+}
+// Sort longest-first so compound splitting matches '카베르네소비뇽' before '소비뇽'
+const SORTED_COMPOUND_KEYS = [...new Set(COMPOUND_KEYS)].sort((a, b) => b.length - a.length);
+
+function indexItem(w) {
+  w._sNorm = normalizeSearchText([w.name, w.en, w.grapes, w.producer, w.kind, w.country, w.region].join(' '));
+  w._sAcro = extractWordAcronym(w.name);
+  w._sCho = extractChoseong(w.name || '');
+}
+
+export function prepareSearchIndex(items) {
+  for (const w of items) {
+    if (w) indexItem(w);
+  }
+}
+
+/**
+ * Compile a raw user query into an array of clause groups (AND across clauses, OR within synonyms).
+ * Supports:
+ * 1) Space-free & phonetic loanword normalization ('모스까또', '삐노누아', '나파벨리', '쉐리')
+ * 2) Automatic word-initial acronyms ('타소블', '몽알') & Hangul choseong ('ㅂㅂㄴ', 'ㅌㅋ')
+ * 3) Synonym expansion & space-free compound splitting ('칠레카쇼', '조니블랙', '쿠보타준다이')
+ */
+export function compileSearchQuery(rawQuery) {
+  const trimmed = String(rawQuery || '').trim();
+  if (!trimmed) return null;
+  const rawTokens = trimmed.split(/\s+/).filter(Boolean);
+  const clauses = [];
+
+  for (const rawTok of rawTokens) {
+    // Pure Hangul choseong query (e.g. 'ㅂㅂㄴ', 'ㅁㅅㅋㅌ')
+    const strippedRaw = rawTok.replace(/\s+/g, '');
+    if (PURE_CHOSEONG_RE.test(strippedRaw)) {
+      clauses.push({ cho: extractChoseong(strippedRaw) });
+      continue;
+    }
+
+    const tok = normalizeSearchText(rawTok);
+    if (!tok) continue;
+
+    // 1. Exact synonym group match
+    if (SYNONYM_LOOKUP.has(tok)) {
+      clauses.push([...SYNONYM_LOOKUP.get(tok)]);
+      continue;
+    }
+
+    // 2. Space-free compound token splitting (e.g., '칠레카쇼' -> ['칠레', '카쇼'], '조니블랙' -> ['조니', '블랙'])
+    const subParts = [];
+    let rest = tok;
+    let guard = 0;
+    while (rest.length >= 2 && guard < 4) {
+      guard++;
+      let foundKey = '';
+      let foundIdx = -1;
+      for (const k of SORTED_COMPOUND_KEYS) {
+        if (k.length < rest.length) {
+          const idx = rest.indexOf(k);
+          if (idx >= 0) {
+            foundKey = k;
+            foundIdx = idx;
+            break;
+          }
+        }
+      }
+      if (!foundKey) break;
+      const before = rest.slice(0, foundIdx);
+      const after = rest.slice(foundIdx + foundKey.length);
+      if (before) subParts.push(SYNONYM_LOOKUP.has(before) ? [...SYNONYM_LOOKUP.get(before)] : [before]);
+      subParts.push([...SYNONYM_LOOKUP.get(foundKey)]);
+      rest = after;
+    }
+
+    if (subParts.length > 0) {
+      if (rest) {
+        subParts.push(SYNONYM_LOOKUP.has(rest) ? [...SYNONYM_LOOKUP.get(rest)] : [rest]);
+      }
+      clauses.push({ whole: tok, parts: subParts });
+    } else {
+      clauses.push([tok]);
+    }
+  }
+
+  return clauses.length ? clauses : null;
+}
+
+function matchAlts(hay, acro, alts) {
+  for (let i = 0; i < alts.length; i++) {
+    const t = alts[i];
+    if (hay.includes(t)) return true;
+    if (t.length >= 2 && acro && acro.includes(t)) return true;
+  }
+  return false;
+}
+
+export function matchesCompiledQuery(item, compiled) {
+  if (!compiled) return true;
+  if (item._sNorm === undefined) indexItem(item);
+  const hay = item._sNorm;
+  const acro = item._sAcro;
+  for (const clause of compiled) {
+    if (clause.cho) {
+      if (!item._sCho.includes(clause.cho)) return false;
+      continue;
+    }
+    if (Array.isArray(clause)) {
+      if (!matchAlts(hay, acro, clause)) return false;
+    } else {
+      if (hay.includes(clause.whole) || (clause.whole.length >= 2 && acro && acro.includes(clause.whole))) continue;
+      for (const partAlts of clause.parts) {
+        if (!matchAlts(hay, acro, partAlts)) return false;
+      }
+    }
+  }
+  return true;
+}
+
+/**
+ * Semi-global (substring) Levenshtein distance: minimum edits to match pattern `p`
+ * anywhere inside text `t`. Stops early if best possible exceeds `maxDist`.
+ */
+function substringEditDistance(p, t, maxDist) {
+  const m = p.length;
+  const n = t.length;
+  if (!m) return 0;
+  if (!n) return m;
+  let prev = new Uint16Array(n + 1);
+  let curr = new Uint16Array(n + 1);
+  // Row 0 is all 0s so `p` can start matching at any offset inside `t`
+  for (let i = 1; i <= m; i++) {
+    curr[0] = i;
+    let rowMin = i;
+    const pc = p.charCodeAt(i - 1);
+    for (let j = 1; j <= n; j++) {
+      const cost = pc === t.charCodeAt(j - 1) ? 0 : 1;
+      let v = prev[j - 1] + cost;
+      const ins = curr[j - 1] + 1;
+      const del = prev[j] + 1;
+      if (ins < v) v = ins;
+      if (del < v) v = del;
+      curr[j] = v;
+      if (v < rowMin) rowMin = v;
+    }
+    if (rowMin > maxDist) return maxDist + 1;
+    const tmp = prev;
+    prev = curr;
+    curr = tmp;
+  }
+  let best = maxDist + 1;
+  for (let j = 0; j <= n; j++) {
+    if (prev[j] < best) best = prev[j];
+  }
+  return best;
+}
+
+/**
+ * Stage-2 typo-tolerant fuzzy fallback (Hangul Jamo + English).
+ * Only called when Stage-1 exact/phonetic/synonym search returns 0 results.
+ */
+export function fuzzyFallbackFilter(items, rawQuery) {
+  const qJamo = toFoldedJamo(rawQuery);
+  if (qJamo.length < 4) return [];
+  const maxDist = qJamo.length >= 12 ? 3 : qJamo.length >= 7 ? 2 : 1;
+  // Fast bigram pre-filter set
+  const qBigrams = [];
+  for (let i = 0; i < qJamo.length - 1; i++) qBigrams.push(qJamo.slice(i, i + 2));
+  const minBigramHits = Math.max(1, Math.floor(qBigrams.length * 0.35));
+
+  const scored = [];
+  for (const w of items) {
+    if (!w) continue;
+    if (w._sJamo === undefined) {
+      w._sJamo = toFoldedJamo([w.name, w.en, w.grapes, w.producer].join(' '));
+    }
+    const hay = w._sJamo;
+    if (!hay) continue;
+    let bHits = 0;
+    for (let i = 0; i < qBigrams.length; i++) {
+      if (hay.includes(qBigrams[i])) bHits++;
+    }
+    if (bHits < minBigramHits) continue;
+    const dist = substringEditDistance(qJamo, hay, maxDist);
+    if (dist <= maxDist) {
+      scored.push({ w, dist, bHits });
+    }
+  }
+  scored.sort((a, b) => a.dist - b.dist || b.bHits - a.bHits);
+  return scored.map(x => x.w);
+}
+
 export function profileForCategory(cat) {
   if (cat === 'whisky') return 'whisky';
   if (cat === 'spirits') return 'spirits';

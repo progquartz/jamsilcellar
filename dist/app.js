@@ -12,14 +12,18 @@ import {
 import {SHEET_PROFILES,classifyGrapes,mountTastingSheet,profileKeyForItem,renderSavedNote} from './tasting-sheet.js?v=20261209b';
 import {fetchWithTimeout,friendlyError,installGlobalErrorGuards,safeGet,safeSet,showToast} from './resilience.js?v=20261207c';
 import {
+ compileSearchQuery,
  countActiveCriteria,
  createEmptyFlavorFilter,
  evaluateFlavorMatch,
+ fuzzyFallbackFilter,
  getMergedFlavor,
  intensityDots,
+ matchesCompiledQuery,
  openFlavorSearchDialog,
+ prepareSearchIndex,
  profileForCategory,
-} from './search-filter.js?v=20261209b';
+} from './search-filter.js?v=20261209c';
 import {
  buildUserTasteProfile,
  computeTasteMatch,
@@ -32,6 +36,7 @@ import {getAromaColor,openShareCardDialog} from './share-card.js?v=20261209b';
 installGlobalErrorGuards();
 const $=s=>document.querySelector(s), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const data=[...(window.CATALOG||[]),...(window.LIQUOR_CATALOG||[])], money=n=>n>0?Number(n).toLocaleString('ko-KR')+'원':'가격 미확인';
+prepareSearchIndex(data);
 const show=x=>x==null||x===''||Array.isArray(x)&&!x.length?'미확인':typeof x==='object'?JSON.stringify(x):String(x);
 function parseTasteRaw(raw){
  if(!raw)return null;
@@ -262,7 +267,10 @@ function getBaseFilteredPool(){
  const base=isPersonal||isAll?catAll:hasMultipleSources?catAll.filter(w=>w.source===tab):catAll;
  const inventory=$('#stock').value;
  const typeVal=$('#type').value;
- const filtered=base.filter(w=>(!inventory||stock(w)[0]===inventory)&&(!typeVal||w.kind===typeVal)&&(!cap||w.price>0&&w.price<=cap)&&[w.name,w.en,w.grapes,w.producer,w.kind,w.country].join(' ').toLowerCase().includes(query));
+ const compiledQuery=compileSearchQuery($('#search').value);
+ const preQueryBase=base.filter(w=>(!inventory||stock(w)[0]===inventory)&&(!typeVal||w.kind===typeVal)&&(!cap||w.price>0&&w.price<=cap));
+ let filtered=preQueryBase.filter(w=>matchesCompiledQuery(w,compiledQuery));
+ if(compiledQuery&&!filtered.length)filtered=fuzzyFallbackFilter(preQueryBase,$('#search').value);
  return saleOnly?filtered.filter(w=>w.discountPct>=1):filtered;
 }
 function renderActiveFlavorBar(filter){
@@ -450,7 +458,19 @@ function render(){
  const kinds=[...new Set(base.map(w=>w.kind).filter(Boolean))].sort();
  $('#type').innerHTML='<option value="">전체 종류</option>'+kinds.map(k=>'<option>'+esc(k)+'</option>').join('');$('#type').value=kinds.includes(type)?type:'';
  const inventory=$('#stock').value;
- const filteredBase=base.filter(w=>(!inventory||stock(w)[0]===inventory)&&(!$('#type').value||w.kind===$('#type').value)&&(!cap||w.price>0&&w.price<=cap)&&[w.name,w.en,w.grapes,w.producer,w.kind,w.country].join(' ').toLowerCase().includes(query));
+ const compiledQuery=compileSearchQuery($('#search').value);
+ const preQueryBase=base.filter(w=>(!inventory||stock(w)[0]===inventory)&&(!$('#type').value||w.kind===$('#type').value)&&(!cap||w.price>0&&w.price<=cap));
+ let filteredBase=preQueryBase.filter(w=>matchesCompiledQuery(w,compiledQuery));
+ let usedFuzzy=false;
+ let fuzzyRankMap=null;
+ if(compiledQuery&&!filteredBase.length){
+  const fuzzyHits=fuzzyFallbackFilter(preQueryBase,$('#search').value);
+  if(fuzzyHits.length){
+   filteredBase=fuzzyHits;
+   usedFuzzy=true;
+   fuzzyRankMap=new Map(fuzzyHits.map((w,idx)=>[String(w.id),idx]));
+  }
+ }
  const activeFilter=currentFlavorFilter();
  const hasFlavorFilter=countActiveCriteria(activeFilter)>0;
  renderActiveFlavorBar(activeFilter);
@@ -477,12 +497,17 @@ function render(){
    const sb=lastMatchMap.get(String(b.id))?.score||0;
    if(sb!==sa)return sb-sa;
   }
+  if(usedFuzzy&&order==='recommend'&&fuzzyRankMap){
+   const ra=fuzzyRankMap.get(String(a.id))??99999;
+   const rb=fuzzyRankMap.get(String(b.id))??99999;
+   if(ra!==rb)return ra-rb;
+  }
   return order==='price'?(a.price||Infinity)-(b.price||Infinity):order==='rating'?ratingSortVal(b)-ratingSortVal(a):order==='value'?(value(b)??-999)-(value(a)??-999):rec(b)-rec(a);
  });
  maxPage=Math.max(1,Math.ceil(list.length/pageSize));page=Math.max(0,Math.min(page,maxPage-1));
  const desc=isJournal?'평가한 술 리스트':isWishlist?'찜한 술 리스트':isAll?'전체 주류 통합 카탈로그 (와인 · 위스키 · 리큐르 · 사케)':hasMultipleSources?(tab==='official'?'전 지점 공식 카탈로그 · 공식 표시가':'데일리샷 잠실점 등재 · 잠실점 재고'):(catMeta?catMeta.label+' 카탈로그':'');
  const ratedCount=list.filter(w=>w.rating>0).length;
- $('#count').textContent=list.length.toLocaleString()+'종'+(ratedCount?' · 평점 확인 '+ratedCount.toLocaleString()+'종':'')+(desc?' · '+desc:'');
+ $('#count').textContent=(usedFuzzy?'💡 오타 보정 · ':'')+list.length.toLocaleString()+'종'+(ratedCount?' · 평점 확인 '+ratedCount.toLocaleString()+'종':'')+(desc?' · '+desc:'');
  const refDate=stockDates[hasMultipleSources?tab:'official'];
  $('#summary').textContent=(refDate?'재고 조회 '+new Date(refDate).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'})+' 기준 · ':'')+'평가한 술 '+historyMap.size+'종 · 찜 '+wishlistSet.size+'종';
  const dashEl=$('#cellarDashboard');

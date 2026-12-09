@@ -1,5 +1,5 @@
 import { SHEET_PROFILES, profileKeyForItem, renderRadarSvg } from './tasting-sheet.js?v=20261209b';
-import { getMergedFlavor } from './search-filter.js?v=20261209b';
+import { getMergedFlavor } from './search-filter.js?v=20261209c';
 import { safeGet, safeSet } from './resilience.js?v=20261207c';
 
 const WISHLIST_KEY = 'cellarnote-wishlist-v1';
