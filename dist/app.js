@@ -9,7 +9,7 @@ import {
  syncGoogleDrive,
  wasDriveLinked,
 } from './gdrive.js?v=20261207g';
-import {SHEET_PROFILES,classifyGrapes,mountTastingSheet,profileKeyForItem,renderSavedNote} from './tasting-sheet.js?v=20261208a';
+import {SHEET_PROFILES,classifyGrapes,mountTastingSheet,profileKeyForItem,renderSavedNote} from './tasting-sheet.js?v=20261209b';
 import {fetchWithTimeout,friendlyError,installGlobalErrorGuards,safeGet,safeSet,showToast} from './resilience.js?v=20261207c';
 import {
  countActiveCriteria,
@@ -19,7 +19,7 @@ import {
  intensityDots,
  openFlavorSearchDialog,
  profileForCategory,
-} from './search-filter.js?v=20261208a';
+} from './search-filter.js?v=20261209b';
 import {
  buildUserTasteProfile,
  computeTasteMatch,
@@ -27,8 +27,8 @@ import {
  renderCompareModalBody,
  renderTasteDashboard,
  toggleWishlistItem,
-} from './insights.js?v=20261208a';
-import {getAromaColor,openShareCardDialog} from './share-card.js?v=20261208a';
+} from './insights.js?v=20261209b';
+import {getAromaColor,openShareCardDialog} from './share-card.js?v=20261209b';
 installGlobalErrorGuards();
 const $=s=>document.querySelector(s), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const data=[...(window.CATALOG||[]),...(window.LIQUOR_CATALOG||[])], money=n=>n>0?Number(n).toLocaleString('ko-KR')+'원':'가격 미확인';
@@ -308,7 +308,7 @@ function renderMiniCardRadar(tasteObj,pid){
  const pt=(i,r)=>{const a=(2*Math.PI*i)/n;return [68+r*Math.sin(a),63-r*Math.cos(a)]};
  const poly=arr=>arr.map((r,i)=>pt(i,r).map(v=>v.toFixed(1)).join(',')).join(' ');
  const grids=[14,27,40].map(r=>'<polygon points="'+poly(axes.map(()=>r))+'" fill="none" stroke="rgba(245,242,235,0.22)" stroke-width="0.9"/>').join('');
- const area='<polygon points="'+poly(vals.map(v=>v*8))+'" fill="rgba(214,179,106,0.34)" stroke="#d6b36a" stroke-width="2" stroke-linejoin="round"/>';
+ const area='<polygon points="'+poly(vals.map(v=>v>0?v*8:4.5))+'" fill="rgba(214,179,106,0.34)" stroke="#d6b36a" stroke-width="2" stroke-linejoin="round"/>';
  const dots=vals.map((v,i)=>{if(v<=0)return '';const [x,y]=pt(i,v*8);return '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="2.4" fill="#e6c373" stroke="#111613" stroke-width="0.8"/>'}).join('');
  const labels=axes.map((k,i)=>{const [x,y]=pt(i,52);return '<text x="'+x.toFixed(1)+'" y="'+(y+3.5).toFixed(1)+'" text-anchor="middle" font-size="10" font-weight="700" fill="#f5f2eb">'+esc(k)+'</text>'}).join('');
  return '<svg class="card-radar-svg" viewBox="0 0 136 126" aria-hidden="true">'+grids+area+dots+labels+'</svg>';
@@ -511,9 +511,12 @@ function render(){
     :'<div class="empty-state"><strong>조건에 맞는 상품이 없어요</strong><p>검색어나 필터 조건을 변경해 보세요.</p></div>');
  $('#grid').innerHTML=list.slice(page*pageSize,page*pageSize+pageSize).map((w,i)=>{
   const isLiq=w.itemTp==='LIQUOR';
-  const topSub=isLiq
-   ?esc(w.kind||catMeta?.label||'주류')+' · '+(w.rating?'★ '+esc(w.rating)+(w.ratingCount?' ('+Number(w.ratingCount).toLocaleString()+')':''):'평점 미확인')
-   :esc(w.kind||'와인')+' · '+(w.rating?'★ '+esc(w.rating):'비비노 미확인');
+  const kindLabel=w.kind||catMeta?.label||(isLiq?'주류':'와인');
+  const originLabel=w.country&&w.country!=='미확인'?w.country:'';
+  const topSub=esc(kindLabel)+(originLabel?' · '+esc(originLabel):'');
+  const ratingStampHtml=w.rating
+   ?'<span class="card-rating-stamp" title="공식 평점"><i>★</i> '+Number(w.rating).toFixed(1)+'</span>'
+   :'';
   const myEntries=historyMap.get(String(w.id));
   const latestMy=myEntries&&myEntries.length?myEntries.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))[0]:null;
   const myBadgeHtml=latestMy
@@ -524,9 +527,11 @@ function render(){
    ?'<span class="card-match-pct'+(matchPct>=85?' is-high':'')+'">취향 '+matchPct+'%</span>'
    :'';
   const valScore=value(w);
-  const botMetaHtml='<span class="card-meta-row"><span>'+esc(scope(w))+' '+stockLabels[stock(w)[0]]+'</span>'+(valScore!=null?'<span>가성비 '+valScore+'</span>':'')+'</span>';
+  const stCode=stock(w)[0];
+  const stShort=stCode==='in'?(w.source==='jamsil'?'잠실 재고':'재고 있음'):stCode==='out'?'품절':'재고 미확인';
+  const botMetaHtml='<span class="card-meta-row"><span class="stock-dot is-'+stCode+'"><i></i>'+stShort+'</span>'+(valScore!=null?'<span class="card-val-score">가성비 <b>'+valScore+'</b></span>':'')+'</span>';
   const priceHtml=w.discountPct>=1
-   ?'<span class="price-sale"><span class="dc-badge">-'+w.discountPct+'%</span><del>'+money(w.basePrice)+'</del><strong>'+money(w.price)+'</strong></span>'
+   ?'<span class="price-sale"><span class="dc-badge">-'+w.discountPct+'%</span><strong>'+money(w.price)+'</strong><del>'+money(w.basePrice)+'</del></span>'
    :'<strong>'+money(w.price)+'</strong>';
   const mInfo=hasFlavorFilter?lastMatchMap.get(String(w.id)):null;
   const matchHtml=mInfo&&(mInfo.matchedAromas.length||mInfo.matchedAxes.length)
@@ -553,6 +558,7 @@ function render(){
     +img(w)
     +'<button type="button" class="card-act-btn card-cmp-btn'+(compared?' active':'')+'" data-cmp-toggle="'+esc(w.id)+'" aria-pressed="'+compared+'" title="비교 담기">'+(compared?'✓ 비교':'⚖️')+'</button>'
     +'<button type="button" class="card-act-btn card-wish-btn'+(wished?' active':'')+'" data-wish-toggle="'+esc(w.id)+'" aria-pressed="'+wished+'" aria-label="찜하기">'+(wished?'♥':'♡')+'</button>'
+    +ratingStampHtml
     +radarOverlayHtml
    +'</span>'
    +'<span class="body"><small>'+topSub+'</small><b>'+esc(w.name)+'</b>'+priceHtml+badgesRow+matchHtml+cardAromaHtml+botMetaHtml+'</span>'

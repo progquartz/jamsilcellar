@@ -691,7 +691,7 @@ export function renderRadarSvg(values, interactive = false, axes = SHEET_PROFILE
     .join('');
 
   const dataPoly = hasAny
-    ? `<polygon class="ts-radar-area" points="${polyPoints(vals.map(v => v * 14))}"/>`
+    ? `<polygon class="ts-radar-area" points="${polyPoints(vals.map(v => (v > 0 ? v * 14 : 7)))}"/>`
     : '';
   const dataDots = vals
     .map((v, i) => {

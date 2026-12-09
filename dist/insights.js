@@ -1,5 +1,5 @@
-import { SHEET_PROFILES, profileKeyForItem, renderRadarSvg } from './tasting-sheet.js?v=20261208a';
-import { getMergedFlavor } from './search-filter.js?v=20261208a';
+import { SHEET_PROFILES, profileKeyForItem, renderRadarSvg } from './tasting-sheet.js?v=20261209b';
+import { getMergedFlavor } from './search-filter.js?v=20261209b';
 import { safeGet, safeSet } from './resilience.js?v=20261207c';
 
 const WISHLIST_KEY = 'cellarnote-wishlist-v1';
@@ -382,7 +382,7 @@ function renderOverlayRadarSvg(items, axes) {
         return v >= 1 && v <= 5 ? v : 0;
       });
       if (!vals.some(v => v > 0)) return '';
-      const area = `<polygon points="${polyPoints(vals.map(v => v * 14))}" fill="${c.fill}" stroke="${c.stroke}" stroke-width="2.2" stroke-linejoin="round"/>`;
+      const area = `<polygon points="${polyPoints(vals.map(v => (v > 0 ? v * 14 : 7)))}" fill="${c.fill}" stroke="${c.stroke}" stroke-width="2.2" stroke-linejoin="round"/>`;
       const dots = vals
         .map((v, i) => {
           if (v <= 0) return '';

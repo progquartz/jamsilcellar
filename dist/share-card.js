@@ -1,4 +1,4 @@
-import { ALL_COLOR_BY_HEX, SHEET_PROFILES, profileKeyForItem } from './tasting-sheet.js?v=20261208a';
+import { ALL_COLOR_BY_HEX, SHEET_PROFILES, profileKeyForItem } from './tasting-sheet.js?v=20261209b';
 
 const esc = x =>
   String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -169,7 +169,8 @@ function drawCanvasRadar(ctx, cx, cy, radius, axes, values, { isDark, accent }) 
   if (vals.some(v => v > 0)) {
     ctx.beginPath();
     for (let i = 0; i < n; i++) {
-      const [x, y] = pt(i, (radius * vals[i]) / 5);
+      const r = vals[i] > 0 ? (radius * vals[i]) / 5 : (radius * 0.5) / 5;
+      const [x, y] = pt(i, r);
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
