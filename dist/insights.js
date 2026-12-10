@@ -104,15 +104,16 @@ export function buildUserTasteProfile(notes, byId) {
   const countryCounts = new Map();
   const kindAffinity = new Map();
   const countryAffinity = new Map();
+  const grapeAffinity = new Map();
   const aromaPref = new Map(); // aroma -> { weight, posCount, total }
   const profileBuckets = new Map(); // profileId -> { count, axisSums: {}, axisCounts: {} }
 
+  // First pass: compute user's personal average rating for mean-centering
   for (const n of list) {
     const w = byId.get(String(n.wine));
     if (w) uniqueWines.add(String(w.id));
     const stars = Number(n.stars);
-    const hasStar = Number.isFinite(stars) && stars > 0;
-    if (hasStar) {
+    if (Number.isFinite(stars) && stars > 0) {
       starSum += stars;
       starCnt++;
     }
@@ -121,9 +122,20 @@ export function buildUserTasteProfile(notes, byId) {
       priceSum += price;
       priceCnt++;
     }
+  }
+  const avgStars = starCnt ? starSum / starCnt : 3.5;
 
-    const prefDelta = hasStar ? stars - 3.2 : 0.3;
-    const posWeight = hasStar ? Math.max(0, stars - 3.0) : 0.5;
+  // Second pass: accumulate mean-centered + absolute preference signals
+  for (const n of list) {
+    const w = byId.get(String(n.wine));
+    const stars = Number(n.stars);
+    const hasStar = Number.isFinite(stars) && stars > 0;
+    // Blend absolute score (stars - 3.2) with personal mean-centered delta (stars - avgStars)
+    // so generous raters (mostly 4.5~5.0) still distinguish their true favorites from average picks
+    const absDelta = hasStar ? stars - 3.2 : 0.25;
+    const relDelta = hasStar && starCnt >= 2 ? stars - avgStars : 0;
+    const prefDelta = starCnt >= 2 ? absDelta * 0.55 + relDelta * 0.45 : absDelta;
+    const posWeight = hasStar ? Math.max(0, stars - 3.0) : 0.4;
 
     const kind = w?.kind || n.kind || '';
     if (kind && kind !== '미확인') {
@@ -136,6 +148,11 @@ export function buildUserTasteProfile(notes, byId) {
       countryCounts.set(country, (countryCounts.get(country) || 0) + 1);
       const [s, c] = countryAffinity.get(country) || [0, 0];
       countryAffinity.set(country, [s + prefDelta, c + 1]);
+    }
+    const grapes = w?.grapes || '';
+    if (grapes && grapes !== '미확인') {
+      const [s, c] = grapeAffinity.get(grapes) || [0, 0];
+      grapeAffinity.set(grapes, [s + prefDelta, c + 1]);
     }
 
     for (const a of splitAromas(n.aromas)) {
@@ -181,7 +198,7 @@ export function buildUserTasteProfile(notes, byId) {
     .slice(0, 4)
     .map(([name, count]) => ({ name, count }));
 
-  // Build average & preferred taste centroids per profile
+  // Build average & Bayesian-shrunk preferred taste centroids per profile
   const profileStats = {};
   for (const [pid, b] of profileBuckets.entries()) {
     const prof = SHEET_PROFILES[pid] || SHEET_PROFILES.wine;
@@ -194,7 +211,9 @@ export function buildUserTasteProfile(notes, byId) {
         hasAxes = true;
       }
       if (b.likedAxisWeights[row.key]) {
-        preferred[row.key] = b.likedAxisSums[row.key] / b.likedAxisWeights[row.key];
+        // Shrink small-sample axis preference toward neutral 3.0 (prior weight = 1.5)
+        const wSum = b.likedAxisWeights[row.key];
+        preferred[row.key] = (b.likedAxisSums[row.key] + 3.0 * 1.5) / (wSum + 1.5);
       } else if (avg[row.key]) {
         preferred[row.key] = avg[row.key];
       }
@@ -205,55 +224,63 @@ export function buildUserTasteProfile(notes, byId) {
   const primaryProfile = [...profileBuckets.entries()]
     .sort((a, b) => b[1].count - a[1].count)[0]?.[0] || 'wine';
 
+  // Global Bayesian confidence: N / (N + 5) prevents small-sample overconfidence
+  const confidence = list.length / (list.length + 5);
+
   return {
     totalNotes: list.length,
     uniqueWines: uniqueWines.size,
-    avgStars: starCnt ? starSum / starCnt : 0,
+    avgStars: starCnt ? avgStars : 0,
     avgPrice: priceCnt ? Math.round(priceSum / priceCnt) : 0,
     topKinds,
     topCountries,
     topAromas,
     kindAffinity,
     countryAffinity,
+    grapeAffinity,
     aromaPref,
     profileStats,
     primaryProfile,
-    readyForMatch: list.length >= 2,
+    confidence,
+    readyForMatch: list.length >= 3,
   };
 }
 
 /**
- * Compute personalized taste match percentage (55..99) for a catalog item.
- * Returns null if user has < 2 notes or item has insufficient taste/flavor signal.
+ * Compute Bayesian taste recommendation delta (calibrated to Vivino 0.1~0.2 rating equivalent:
+ * roughly -20 .. +22 points at high sample confidence, shrunk by N/(N+5) for small sample sizes).
+ * Returns { bonus, signalCount, confidence } so both rec(w) = value(w) + bonus and match % stay unified.
  */
-export function computeTasteMatch(wine, userProfile, personalNotes = null) {
-  if (!userProfile?.readyForMatch || !wine) return null;
+export function computeTasteBonus(wine, userProfile, personalNotes = null) {
+  if (!userProfile || userProfile.totalNotes === 0 || !wine) {
+    return { bonus: 0, signalCount: 0, confidence: 0 };
+  }
   const merged = getMergedFlavor(wine, personalNotes, true);
   const pid = profileKeyForItem(wine);
   const pStat = userProfile.profileStats[pid];
 
-  let score = 70;
+  let rawDelta = 0;
   let signalCount = 0;
 
-  // 1. Aroma overlap against user's aroma preferences
+  // 1. Aroma preference signal (Bayesian-smoothed by +3 prior, capped at ±10 pts)
   if (merged?.aromas?.size && userProfile.aromaPref.size) {
-    let aromaSignal = 0;
+    let aromaSum = 0;
     let aromaHits = 0;
     for (const [name, info] of merged.aromas.entries()) {
       const pref = userProfile.aromaPref.get(name);
       if (pref) {
-        const norm = Math.max(-1.5, Math.min(2.5, pref.weight / Math.max(1, pref.total)));
-        aromaSignal += norm * (0.7 + info.intensity * 0.25);
+        const smoothed = pref.weight / (pref.total + 3);
+        aromaSum += smoothed * (0.75 + info.intensity * 0.2);
         aromaHits++;
       }
     }
     if (aromaHits > 0) {
-      score += Math.max(-14, Math.min(18, aromaSignal * 5.2));
+      rawDelta += Math.max(-10, Math.min(10, aromaSum * 6.5));
       signalCount += aromaHits;
     }
   }
 
-  // 2. 5/6-axis distance against user's liked taste centroid for this profile
+  // 2. 5/6-axis taste profile similarity (profile-specific shrinkage, capped at ±8 pts)
   if (pStat?.hasAxes && merged?.taste) {
     let diffSum = 0;
     let axisCount = 0;
@@ -265,27 +292,50 @@ export function computeTasteMatch(wine, userProfile, personalNotes = null) {
       }
     }
     if (axisCount >= 2) {
-      const avgDiff = diffSum / axisCount; // 0 (exact match) .. 4 (opposite)
-      const axisBonus = (1.35 - avgDiff) * 10.5;
-      score += Math.max(-16, Math.min(15, axisBonus));
+      const avgDiff = diffSum / axisCount; // 0 (exact) .. 4 (opposite)
+      const profConf = pStat.count / (pStat.count + 3);
+      const axisPts = (1.35 - avgDiff) * 7.5 * profConf;
+      rawDelta += Math.max(-8, Math.min(8, axisPts));
       signalCount += axisCount;
     }
   }
 
-  // 3. Kind & country preference signal
+  // 3. Kind, country & grape affinity (each smoothed by +3 prior, total capped at ±6 pts)
+  let traitPts = 0;
   if (wine.kind && userProfile.kindAffinity.has(wine.kind)) {
     const [s, c] = userProfile.kindAffinity.get(wine.kind);
-    score += Math.max(-8, Math.min(8, (s / (c + 1)) * 5));
+    traitPts += (s / (c + 3)) * 5.0;
     signalCount++;
   }
   if (wine.country && userProfile.countryAffinity.has(wine.country)) {
     const [s, c] = userProfile.countryAffinity.get(wine.country);
-    score += Math.max(-6, Math.min(6, (s / (c + 1)) * 4));
+    traitPts += (s / (c + 3)) * 3.5;
     signalCount++;
   }
+  if (wine.grapes && userProfile.grapeAffinity.has(wine.grapes)) {
+    const [s, c] = userProfile.grapeAffinity.get(wine.grapes);
+    traitPts += (s / (c + 3)) * 4.5;
+    signalCount++;
+  }
+  rawDelta += Math.max(-6, Math.min(6, traitPts));
 
+  if (signalCount === 0) return { bonus: 0, signalCount: 0, confidence: userProfile.confidence };
+
+  const clampedRaw = Math.max(-20, Math.min(22, rawDelta));
+  // Scale by global sample confidence N/(N+5) so 1-2 reviews never overfit
+  const bonus = Number((clampedRaw * userProfile.confidence).toFixed(1));
+  return { bonus, signalCount, confidence: userProfile.confidence };
+}
+
+/**
+ * Compute personalized taste match percentage (52..99) directly from the unified Bayesian bonus.
+ * Returns null if user has < 3 notes or item has insufficient signal.
+ */
+export function computeTasteMatch(wine, userProfile, personalNotes = null) {
+  if (!userProfile?.readyForMatch || !wine) return null;
+  const { bonus, signalCount } = computeTasteBonus(wine, userProfile, personalNotes);
   if (signalCount < 2) return null;
-  return Math.max(55, Math.min(99, Math.round(score)));
+  return Math.max(52, Math.min(99, Math.round(72 + bonus * 1.25)));
 }
 
 export function renderTasteDashboard(userProfile) {
@@ -317,7 +367,7 @@ export function renderTasteDashboard(userProfile) {
       <div class="td-head">
         <div>
           <strong>📊 나의 술 취향 대시보드</strong>
-          <small>${userProfile.readyForMatch ? '기록을 바탕으로 카탈로그 각 상품에 취향 일치도(%)를 표시합니다' : '2건 이상 기록하면 카탈로그에 내 취향 일치도(%)가 자동 표시됩니다'}</small>
+          <small>${userProfile.readyForMatch ? `기록 ${userProfile.totalNotes}건 기반 · 가성비 점수에 취향 보정(최대 ±20점)과 일치도(%)가 반영됩니다` : '3건 이상 기록하면 카탈로그에 내 취향 일치도(%)가 자동 표시됩니다'}</small>
         </div>
       </div>
       <div class="td-stats">

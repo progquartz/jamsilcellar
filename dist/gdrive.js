@@ -1,6 +1,6 @@
 import { all, getDeletedMap, remove, save, setDeletedMap } from './storage.js?v=20261207g';
 import { fetchWithTimeout, generateUuid, safeGet, safeRemove, safeSet } from './resilience.js?v=20261207c';
-import { getWishlistState, mergeWishlistStates, setWishlistState } from './insights.js?v=20261207g';
+import { getWishlistState, mergeWishlistStates, setWishlistState } from './insights.js?v=20261210a';
 
 // Google Cloud Console에서 발급한 웹 OAuth 2.0 클라이언트 ID (브라우저용 공개 식별자)
 export const DEFAULT_GOOGLE_CLIENT_ID = '604559919009-sshm9p7kcj4pnr5nntc7vm09vs39bjb8.apps.googleusercontent.com';

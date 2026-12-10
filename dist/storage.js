@@ -1,6 +1,6 @@
 import { AwsClient } from './vendor/aws4fetch.mjs';
 import { fetchWithTimeout, friendlyError, safeGet, safeSet } from './resilience.js?v=20261207c';
-import { getWishlistState, mergeWishlistStates, setWishlistState } from './insights.js?v=20261207g';
+import { getWishlistState, mergeWishlistStates, setWishlistState } from './insights.js?v=20261210a';
 
 const MIGRATE_FLAG = 'cellarnote-migrated-to-files';
 const TOMBSTONE_KEY = 'cellarnote-deleted-tombstones';

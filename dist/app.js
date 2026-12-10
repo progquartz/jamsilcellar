@@ -26,12 +26,13 @@ import {
 } from './search-filter.js?v=20261209c';
 import {
  buildUserTasteProfile,
+ computeTasteBonus,
  computeTasteMatch,
  getWishlistSet,
  renderCompareModalBody,
  renderTasteDashboard,
  toggleWishlistItem,
-} from './insights.js?v=20261209b';
+} from './insights.js?v=20261210a';
 import {getAromaColor,openShareCardDialog} from './share-card.js?v=20261209b';
 installGlobalErrorGuards();
 const $=s=>document.querySelector(s), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -325,12 +326,21 @@ let wishlistSet=getWishlistSet();
 let userTasteProfile=null;
 let compareIds=[];
 
+let tasteBonusCache=new Map();
 function profile(){
  historyMap=new Map();preferences=new Map();
  wishlistSet=getWishlistSet();
+ tasteBonusCache=new Map();
  for(const n of notes){const w=byId.get(n.wine);if(!w)continue;const arr=historyMap.get(n.wine)||[];arr.push(n);historyMap.set(n.wine,arr);
  for(const key of traits(w)){const [s,c]=preferences.get(key)||[0,0];preferences.set(key,[s+(Number(n.stars)-3),c+1])}}
  userTasteProfile=buildUserTasteProfile(notes,byId);
+}
+function getTasteBonus(w){
+ const key=String(w.id);
+ if(tasteBonusCache.has(key))return tasteBonusCache.get(key);
+ const res=computeTasteBonus(w,userTasteProfile,historyMap.get(key)||null);
+ tasteBonusCache.set(key,res);
+ return res;
 }
 function traits(w){return ['kind','country','grapes'].filter(k=>w[k]&&show(w[k])!=='미확인').map(k=>k+'='+show(w[k]))}
 function expected(price){if(price<=15000)return 3.5;if(price<=28000)return 3.5+(price-15000)*.5/13000;return Math.min(5,4+(price-28000)*.3/7000)}
@@ -379,7 +389,11 @@ function value(w){
  }
  return Math.round(100+100*(Number(w.rating)-expected(ep)));
 }
-function rec(w){const keys=traits(w);let signal=0;for(const k of keys){const [s,c]=preferences.get(k)||[0,0];signal+=s/(c+3)}return (value(w)??85)+25*signal/Math.max(1,keys.length)}
+function rec(w){
+ const base=value(w)??85;
+ const {bonus}=getTasteBonus(w);
+ return base+bonus;
+}
 function img(w){const u=String(w.img||'');return /^(https:\/\/|(?:\.\/)?(?:assets|images|thumbs)\/)/.test(u)?'<img loading="lazy" alt="" src="'+esc(u)+'">':'사진 미등록'}
 const stockLabels={in:'재고 있음',out:'품절',unknown:'재고 미확인'};
 function stock(w){return window.STOCK?.[w.id] ?? ['unknown',null]}
@@ -501,6 +515,13 @@ function render(){
    const ra=fuzzyRankMap.get(String(a.id))??99999;
    const rb=fuzzyRankMap.get(String(b.id))??99999;
    if(ra!==rb)return ra-rb;
+  }
+  if(order==='taste'&&userTasteProfile?.totalNotes>0){
+   const ba=getTasteBonus(a);
+   const bb=getTasteBonus(b);
+   if(bb.bonus!==ba.bonus)return bb.bonus-ba.bonus;
+   if(bb.signalCount!==ba.signalCount)return bb.signalCount-ba.signalCount;
+   return rec(b)-rec(a);
   }
   return order==='price'?(a.price||Infinity)-(b.price||Infinity):order==='rating'?ratingSortVal(b)-ratingSortVal(a):order==='value'?(value(b)??-999)-(value(a)??-999):rec(b)-rec(a);
  });
@@ -765,7 +786,12 @@ $('#grid').onkeydown=e=>{
  }
 };
 $('#sourceTabs').onclick=e=>{if(e.target.dataset.tab){tab=e.target.dataset.tab;page=0;$('#type').value='';render()}};
-$('.filters').oninput=()=>{page=0;render()};
+$('.filters').oninput=e=>{
+ if(e?.target?.id==='sort'&&e.target.value==='taste'&&(!userTasteProfile||userTasteProfile.totalNotes===0)){
+  showToast('시음 노트를 1건 이상 기록하면 내가 좋아하는 맛순으로 정렬됩니다.',{type:'info',duration:3000});
+ }
+ page=0;render();
+};
 $('#saleOnly').onclick=()=>{saleOnly=!saleOnly;page=0;render()};
 function openFlavorModal(){
  const allowSwitch=category==='all'||category==='journal'||category==='etc'||category==='beer';
@@ -1022,15 +1048,21 @@ function detail(w){
  const saleFacts=w.discountPct>=1
   ?{'정가':money(w.basePrice),'할인가':money(w.price)+' (-'+w.discountPct+'%)'+(w.saleUntil?' · ~'+w.saleUntil+'까지':''),'할인 감지일':w.saleSince||null}
   :{};
+ const baseVal=value(w);
+ const recBonus=Math.round(getTasteBonus(w).bonus);
+ const recScore=Math.round(rec(w));
+ const recDisplay=userTasteProfile?.totalNotes>0&&recBonus!==0
+  ?recScore+' (가성비 '+(baseVal??85)+' '+(recBonus>0?'+ ':'- ')+'취향 '+Math.abs(recBonus)+')'
+  :String(recScore);
  const facts=isLiq
-  ?{'보틀벙커 재고':scope(w)+' · '+stockLabels[stock(w)[0]],'재고 확인 시각':checkedTime(w),...saleFacts,'주종':w.kind,'국가':lp?.country||w.country,'증류소 · 양조장':lp?.dist,'알코올 도수':lp?.alc?lp.alc+'%':null,'용량':vol?vol+'ml':null,...(effPrice&&effPrice!==Number(w.price)?{'700ml 환산가':money(effPrice)}:{}),'데일리샷 평점':w.rating?Number(w.rating).toFixed(1)+' / 5 · '+Number(w.ratingCount||0).toLocaleString()+'건 (신뢰도 보정 '+adjustedLiquorRating(w.rating,w.ratingCount).toFixed(2)+')':'동일 상품 평점 미확인','매칭 상품명':w.ratingMatchedName||null,'가성비 지수':value(w),'취향 추천 지수':Math.round(rec(w)),...(lp?.sake?{'정미보합률':lp.ricePr!=null?lp.ricePr+'%':null,'일본주도 (SMV)':lp.smv!=null?(lp.smv>0?'+'+lp.smv:String(lp.smv)):null}:{}) }
-  :{'보틀벙커 재고':scope(w)+' · '+stockLabels[stock(w)[0]],'재고 확인 시각':checkedTime(w),...saleFacts,'생산국':w.country,'생산지역':w.region,'생산자':w.producer,'품종 · 비율':grapeDisplay,'빈티지':w.vintage,'알코올 도수':w.alc?String(w.alc).replace(/%?$/,'%'):null,...(vol&&vol!==stdVol?{'용량':vol+'ml','750ml 환산가':money(effPrice)}:{}),'비비노':w.rating ? Number(w.rating).toFixed(1)+' / 5'+(w.ratingCount?' · '+Number(w.ratingCount).toLocaleString()+'건':''):'동일 상품 평점 미확인','평점 출처':w.ratingSource,'평점 기준':w.ratingScope,'평점 기준일':w.ratingDate,'조회 결과':w.vivinoStatus,'데일리샷평점':w.other>0?w.other+' / 5 ('+(w.otherCount||0)+'건)':null,'가성비 지수':value(w),'취향 추천 지수':Math.round(rec(w))};
+  ?{'보틀벙커 재고':scope(w)+' · '+stockLabels[stock(w)[0]],'재고 확인 시각':checkedTime(w),...saleFacts,'주종':w.kind,'국가':lp?.country||w.country,'증류소 · 양조장':lp?.dist,'알코올 도수':lp?.alc?lp.alc+'%':null,'용량':vol?vol+'ml':null,...(effPrice&&effPrice!==Number(w.price)?{'700ml 환산가':money(effPrice)}:{}),'데일리샷 평점':w.rating?Number(w.rating).toFixed(1)+' / 5 · '+Number(w.ratingCount||0).toLocaleString()+'건 (신뢰도 보정 '+adjustedLiquorRating(w.rating,w.ratingCount).toFixed(2)+')':'동일 상품 평점 미확인','매칭 상품명':w.ratingMatchedName||null,'가성비 지수':baseVal,'취향 추천 지수':recDisplay,...(lp?.sake?{'정미보합률':lp.ricePr!=null?lp.ricePr+'%':null,'일본주도 (SMV)':lp.smv!=null?(lp.smv>0?'+'+lp.smv:String(lp.smv)):null}:{}) }
+  :{'보틀벙커 재고':scope(w)+' · '+stockLabels[stock(w)[0]],'재고 확인 시각':checkedTime(w),...saleFacts,'생산국':w.country,'생산지역':w.region,'생산자':w.producer,'품종 · 비율':grapeDisplay,'빈티지':w.vintage,'알코올 도수':w.alc?String(w.alc).replace(/%?$/,'%'):null,...(vol&&vol!==stdVol?{'용량':vol+'ml','750ml 환산가':money(effPrice)}:{}),'비비노':w.rating ? Number(w.rating).toFixed(1)+' / 5'+(w.ratingCount?' · '+Number(w.ratingCount).toLocaleString()+'건':''):'동일 상품 평점 미확인','평점 출처':w.ratingSource,'평점 기준':w.ratingScope,'평점 기준일':w.ratingDate,'조회 결과':w.vivinoStatus,'데일리샷평점':w.other>0?w.other+' / 5 ('+(w.otherCount||0)+'건)':null,'가성비 지수':baseVal,'취향 추천 지수':recDisplay};
  const detailPriceHtml=w.discountPct>=1
   ?'<del class="detail-del">'+money(w.basePrice)+'</del> <strong>'+money(w.price)+'</strong> <span class="dc-badge">-'+w.discountPct+'%'+(w.saleUntil?' (~'+esc(w.saleUntil)+')':'')+'</span>'
   :'<strong>'+money(w.price)+'</strong>';
  const formulaHtml=isLiq
-  ?'<details><summary>지표 계산 방식 (비와인 3기준점 · 데일리샷 보정)</summary>데일리샷 평점은 상향 평준화 경향이 있어 리뷰 수 기반 베이지안 보정(기본선 4.55 · 신뢰 가중 30건)을 먼저 적용합니다. 가격대 기대 평점은 700ml 환산가 기준으로 3만 원 이하 4.65(입문 데일리), 5만 원 4.82(조니워커 블랙급 이상적 가성비 기준), 17만 원 4.90(명작급)으로 선형 보간합니다. 가성비 100이 기준선이며 보정 평점 0.1점 차이가 지수 25입니다. 평점 미확인 상품의 추천 시작값은 85입니다.</details>'
-  :'<details><summary>지표 계산 방식</summary>750ml 환산가 기준(하프·피콜로·매그넘 용량 자동 보정)으로 15,000원 3.5점, 28,000원 4.0점, 35,000원 4.3점을 선형 보간합니다. 가성비 100이 기준선이며 비비노 0.1점 차이가 지수 10입니다. 추천에는 직접 평가한 종류·생산국·품종의 선호도가 반영됩니다. 평점 또는 가격 미확인 상품의 추천 시작값은 85입니다.</details>';
+  ?'<details><summary>지표 계산 방식 (가성비 + 베이지안 취향 보정)</summary>데일리샷 평점은 리뷰 수 기반 베이지안 보정(기본선 4.55 · 신뢰 가중 30건) 후 700ml 환산가 기대 평점(3만 원 4.65 · 5만 원 4.82 · 17만 원 4.90)과 비교해 가성비 지수(기준 100)를 계산합니다. 취향 추천 지수는 가성비 지수에 내 시음 기록의 향·맛 프로필·종류·국가 선호도(최대 -20~+22점, 기록 수 N/(N+5) 신뢰도 감쇠 및 개인 평균 별점 보정 적용)를 더해 산출합니다.</details>'
+  :'<details><summary>지표 계산 방식 (가성비 + 베이지안 취향 보정)</summary>750ml 환산가 기준 기대 평점(15,000원 3.5점 · 28,000원 4.0점 · 35,000원 4.3점) 대비 비비노 0.1점 차이를 가성비 지수 10점으로 환산합니다(기준 100). 취향 추천 지수는 가성비 지수에 내 시음 기록의 향·5축 맛·품종·국가 선호도 보정값(최대 -20~+22점 ≈ 비비노 0.1~0.2점 수준)을 더하며, 소표본 편향을 막기 위해 기록 수 신뢰도 감쇠 N/(N+5)와 개인 평균 별점 보정을 적용합니다.</details>';
  const wideFactKeys=new Set(['재고 확인 시각','품종 · 비율','비비노','데일리샷 평점','매칭 상품명','증류소 · 양조장','할인가']);
  const detailEnHtml=w.en?'<span class="detail-en">'+esc(w.en)+'</span>':'';
  const wished=wishlistSet.has(String(w.id));
