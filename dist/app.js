@@ -362,11 +362,19 @@ function traits(w){return ['kind','country','grapes'].filter(k=>w[k]&&show(w[k])
 function expected(price){const p=Math.max(10000,Number(price)||10000);return Math.min(4.65,3.58+0.216*Math.log(p/10000))}
 function expectedStd(price){const p=Math.max(10000,Number(price)||10000);return Math.max(0.15,0.26-0.028*Math.log(p/10000))}
 function adjustedLiquorRating(rating,count){const n=Math.max(0,Number(count)||0);return (n*Number(rating)+30*4.55)/(n+30)}
-function expectedLiquor(price){
- if(price<=30000)return 4.65;
- if(price<=50000)return 4.65+(price-30000)*0.17/20000;
- if(price<=170000)return 4.82+(price-50000)*0.08/120000;
- return Math.min(4.96,4.90+(price-170000)*0.04/200000);
+const LIQUOR_Z_CFG={
+ whisky:[4.61,0.077,0.13],
+ spirits:[4.82,0.023,0.12],
+ sake:[4.68,0.042,0.14],
+ etc:[4.65,0.035,0.15],
+};
+function liquorValueScore(w,ep){
+ const cfg=LIQUOR_Z_CFG[w.category]||LIQUOR_Z_CFG.whisky;
+ const p=Math.max(10000,Number(ep)||10000);
+ const exp=Math.min(4.93,cfg[0]+cfg[1]*Math.log(p/10000));
+ const rc=Math.max(0,Number(w.ratingCount)||0);
+ const adj=(rc*Number(w.rating)+50*exp)/(rc+50);
+ return Math.round(100+25*(adj-exp)/cfg[2]);
 }
 function ratingSortVal(w){
  if(!(w.rating>0))return 0;
@@ -383,6 +391,8 @@ function parseVolumeMl(w){
   const ml=m[2].toLowerCase()==='l'?Math.round(n*1000):Math.round(n);
   if(ml>=50&&ml<=6000)return ml;
  }
+ const m2=txt.match(/\((200|300|350|375|500|700|720|750|1000)\)/);
+ if(m2)return Number(m2[1]);
  if(!isLiq){
   if(/하프|\bhalf\b/.test(txt))return 375;
   if(/매그넘|\bmagnum\b/.test(txt))return 1500;
@@ -402,7 +412,7 @@ function value(w){
  if(!(w.rating>0&&w.price>0))return null;
  const ep=effectivePrice(w);
  if(w.itemTp==='LIQUOR'){
-  return Math.round(100+250*(adjustedLiquorRating(w.rating,w.ratingCount)-expectedLiquor(ep)));
+  return liquorValueScore(w,ep);
  }
  const exp=expected(ep);
  const effCount=Number(w.ratingCount)>0?Number(w.ratingCount):15;
