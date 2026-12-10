@@ -135,6 +135,7 @@ async function loadNotesSafe(){
  }
 }
 let notes=await loadNotesSafe(),category='all',tab='official',saleOnly=false,page=0,maxPage=1,list=[],active,historyMap,preferences;
+window.__CELLAR_GET_NOTES__=()=>notes;
 const flavorFilters={
  wine:createEmptyFlavorFilter('wine'),
  whisky:createEmptyFlavorFilter('whisky'),

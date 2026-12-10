@@ -1279,6 +1279,7 @@ dialog::backdrop,
 
 @media (max-width: 860px) {
   .app-shell {
+    grid-template-columns: 1fr;
     padding: 12px 14px 36px;
     gap: 0;
   }
@@ -1296,5 +1297,27 @@ dialog::backdrop,
   }
   .filters .search-wrap::after {
     display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  #grid:not(.sp-list-view) {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .card .photo,
+  .card .photo img {
+    height: 152px;
+    max-height: 152px;
+  }
+  #sourceTabs {
+    display: flex;
+    width: 100%;
+  }
+  #sourceTabs button {
+    flex: 1;
+    padding: 7px 10px;
+    font-size: 12.5px;
+    text-align: center;
   }
 }

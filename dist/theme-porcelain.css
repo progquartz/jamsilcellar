@@ -1,0 +1,1323 @@
+/* ==========================================================================
+   Variation B+ · V2.5 Soft Porcelain (Interactive)
+   - Refines V2 Porcelain Index by removing heavy 800-weight & solid-black fills
+   - Airy cool-white surfaces, 500–650 balanced weights, soft elevation
+   - Full CSS support for 5 input-driven micro-interactions
+   ========================================================================== */
+
+:root {
+  --sp-canvas: #ffffff;
+  --sp-surface: #ffffff;
+  --sp-porcelain: #f6f7f9;
+  --sp-porcelain-2: #edf0f4;
+  --sp-ink: #1a1d23;
+  --sp-ink-2: #525866;
+  --sp-ink-3: #8a909e;
+  --sp-line: #eaecf0;
+  --sp-line-hover: #d2d6df;
+  --sp-accent: #3b5bdb;
+  --sp-accent-soft: #eef2ff;
+  --sp-sale: #d63649;
+  --sp-sale-soft: #fff1f3;
+  --sp-ok: #158055;
+  --sp-ok-soft: #edf9f3;
+  --sp-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --sp-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --sp-font: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+body {
+  background: var(--sp-canvas);
+  color: var(--sp-ink);
+  font-family: var(--sp-font);
+  font-size: 14px;
+  line-height: 1.52;
+  letter-spacing: -0.012em;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, select, textarea {
+  font-family: var(--sp-font);
+  color: var(--sp-ink);
+  border: 1px solid var(--sp-line);
+  background: var(--sp-surface);
+  border-radius: 8px;
+}
+
+button:hover {
+  border-color: var(--sp-line-hover);
+}
+
+a {
+  color: var(--sp-ink);
+  text-underline-offset: 3px;
+}
+
+/* Soft Sticky Header (De-bolded) */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  max-width: none;
+  padding: 13px clamp(18px, 3.2vw, 44px);
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--sp-line);
+  transition: box-shadow 0.2s ease, padding 0.2s ease;
+}
+
+header.sp-scrolled {
+  box-shadow: 0 4px 20px rgba(26, 29, 35, 0.045);
+}
+
+.brand h1 {
+  font-family: var(--sp-font);
+  font-weight: 650;
+  font-size: 18px;
+  letter-spacing: -0.025em;
+  text-transform: none;
+  color: var(--sp-ink);
+}
+
+.brand h1 span {
+  font-weight: 450;
+  font-size: 12.5px;
+  color: var(--sp-ink-3);
+  margin-left: 4px;
+}
+
+#summary {
+  font-size: 12px;
+  font-weight: 450;
+  color: var(--sp-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+#syncOpen {
+  background: var(--sp-surface);
+  border: 1px solid var(--sp-line);
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--sp-ink-2);
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+#syncOpen:hover {
+  background: var(--sp-porcelain);
+  border-color: var(--sp-line-hover);
+  color: var(--sp-ink);
+}
+
+/* Shell & Soft Tinted Sidebar (No Solid Black Active Fill) */
+.app-shell {
+  max-width: 1560px;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 32px;
+  padding: 22px clamp(18px, 3.2vw, 44px) 52px;
+}
+
+.sidebar {
+  top: 72px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 4px 0;
+  gap: 20px;
+}
+
+.sb-title {
+  font-family: var(--sp-font);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sp-ink-3);
+  padding: 0 10px 6px;
+}
+
+.sb-item {
+  position: relative;
+  padding: 8px 11px;
+  border-radius: 9px;
+  border: 0;
+  color: var(--sp-ink-2);
+  font-size: 13.5px;
+  font-weight: 500;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.14s ease;
+}
+
+.sb-item:hover {
+  background: var(--sp-porcelain);
+  color: var(--sp-ink);
+}
+
+.sb-item.active {
+  background: var(--sp-porcelain-2);
+  color: var(--sp-ink);
+  font-weight: 600;
+}
+
+.sb-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 99px;
+  background: var(--sp-ink);
+}
+
+.sb-badge {
+  background: transparent;
+  color: var(--sp-ink-3);
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 2px 6px;
+  border-radius: 999px;
+  transition: transform 0.25s var(--sp-spring), background 0.2s ease, color 0.2s ease;
+}
+
+.sb-item.active .sb-badge {
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--sp-ink);
+}
+
+.sb-sale-dot {
+  background: var(--sp-sale-soft);
+  color: var(--sp-sale);
+  font-weight: 650;
+}
+
+/* Sidebar Pulse Feedback when Wishlist Updates */
+.sb-item.sp-pulse {
+  background: var(--sp-sale-soft) !important;
+  transition: background 0.2s ease;
+}
+
+.sb-item.sp-pulse .sb-badge {
+  transform: scale(1.24);
+  background: var(--sp-sale);
+  color: #ffffff;
+}
+
+/* Interaction ②: Sliding Segmented Source Tabs */
+#sourceTabs {
+  position: relative;
+  display: inline-flex;
+  background: var(--sp-porcelain);
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--sp-line);
+  gap: 2px;
+  margin-bottom: 14px;
+}
+
+.sp-tab-slider {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  height: calc(100% - 8px);
+  border-radius: 7px;
+  background: var(--sp-surface);
+  box-shadow: 0 1px 4px rgba(26, 29, 35, 0.08), 0 0 0 1px rgba(26, 29, 35, 0.03);
+  transition: transform 0.26s var(--sp-ease-out), width 0.26s var(--sp-ease-out);
+  pointer-events: none;
+  z-index: 0;
+}
+
+#sourceTabs button {
+  position: relative;
+  z-index: 1;
+  border: 0;
+  background: transparent;
+  color: var(--sp-ink-2);
+  font-size: 13px;
+  font-weight: 550;
+  padding: 6px 15px;
+  border-radius: 7px;
+  transition: color 0.18s ease;
+}
+
+#sourceTabs button:hover {
+  color: var(--sp-ink);
+}
+
+#sourceTabs button.active {
+  background: transparent;
+  color: var(--sp-ink);
+  font-weight: 600;
+}
+
+/* Interaction ②: Expandable Search & Soft Filter Bar */
+.filters {
+  background: var(--sp-porcelain);
+  border: 1px solid var(--sp-line);
+  border-radius: 11px;
+  padding: 8px;
+  gap: 6px;
+  margin-bottom: 10px;
+  transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.2s ease;
+}
+
+.filters.is-searching {
+  background: var(--sp-surface);
+  border-color: var(--sp-line-hover);
+  box-shadow: 0 6px 24px rgba(26, 29, 35, 0.06);
+}
+
+.filters .search-wrap {
+  position: relative;
+  flex: 1.5 1 220px;
+  transition: flex-grow 0.28s var(--sp-ease-out);
+}
+
+.filters.is-searching .search-wrap {
+  flex-grow: 3.4;
+}
+
+.filters .search-wrap::after {
+  content: '/';
+  position: absolute;
+  right: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  border: 1px solid var(--sp-line);
+  background: var(--sp-porcelain);
+  color: var(--sp-ink-3);
+  font-size: 11px;
+  font-weight: 600;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.filters.is-searching .search-wrap::after,
+.filters.has-query .search-wrap::after {
+  opacity: 0;
+  transform: translateY(-50%) scale(0.85);
+}
+
+.filters input,
+.filters select,
+.filters .sale-toggle,
+.filters .flavor-toggle {
+  height: 36px;
+  background: var(--sp-surface);
+  border: 1px solid var(--sp-line);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sp-ink);
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease, opacity 0.2s ease;
+}
+
+.filters input {
+  padding-right: 36px;
+}
+
+.filters input:focus,
+.filters select:focus {
+  outline: none;
+  border-color: #9aa3b2;
+  box-shadow: 0 0 0 3px rgba(26, 29, 35, 0.05);
+}
+
+.filters.is-searching select,
+.filters.is-searching .sale-toggle,
+.filters.is-searching .flavor-toggle {
+  opacity: 0.72;
+}
+
+.filters.is-searching select:hover,
+.filters.is-searching .sale-toggle:hover,
+.filters.is-searching .flavor-toggle:hover {
+  opacity: 1;
+}
+
+.filters .sale-toggle[aria-pressed="true"],
+.filters .sale-toggle.active {
+  background: var(--sp-sale-soft);
+  border-color: #f3c1c8;
+  color: var(--sp-sale);
+  font-weight: 600;
+}
+
+/* De-bolded Flavor Search Button */
+.filters .flavor-toggle {
+  background: var(--sp-surface);
+  border: 1px solid var(--sp-line-hover);
+  color: var(--sp-ink);
+  font-weight: 550;
+}
+
+.filters .flavor-toggle:hover {
+  background: var(--sp-porcelain-2);
+  border-color: #bcc2ce;
+}
+
+/* Interaction ③: Active Filter Pills Bar */
+.sp-active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 12px;
+  animation: spFadeSlideIn 0.2s var(--sp-ease-out);
+}
+
+.sp-active-filters[hidden] {
+  display: none;
+}
+
+.sp-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--sp-porcelain);
+  border: 1px solid var(--sp-line);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--sp-ink-2);
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.sp-filter-chip:hover {
+  background: var(--sp-porcelain-2);
+  border-color: var(--sp-line-hover);
+  color: var(--sp-ink);
+}
+
+.sp-filter-chip b {
+  font-weight: 600;
+  color: var(--sp-ink);
+}
+
+.sp-filter-chip span.sp-x {
+  font-size: 13px;
+  line-height: 1;
+  color: var(--sp-ink-3);
+}
+
+.sp-filter-clear {
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--sp-ink-3);
+}
+
+.sp-filter-clear:hover {
+  background: var(--sp-porcelain);
+  color: var(--sp-sale);
+}
+
+/* List Bar & Pager */
+.list-bar {
+  border-bottom: 1px solid var(--sp-line);
+  padding: 4px 0 11px;
+  margin-bottom: 18px;
+}
+
+.list-bar #count {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--sp-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.pager button {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--sp-ink-2);
+  font-variant-numeric: tabular-nums;
+  border-radius: 7px;
+  font-weight: 500;
+}
+
+.pager button:hover:not(:disabled) {
+  background: var(--sp-porcelain);
+  border-color: transparent;
+}
+
+#pager button.current,
+.pager button.current {
+  background: var(--sp-porcelain-2);
+  border-color: var(--sp-line-hover);
+  color: var(--sp-ink);
+  font-weight: 650;
+}
+
+/* ==========================================================================
+   Soft Porcelain Cards + Interaction ① (Drink-Tone Hover) & ③ (Stagger)
+   ========================================================================== */
+#grid {
+  grid-template-columns: repeat(auto-fill, minmax(222px, 1fr));
+  gap: 18px;
+}
+
+@keyframes spCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes spFadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes spPop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.26); }
+  100% { transform: scale(1); }
+}
+
+.card {
+  background: var(--sp-surface);
+  border: 1px solid var(--sp-line);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(26, 29, 35, 0.025);
+  transition: transform 0.22s var(--sp-ease-out), box-shadow 0.24s ease, border-color 0.2s ease;
+}
+
+.card.sp-enter {
+  animation: spCardIn 0.26s var(--sp-ease-out) both;
+  animation-delay: calc(var(--stagger, 0) * 16ms);
+}
+
+.card:hover {
+  border-color: var(--sp-line-hover);
+  box-shadow: 0 12px 28px rgba(26, 29, 35, 0.065), 0 2px 6px rgba(26, 29, 35, 0.03);
+  transform: translateY(-3px);
+}
+
+.card .photo {
+  position: relative;
+  height: 202px;
+  background: var(--sp-porcelain);
+  border-bottom: 1px solid rgba(26, 29, 35, 0.04);
+  overflow: hidden;
+  transition: background-color 0.32s ease;
+}
+
+/* Interaction ①: Multi-Aroma Pastel Tint + Pointer Porcelain Sheen */
+.card:hover .photo {
+  background:
+    radial-gradient(circle at 20% 22%, color-mix(in srgb, var(--aroma-1, #cbd5e1) 24%, transparent) 0%, transparent 62%),
+    radial-gradient(circle at 82% 78%, color-mix(in srgb, var(--aroma-2, #e2e8f0) 22%, transparent) 0%, transparent 62%),
+    var(--sp-porcelain);
+}
+
+.card .photo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    220px circle at var(--mx, 50%) var(--my, 40%),
+    rgba(255, 255, 255, 0.72),
+    rgba(255, 255, 255, 0) 70%
+  );
+  transition: opacity 0.25s ease;
+  z-index: 1;
+}
+
+.card:hover .photo::after {
+  opacity: 1;
+}
+
+.card .photo img {
+  position: relative;
+  z-index: 1;
+  max-height: 182px;
+  padding: 12px 0;
+  transition: transform 0.32s var(--sp-ease-out), filter 0.32s ease;
+}
+
+.card:hover .photo img {
+  transform: translateY(-5px) scale(1.035);
+  filter: drop-shadow(0 12px 12px rgba(26, 29, 35, 0.11));
+}
+
+/* Bright Multi-Aroma Pastel Glass 5/6-Axis Radar Overlay on Hover */
+.card-radar-overlay {
+  background:
+    radial-gradient(circle at 18% 18%, color-mix(in srgb, var(--aroma-1, #cbd5e1) 36%, transparent) 0%, transparent 62%),
+    radial-gradient(circle at 84% 82%, color-mix(in srgb, var(--aroma-2, #e2e8f0) 32%, transparent) 0%, transparent 64%),
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--aroma-1, #e2e8f0) 22%, rgba(255, 255, 255, 0.92)) 0%,
+      color-mix(in srgb, var(--aroma-2, #e2e8f0) 20%, rgba(255, 255, 255, 0.92)) 100%
+    );
+  backdrop-filter: blur(10px);
+  z-index: 3;
+  transition: opacity 0.2s ease, transform 0.22s var(--sp-ease-out);
+}
+
+@media (hover: hover) {
+  .card.has-radar:hover .card-radar-overlay {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.card-radar-svg {
+  width: 146px;
+  height: 134px;
+}
+
+.card-radar-svg polygon:nth-of-type(-n+3) {
+  stroke: rgba(26, 29, 35, 0.16);
+}
+
+.card-radar-svg polygon:last-of-type {
+  fill: color-mix(in srgb, var(--aroma-1, #475569) 34%, rgba(26, 29, 35, 0.08));
+  stroke: color-mix(in srgb, var(--aroma-1, #1a1d23) 76%, #1a1d23);
+  stroke-width: 2;
+}
+
+.card-radar-svg circle {
+  fill: color-mix(in srgb, var(--aroma-1, #1a1d23) 78%, #1a1d23);
+  stroke: #ffffff;
+  stroke-width: 1.5;
+}
+
+.card-radar-svg text {
+  fill: var(--sp-ink);
+  font-family: var(--sp-font);
+  font-weight: 600;
+  font-size: 10px;
+}
+
+.card-radar-cap {
+  color: var(--sp-ink-2);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.card-rating-stamp {
+  transition: opacity 0.18s ease, transform 0.2s ease;
+}
+
+.card.has-radar:hover .card-rating-stamp,
+.card.is-radar-open .card-rating-stamp {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+/* Interaction ②: Interactive Clickable Aroma Tag Drill-down */
+.card-aroma-chip {
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.card-aroma-chip:hover {
+  background: var(--sp-porcelain-2);
+  color: var(--sp-ink);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(26, 29, 35, 0.06);
+}
+
+/* Interaction ④: Gallery <-> Compact Index List Density Switcher */
+.sp-view-toggle {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--sp-porcelain);
+  border: 1px solid var(--sp-line);
+  gap: 2px;
+}
+
+.sp-view-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sp-ink-3);
+  font-size: 12px;
+  font-weight: 550;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.sp-view-btn:hover {
+  color: var(--sp-ink);
+}
+
+.sp-view-btn.is-active {
+  background: var(--sp-surface);
+  color: var(--sp-ink);
+  box-shadow: 0 1px 3px rgba(26, 29, 35, 0.08);
+}
+
+/* Compact Index List View Layout */
+#grid.sp-list-view {
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+#grid.sp-list-view .card {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
+  align-items: center;
+  border-radius: 10px;
+  overflow: visible;
+}
+
+#grid.sp-list-view .card:hover {
+  transform: translateY(-1px);
+}
+
+#grid.sp-list-view .card .photo {
+  height: 76px;
+  border-bottom: 0;
+  border-right: 1px solid var(--sp-line);
+  border-radius: 9px 0 0 9px;
+}
+
+#grid.sp-list-view .card .photo img {
+  max-height: 64px;
+  padding: 6px 0;
+}
+
+#grid.sp-list-view .card .card-rating-stamp {
+  left: 4px;
+  bottom: 4px;
+  font-size: 10.5px;
+  padding: 1px 5px;
+}
+
+#grid.sp-list-view .card .card-act-btn,
+#grid.sp-list-view .card .card-radar-btn,
+#grid.sp-list-view .card .sp-palate-peek {
+  display: none;
+}
+
+#grid.sp-list-view .card .body {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.8fr) minmax(110px, 0.9fr) minmax(130px, 1.1fr) auto;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 16px;
+}
+
+#grid.sp-list-view .card .body > small {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+#grid.sp-list-view .card .body b {
+  grid-column: 1;
+  grid-row: 2;
+  margin-top: 2px;
+  -webkit-line-clamp: 1;
+}
+
+#grid.sp-list-view .card .body > strong,
+#grid.sp-list-view .card .price-sale {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  margin-top: 0;
+}
+
+#grid.sp-list-view .card .card-aroma-row,
+#grid.sp-list-view .card .card-badge-row {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  margin-top: 0;
+}
+
+#grid.sp-list-view .card .card-meta-row {
+  grid-column: 4;
+  grid-row: 1 / span 2;
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
+/* Interaction ⑤: Quick Budget Range Chips with Live Counts */
+.sp-budget-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+
+.sp-budget-label {
+  font-size: 11.5px;
+  font-weight: 550;
+  color: var(--sp-ink-3);
+  margin-right: 2px;
+}
+
+.sp-budget-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--sp-line);
+  background: var(--sp-surface);
+  color: var(--sp-ink-2);
+  font-size: 12px;
+  font-weight: 500;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.sp-budget-chip:hover {
+  background: var(--sp-porcelain);
+  border-color: var(--sp-line-hover);
+  color: var(--sp-ink);
+}
+
+.sp-budget-chip.is-active {
+  background: var(--sp-porcelain-2);
+  border-color: var(--sp-ink);
+  color: var(--sp-ink);
+  font-weight: 600;
+}
+
+.sp-budget-cnt {
+  font-size: 11px;
+  color: var(--sp-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.sp-budget-chip.is-active .sp-budget-cnt {
+  color: var(--sp-ink-2);
+}
+
+/* Interaction ⑥: Quick Memory Peek Popover on My Note Badge */
+.card {
+  overflow: visible;
+}
+
+.card .photo {
+  border-radius: 11px 11px 0 0;
+}
+
+.card .body {
+  border-radius: 0 0 11px 11px;
+}
+
+.card-my-note {
+  position: relative;
+  cursor: help;
+}
+
+.sp-memory-pop {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  z-index: 30;
+  width: 228px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.98);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--sp-line-hover);
+  box-shadow: 0 12px 28px rgba(26, 29, 35, 0.12);
+  color: var(--sp-ink);
+  font-weight: 450;
+  text-align: left;
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.2s var(--sp-ease-out);
+}
+
+.card-my-note:hover .sp-memory-pop,
+.card-my-note:focus-within .sp-memory-pop {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.sp-memory-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 5px;
+  font-size: 11.5px;
+}
+
+.sp-memory-stars {
+  font-weight: 650;
+  color: var(--sp-sale);
+  font-variant-numeric: tabular-nums;
+}
+
+.sp-memory-date {
+  color: var(--sp-ink-3);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sp-memory-memo {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.48;
+  color: var(--sp-ink-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: normal;
+}
+
+@media (max-width: 780px) {
+  #grid.sp-list-view .card .body {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 10px;
+    padding: 9px 12px;
+  }
+  #grid.sp-list-view .card .body > strong,
+  #grid.sp-list-view .card .price-sale {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  #grid.sp-list-view .card .card-aroma-row,
+  #grid.sp-list-view .card .card-badge-row,
+  #grid.sp-list-view .card .card-meta-row {
+    display: none;
+  }
+}
+
+/* Tactile Card Action Buttons (Interaction ④) */
+.card-act-btn {
+  border-radius: 8px;
+  border: 1px solid rgba(26, 29, 35, 0.08);
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--sp-ink-2);
+  opacity: 0;
+  transform: translateY(-2px);
+  transition: opacity 0.16s ease, transform 0.18s var(--sp-ease-out), background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.card:hover .card-act-btn,
+.card-act-btn.active {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.card-act-btn.sp-pop {
+  animation: spPop 0.32s var(--sp-spring);
+}
+
+.card-wish-btn.active {
+  background: var(--sp-sale-soft);
+  border-color: #f3bcc4;
+  color: var(--sp-sale);
+}
+
+.card-cmp-btn.active {
+  background: var(--sp-ink);
+  border-color: var(--sp-ink);
+  color: #ffffff;
+}
+
+/* Soft Rating Stamp & Radar Button */
+.card-rating-stamp {
+  left: 9px;
+  bottom: 9px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(26, 29, 35, 0.06);
+  box-shadow: 0 2px 6px rgba(26, 29, 35, 0.04);
+  font-family: var(--sp-font);
+  font-weight: 600;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--sp-ink);
+  padding: 3px 8px;
+}
+
+.card-rating-stamp i {
+  color: #eab308;
+}
+
+.card-radar-btn {
+  right: 9px;
+  bottom: 9px;
+  border-radius: 7px;
+  border: 1px solid rgba(26, 29, 35, 0.08);
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--sp-ink-2);
+  font-weight: 550;
+  opacity: 0;
+  transform: translateY(2px);
+  transition: opacity 0.16s ease, transform 0.18s var(--sp-ease-out), background 0.14s ease, color 0.14s ease;
+}
+
+.card:hover .card-radar-btn,
+.card.is-radar-open .card-radar-btn {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.card.is-radar-open .card-radar-btn,
+.card-radar-btn:hover {
+  background: var(--sp-ink);
+  border-color: var(--sp-ink);
+  color: #ffffff;
+}
+
+/* Card Typography (Balanced 500–650 Weights) */
+.card .body {
+  background: var(--sp-surface);
+  padding: 14px 15px 13px;
+}
+
+.card .body > small {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  color: var(--sp-ink-3);
+}
+
+.card .body b {
+  margin-top: 4px;
+  font-family: var(--sp-font);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.38;
+  color: var(--sp-ink);
+  letter-spacing: -0.018em;
+}
+
+.card .body > strong,
+.card .price-sale strong {
+  margin-top: 10px;
+  font-size: 15.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--sp-ink);
+}
+
+.card .price-sale strong {
+  color: var(--sp-sale);
+}
+
+.card .dc-badge {
+  background: var(--sp-sale-soft);
+  color: var(--sp-sale);
+  border-radius: 5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Search Keyword Live Highlight */
+mark.sp-hl {
+  background: #fff3bf;
+  color: var(--sp-ink);
+  padding: 0 2px;
+  border-radius: 3px;
+}
+
+.card-aroma-chip {
+  background: var(--sp-porcelain);
+  border: 0;
+  border-radius: 5px;
+  color: var(--sp-ink-2);
+  font-weight: 500;
+  padding: 3px 7px;
+}
+
+.card-my-note {
+  background: var(--sp-ok-soft);
+  border: 0;
+  color: var(--sp-ok);
+  border-radius: 5px;
+  font-weight: 600;
+}
+
+.card-match-pct {
+  background: var(--sp-porcelain);
+  border: 0;
+  color: var(--sp-ink-2);
+  border-radius: 5px;
+  font-weight: 600;
+}
+
+.card-match-pct.is-high {
+  background: var(--sp-ok-soft);
+  color: var(--sp-ok);
+}
+
+.card-meta-row {
+  border-top: 1px solid var(--sp-line);
+  color: var(--sp-ink-3);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.card-val-score {
+  white-space: nowrap;
+}
+
+.card-val-score b {
+  font-family: var(--sp-font);
+  font-weight: 650;
+  color: var(--sp-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   Soft Light Dialogs + Interaction ⑤ (Detail Modal Prev/Next Navigation)
+   ========================================================================== */
+dialog,
+.ts-dialog {
+  background: var(--sp-surface);
+  border: 1px solid var(--sp-line);
+  border-radius: 16px;
+  box-shadow: 0 24px 64px rgba(26, 29, 35, 0.14);
+}
+
+dialog::backdrop,
+.ts-dialog::backdrop {
+  background: rgba(26, 29, 35, 0.28);
+  backdrop-filter: blur(4px);
+}
+
+.ts-dialog-head {
+  background: var(--sp-surface);
+  color: var(--sp-ink);
+  border-bottom: 1px solid var(--sp-line);
+  padding: 14px 20px;
+}
+
+.ts-dialog-head strong {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.ts-dialog-head .close {
+  background: var(--sp-porcelain);
+  color: var(--sp-ink-2);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+
+.ts-dialog-head .close:hover {
+  background: var(--sp-porcelain-2);
+  color: var(--sp-ink);
+}
+
+/* Detail Modal Prev/Next Keyboard Nav Controls */
+.sp-detail-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  margin-right: 8px;
+}
+
+.sp-detail-nav button {
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 1px solid var(--sp-line);
+  background: var(--sp-surface);
+  color: var(--sp-ink-2);
+  font-size: 12px;
+  font-weight: 550;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.sp-detail-nav button:hover:not(:disabled) {
+  background: var(--sp-porcelain);
+  border-color: var(--sp-line-hover);
+  color: var(--sp-ink);
+}
+
+.sp-detail-nav button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.sp-detail-pos {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--sp-ink-3);
+  font-variant-numeric: tabular-nums;
+  padding: 0 4px;
+}
+
+.detail-hero .mini {
+  background: var(--sp-porcelain);
+  border-radius: 10px;
+}
+
+.detail-title h2 {
+  font-family: var(--sp-font);
+  font-weight: 650;
+  color: var(--sp-ink);
+  letter-spacing: -0.02em;
+}
+
+.ts-journal-top,
+.bb-profile,
+.taste-dash {
+  background: var(--sp-porcelain);
+  border: 1px solid var(--sp-line);
+  border-radius: 12px;
+}
+
+.td-stat {
+  background: var(--sp-surface);
+  border: 1px solid var(--sp-line);
+  border-radius: 9px;
+}
+
+.td-stat strong {
+  color: var(--sp-ink);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.td-stat strong.is-red {
+  color: var(--sp-sale);
+}
+
+.td-radar {
+  background: var(--sp-surface);
+  border: 1px solid var(--sp-line);
+}
+
+.ts-open-btn,
+.ts-card .ts-btn-save,
+.ts-btn-share {
+  background: var(--sp-ink) !important;
+  border-color: var(--sp-ink) !important;
+  color: #ffffff !important;
+  font-weight: 550;
+  border-radius: 8px;
+}
+
+.ts-open-btn:hover,
+.ts-card .ts-btn-save:hover {
+  background: #2f343f !important;
+}
+
+.ts-tag-pill {
+  background: var(--sp-porcelain-2);
+  color: var(--sp-ink);
+  font-weight: 650;
+}
+
+.ts-card {
+  grid-template-columns: 1fr;
+  border: 1px solid var(--sp-line);
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.ts-ribbon {
+  display: none;
+}
+
+.ts-topbar {
+  border-bottom: 1px solid var(--sp-line);
+}
+
+.ts-saved-card {
+  background: var(--sp-surface);
+  border: 1px solid var(--sp-line);
+  border-left: 3px solid var(--sp-ink-2);
+}
+
+/* Floating Compare Tray with Spring Entry */
+.cmp-tray {
+  background: rgba(26, 29, 35, 0.94);
+  backdrop-filter: blur(12px);
+  color: #ffffff;
+  border-radius: 14px;
+  animation: spCardIn 0.24s var(--sp-spring);
+}
+
+.cmp-tray-go {
+  background: #ffffff;
+  color: var(--sp-ink);
+  font-weight: 650;
+}
+
+@media (max-width: 860px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+    padding: 12px 14px 36px;
+    gap: 0;
+  }
+  .sidebar {
+    background: var(--sp-surface);
+    border: 1px solid var(--sp-line);
+    border-radius: 14px;
+    padding: 12px;
+    box-shadow: 0 16px 40px rgba(26, 29, 35, 0.12);
+  }
+  .card-act-btn,
+  .card-radar-btn {
+    opacity: 0.9;
+    transform: none;
+  }
+  .filters .search-wrap::after {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  #grid:not(.sp-list-view) {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .card .photo,
+  .card .photo img {
+    height: 152px;
+    max-height: 152px;
+  }
+  #sourceTabs {
+    display: flex;
+    width: 100%;
+  }
+  #sourceTabs button {
+    flex: 1;
+    padding: 7px 10px;
+    font-size: 12.5px;
+    text-align: center;
+  }
+}
