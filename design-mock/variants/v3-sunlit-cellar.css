@@ -1,0 +1,611 @@
+/* ==========================================================================
+   Variation C · Sunlit Cellar
+   References: Parcelle Wine, Raisin, Scandinavian Natural Wine Bar
+   Tone: Sunlit linen canvas, pure white soft-rounded cards, warm espresso ink,
+         terracotta & soft sage accents, warm approachable tasting journal feel.
+   ========================================================================== */
+
+:root {
+  --v3-canvas: #faf8f5;
+  --v3-surface: #ffffff;
+  --v3-pedestal: #f4f0e8;
+  --v3-tint: #f7f4ee;
+  --v3-ink: #1e1a17;
+  --v3-ink-2: #5c534c;
+  --v3-ink-3: #8f857c;
+  --v3-line: rgba(30, 26, 23, 0.08);
+  --v3-line-strong: rgba(30, 26, 23, 0.14);
+  --v3-terra: #c44d3a;
+  --v3-terra-soft: #fdf0ed;
+  --v3-sage: #476a5b;
+  --v3-sage-soft: #edf4f0;
+  --v3-shadow-sm: 0 4px 16px rgba(30, 26, 23, 0.045);
+  --v3-shadow-md: 0 14px 34px rgba(30, 26, 23, 0.085);
+  --v3-font-sans: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+  --v3-font-display: 'Fraunces', Georgia, serif;
+}
+
+body {
+  background: var(--v3-canvas);
+  color: var(--v3-ink);
+  font-family: var(--v3-font-sans);
+  font-size: 14.5px;
+  line-height: 1.55;
+  letter-spacing: -0.012em;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, select, textarea {
+  font-family: var(--v3-font-sans);
+  color: var(--v3-ink);
+  border: 1px solid var(--v3-line-strong);
+  background: var(--v3-surface);
+  border-radius: 10px;
+}
+
+button:hover {
+  border-color: var(--v3-terra);
+}
+
+a {
+  color: var(--v3-sage);
+}
+
+/* Warm Airy Sticky Header */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  max-width: none;
+  padding: 14px clamp(20px, 4vw, 52px);
+  background: rgba(250, 248, 245, 0.9);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--v3-line);
+}
+
+.brand h1 {
+  font-family: var(--v3-font-display);
+  font-weight: 600;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+  color: var(--v3-ink);
+}
+
+.brand h1 span {
+  font-family: var(--v3-font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--v3-ink-3);
+}
+
+#summary {
+  font-size: 12px;
+  color: var(--v3-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+#syncOpen {
+  background: var(--v3-surface);
+  border: 1px solid var(--v3-line-strong);
+  border-radius: 999px;
+  padding: 7px 15px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--v3-ink-2);
+  box-shadow: 0 2px 6px rgba(30, 26, 23, 0.03);
+}
+
+#syncOpen:hover {
+  background: var(--v3-terra);
+  border-color: var(--v3-terra);
+  color: #ffffff;
+}
+
+/* App Shell & Soft Card Sidebar */
+.app-shell {
+  max-width: 1520px;
+  grid-template-columns: 226px minmax(0, 1fr);
+  gap: 28px;
+  padding: 24px clamp(20px, 4vw, 52px) 52px;
+}
+
+.sidebar {
+  top: 76px;
+  background: var(--v3-surface);
+  border: 1px solid var(--v3-line);
+  border-radius: 18px;
+  padding: 16px 12px;
+  box-shadow: var(--v3-shadow-sm);
+  gap: 18px;
+}
+
+.sb-title {
+  font-family: var(--v3-font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--v3-ink-3);
+  padding: 2px 10px 4px;
+}
+
+.sb-item {
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 0;
+  color: var(--v3-ink-2);
+  font-size: 13.5px;
+  font-weight: 550;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.sb-item:hover {
+  background: var(--v3-tint);
+  color: var(--v3-ink);
+}
+
+.sb-item.active {
+  background: var(--v3-terra-soft);
+  color: var(--v3-terra);
+  font-weight: 700;
+}
+
+.sb-badge {
+  background: var(--v3-tint);
+  color: var(--v3-ink-3);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.sb-item.active .sb-badge {
+  background: rgba(196, 77, 58, 0.14);
+  color: var(--v3-terra);
+}
+
+.sb-sale-dot {
+  background: var(--v3-terra);
+  color: #ffffff;
+}
+
+/* Pill Tabs */
+#sourceTabs {
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+#sourceTabs button {
+  border-radius: 999px;
+  border: 1px solid var(--v3-line-strong);
+  background: var(--v3-surface);
+  color: var(--v3-ink-2);
+  font-size: 13.5px;
+  font-weight: 600;
+  padding: 8px 16px;
+}
+
+#sourceTabs button:hover {
+  border-color: var(--v3-ink);
+  color: var(--v3-ink);
+}
+
+#sourceTabs button.active {
+  background: var(--v3-ink);
+  border-color: var(--v3-ink);
+  color: #ffffff;
+}
+
+/* Soft Rounded Filter Bar */
+.filters {
+  background: var(--v3-surface);
+  border: 1px solid var(--v3-line);
+  border-radius: 16px;
+  padding: 10px 12px;
+  gap: 8px;
+  box-shadow: var(--v3-shadow-sm);
+  margin-bottom: 16px;
+}
+
+.filters input,
+.filters select,
+.filters .sale-toggle,
+.filters .flavor-toggle {
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid var(--v3-line-strong);
+  background: var(--v3-canvas);
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+.filters input:focus,
+.filters select:focus {
+  outline: none;
+  background: var(--v3-surface);
+  border-color: var(--v3-terra);
+}
+
+.filters .sale-toggle[aria-pressed="true"],
+.filters .sale-toggle.active {
+  background: var(--v3-terra);
+  border-color: var(--v3-terra);
+  color: #ffffff;
+}
+
+.filters .flavor-toggle {
+  background: var(--v3-sage-soft);
+  border-color: rgba(71, 106, 91, 0.25);
+  color: var(--v3-sage);
+  font-weight: 700;
+}
+
+.filters .flavor-toggle:hover {
+  background: var(--v3-sage);
+  border-color: var(--v3-sage);
+  color: #ffffff;
+}
+
+.list-bar {
+  border-bottom: 1px solid var(--v3-line);
+  padding: 4px 2px 12px;
+  margin-bottom: 20px;
+}
+
+.list-bar #count {
+  color: var(--v3-ink-2);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.pager button {
+  border-radius: 999px;
+  border: 1px solid var(--v3-line);
+  background: var(--v3-surface);
+  color: var(--v3-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+#pager button.current,
+.pager button.current {
+  background: var(--v3-terra);
+  border-color: var(--v3-terra);
+  color: #ffffff;
+}
+
+/* Soft Boutique Product Cards */
+#grid {
+  grid-template-columns: repeat(auto-fill, minmax(224px, 1fr));
+  gap: 20px;
+}
+
+.card {
+  background: var(--v3-surface);
+  border: 1px solid var(--v3-line);
+  border-radius: 16px;
+  box-shadow: var(--v3-shadow-sm);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.2s ease;
+}
+
+.card:hover {
+  border-color: rgba(196, 77, 58, 0.28);
+  box-shadow: var(--v3-shadow-md);
+  transform: translateY(-4px);
+}
+
+.card .photo {
+  height: 204px;
+  background: radial-gradient(circle at 50% 35%, #fbf9f4 0%, var(--v3-pedestal) 100%);
+  border-bottom: 0;
+  border-radius: 15px 15px 0 0;
+}
+
+.card .photo img {
+  max-height: 184px;
+  padding: 12px 0;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.card:hover .photo img {
+  transform: translateY(-3px) scale(1.04);
+}
+
+.card-act-btn {
+  border-radius: 999px;
+  border: 1px solid rgba(30, 26, 23, 0.08);
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--v3-ink-2);
+  box-shadow: 0 2px 8px rgba(30, 26, 23, 0.06);
+  opacity: 0.78;
+}
+
+.card:hover .card-act-btn,
+.card-act-btn.active {
+  opacity: 1;
+}
+
+.card-wish-btn.active {
+  background: var(--v3-terra);
+  border-color: var(--v3-terra);
+  color: #ffffff;
+}
+
+.card-cmp-btn.active {
+  background: var(--v3-sage);
+  border-color: var(--v3-sage);
+  color: #ffffff;
+}
+
+.card-rating-stamp {
+  left: 10px;
+  bottom: 10px;
+  border-radius: 999px;
+  padding: 4px 10px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid var(--v3-line);
+  font-family: var(--v3-font-display);
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--v3-ink);
+  box-shadow: 0 2px 8px rgba(30, 26, 23, 0.05);
+}
+
+.card-rating-stamp i {
+  color: var(--v3-terra);
+}
+
+.card-radar-btn {
+  right: 10px;
+  bottom: 10px;
+  border-radius: 999px;
+  border: 1px solid var(--v3-line);
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--v3-sage);
+  font-weight: 700;
+}
+
+.card:hover .card-radar-btn,
+.card.is-radar-open .card-radar-btn {
+  background: var(--v3-sage);
+  border-color: var(--v3-sage);
+  color: #ffffff;
+}
+
+.card .body {
+  background: var(--v3-surface);
+  padding: 15px 16px 14px;
+}
+
+.card .body > small {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--v3-ink-3);
+}
+
+.card .body b {
+  margin-top: 5px;
+  font-family: var(--v3-font-sans);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.38;
+  color: var(--v3-ink);
+  letter-spacing: -0.02em;
+}
+
+.card .body > strong,
+.card .price-sale strong {
+  margin-top: 10px;
+  font-size: 16.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--v3-ink);
+}
+
+.card .price-sale strong {
+  color: var(--v3-terra);
+}
+
+.card .dc-badge {
+  background: var(--v3-terra-soft);
+  color: var(--v3-terra);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-weight: 800;
+}
+
+.card-aroma-chip {
+  border-radius: 999px;
+  border: 0;
+  background: var(--v3-tint);
+  color: var(--v3-ink-2);
+  padding: 3px 9px;
+  font-weight: 600;
+}
+
+.card-my-note {
+  border-radius: 999px;
+  border: 0;
+  background: var(--v3-sage-soft);
+  color: var(--v3-sage);
+}
+
+.card-match-pct {
+  border-radius: 999px;
+  border: 0;
+  background: #f8f2e4;
+  color: #8c621d;
+}
+
+.card-match-pct.is-high {
+  background: var(--v3-sage-soft);
+  color: var(--v3-sage);
+}
+
+.card-meta-row {
+  border-top: 1px solid var(--v3-line);
+  color: var(--v3-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.card-val-score b {
+  font-family: var(--v3-font-sans);
+  color: var(--v3-sage);
+}
+
+/* Warm Boutique Dialogs & Tasting Sheet */
+dialog,
+.ts-dialog {
+  background: var(--v3-surface);
+  border: 1px solid var(--v3-line);
+  border-radius: 20px;
+  box-shadow: 0 28px 68px rgba(30, 26, 23, 0.16);
+}
+
+dialog::backdrop,
+.ts-dialog::backdrop {
+  background: rgba(30, 26, 23, 0.34);
+  backdrop-filter: blur(5px);
+}
+
+.ts-dialog-head {
+  background: var(--v3-canvas);
+  color: var(--v3-ink);
+  border-bottom: 1px solid var(--v3-line);
+  padding: 16px 22px;
+}
+
+.ts-dialog-head strong {
+  font-family: var(--v3-font-display);
+  font-size: 17px;
+}
+
+.ts-dialog-head .close {
+  background: var(--v3-surface);
+  color: var(--v3-ink-2);
+  border: 1px solid var(--v3-line-strong);
+  border-radius: 999px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+
+.ts-dialog-head .close:hover {
+  background: var(--v3-terra);
+  border-color: var(--v3-terra);
+  color: #ffffff;
+}
+
+.detail-hero .mini {
+  background: var(--v3-pedestal);
+  border-radius: 12px;
+}
+
+.detail-title h2 {
+  font-family: var(--v3-font-display);
+  color: var(--v3-ink);
+  font-size: 21px;
+}
+
+.ts-journal-top,
+.bb-profile,
+.taste-dash {
+  background: var(--v3-surface);
+  border: 1px solid var(--v3-line);
+  border-radius: 16px;
+  box-shadow: var(--v3-shadow-sm);
+}
+
+.td-head strong {
+  font-family: var(--v3-font-display);
+  font-size: 18px;
+  color: var(--v3-ink);
+}
+
+.td-stat {
+  background: var(--v3-canvas);
+  border: 0;
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.td-stat strong {
+  font-family: var(--v3-font-display);
+  font-size: 20px;
+  color: var(--v3-ink);
+}
+
+.td-stat strong.is-red {
+  color: var(--v3-terra);
+}
+
+.td-radar {
+  background: var(--v3-canvas);
+  border: 0;
+  border-radius: 14px;
+}
+
+.ts-open-btn,
+.ts-card .ts-btn-save,
+.ts-btn-share {
+  background: var(--v3-terra) !important;
+  border-color: var(--v3-terra) !important;
+  color: #ffffff !important;
+  border-radius: 999px;
+}
+
+.ts-open-btn:hover,
+.ts-card .ts-btn-save:hover {
+  background: #ad3f2e !important;
+}
+
+.ts-card {
+  grid-template-columns: 1fr;
+  border: 1px solid var(--v3-line);
+  border-radius: 16px;
+  box-shadow: none;
+}
+
+.ts-ribbon {
+  display: none;
+}
+
+.ts-topbar {
+  border-bottom: 1px solid var(--v3-line);
+}
+
+.ts-tag-pill {
+  background: var(--v3-sage);
+  border-radius: 999px;
+}
+
+.ts-saved-card {
+  background: var(--v3-canvas);
+  border: 1px solid var(--v3-line);
+  border-left: 4px solid var(--v3-terra);
+  border-radius: 12px;
+}
+
+.cmp-tray {
+  background: var(--v3-ink);
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 10px 18px;
+}
+
+.cmp-tray-go {
+  background: var(--v3-terra);
+  color: #ffffff;
+  border-radius: 999px;
+}
+
+@media (max-width: 860px) {
+  .app-shell {
+    padding: 14px 16px 40px;
+    gap: 0;
+  }
+  .sidebar {
+    border-radius: 16px;
+    box-shadow: var(--v3-shadow-md);
+  }
+}

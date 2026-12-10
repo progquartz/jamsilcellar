@@ -1,0 +1,660 @@
+/* ==========================================================================
+   Variation A · Alabaster Gallery
+   References: Aesop, Kinfolk, Cereal Magazine
+   Tone: Quiet luxury, bright alabaster canvas, pure white cards, razor-thin
+         hairlines, serif editorial accents, zero heavy green/beige clichés.
+   ========================================================================== */
+
+:root {
+  --v1-canvas: #f8f7f4;
+  --v1-surface: #ffffff;
+  --v1-pedestal: #f2f0eb;
+  --v1-subtle: #f5f4ef;
+  --v1-ink: #141413;
+  --v1-ink-2: #57544d;
+  --v1-ink-3: #8c887f;
+  --v1-line: rgba(20, 20, 19, 0.08);
+  --v1-line-strong: rgba(20, 20, 19, 0.16);
+  --v1-accent: #8c2d38;
+  --v1-accent-soft: #f9eff0;
+  --v1-green: #2d6a4f;
+  --v1-font-sans: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+  --v1-font-serif: 'Newsreader', Georgia, serif;
+}
+
+body {
+  background: var(--v1-canvas);
+  color: var(--v1-ink);
+  font-family: var(--v1-font-sans);
+  font-size: 14.5px;
+  line-height: 1.55;
+  letter-spacing: -0.012em;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Global Controls Reset */
+button, input, select, textarea {
+  font-family: var(--v1-font-sans);
+  color: var(--v1-ink);
+  border: 1px solid var(--v1-line-strong);
+  background: var(--v1-surface);
+  border-radius: 6px;
+}
+
+button:hover {
+  border-color: var(--v1-ink);
+}
+
+a {
+  color: var(--v1-ink);
+  text-underline-offset: 3px;
+}
+
+/* Sticky Editorial Header */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  max-width: none;
+  padding: 14px clamp(20px, 4vw, 56px);
+  background: rgba(248, 247, 244, 0.88);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--v1-line);
+}
+
+.brand {
+  gap: 8px 16px;
+}
+
+.brand h1 {
+  font-family: var(--v1-font-serif);
+  font-weight: 400;
+  font-size: 24px;
+  letter-spacing: -0.02em;
+  color: var(--v1-ink);
+}
+
+.brand h1 span {
+  font-family: var(--v1-font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--v1-ink-3);
+  margin-left: 6px;
+}
+
+#summary {
+  font-size: 12px;
+  color: var(--v1-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+#syncOpen {
+  background: transparent;
+  border: 1px solid var(--v1-line-strong);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--v1-ink-2);
+  transition: all 0.16s ease;
+}
+
+#syncOpen:hover {
+  background: var(--v1-ink);
+  border-color: var(--v1-ink);
+  color: #ffffff;
+}
+
+/* App Shell & Borderless Editorial Sidebar */
+.app-shell {
+  max-width: 1520px;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 36px;
+  padding: 28px clamp(20px, 4vw, 56px) 56px;
+}
+
+.sidebar {
+  top: 76px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  gap: 22px;
+}
+
+.sb-title {
+  font-family: var(--v1-font-sans);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--v1-ink-3);
+  padding: 0 10px 6px;
+  border-bottom: 1px solid var(--v1-line);
+  margin-bottom: 4px;
+}
+
+.sb-item {
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 0;
+  border-left: 2px solid transparent;
+  color: var(--v1-ink-2);
+  font-size: 13.5px;
+  font-weight: 500;
+  transition: color 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+}
+
+.sb-item:hover {
+  background: rgba(20, 20, 19, 0.035);
+  color: var(--v1-ink);
+}
+
+.sb-item.active {
+  background: var(--v1-surface);
+  border-left-color: var(--v1-ink);
+  color: var(--v1-ink);
+  font-weight: 650;
+  box-shadow: 0 2px 10px rgba(20, 20, 19, 0.04);
+}
+
+.sb-badge {
+  background: transparent;
+  color: var(--v1-ink-3);
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  padding: 0;
+}
+
+.sb-item.active .sb-badge {
+  background: transparent;
+  color: var(--v1-ink);
+}
+
+.sb-sale-dot {
+  background: var(--v1-accent-soft);
+  color: var(--v1-accent);
+  font-weight: 700;
+}
+
+/* Source Tabs -> Clean Editorial Underline Tabs */
+#sourceTabs {
+  gap: 22px;
+  border-bottom: 1px solid var(--v1-line);
+  margin-bottom: 18px;
+  padding-bottom: 0;
+}
+
+#sourceTabs button {
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 8px 2px 11px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--v1-ink-3);
+  margin-bottom: -1px;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+#sourceTabs button:hover {
+  color: var(--v1-ink);
+  border-bottom-color: var(--v1-line-strong);
+}
+
+#sourceTabs button.active {
+  background: transparent;
+  color: var(--v1-ink);
+  font-weight: 650;
+  border-bottom-color: var(--v1-ink);
+}
+
+/* Filters -> De-boxed Slim Editorial Toolbar */
+.filters {
+  background: transparent;
+  border: 0;
+  padding: 0 0 14px;
+  margin-bottom: 8px;
+  gap: 8px;
+}
+
+.filters input,
+.filters select,
+.filters .sale-toggle,
+.filters .flavor-toggle {
+  height: 38px;
+  background: var(--v1-surface);
+  border: 1px solid var(--v1-line-strong);
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--v1-ink);
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.filters input:focus,
+.filters select:focus {
+  outline: none;
+  border-color: var(--v1-ink);
+}
+
+.filters .sale-toggle[aria-pressed="true"],
+.filters .sale-toggle.active {
+  background: var(--v1-accent);
+  border-color: var(--v1-accent);
+  color: #ffffff;
+}
+
+.filters .flavor-toggle {
+  border-color: var(--v1-ink);
+  color: var(--v1-ink);
+  font-weight: 600;
+}
+
+.filters .flavor-toggle:hover {
+  background: var(--v1-ink);
+  color: #ffffff;
+}
+
+.list-bar {
+  border-bottom: 1px solid var(--v1-line);
+  padding: 4px 0 12px;
+  margin-bottom: 24px;
+}
+
+.list-bar #count {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--v1-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.pager button {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--v1-ink-2);
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pager button:hover:not(:disabled) {
+  background: rgba(20, 20, 19, 0.05);
+  border-color: transparent;
+}
+
+#pager button.current,
+.pager button.current {
+  background: var(--v1-ink);
+  color: #ffffff;
+}
+
+/* Gallery Product Grid & Cards */
+#grid {
+  grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
+  gap: 24px 20px;
+}
+
+.card {
+  background: var(--v1-surface);
+  border: 1px solid var(--v1-line);
+  border-radius: 4px;
+  box-shadow: none;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.2s ease;
+}
+
+.card:hover {
+  border-color: var(--v1-line-strong);
+  box-shadow: 0 18px 36px rgba(20, 20, 19, 0.07);
+  transform: translateY(-3px);
+}
+
+.card .photo {
+  height: 214px;
+  background: var(--v1-pedestal);
+  border-bottom: 0;
+}
+
+.card .photo img {
+  max-height: 194px;
+  padding: 14px 0;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.card:hover .photo img {
+  transform: scale(1.045);
+}
+
+/* Quiet Floating Controls: Invisible until hover or active */
+.card-act-btn {
+  border-radius: 999px;
+  border: 1px solid rgba(20, 20, 19, 0.1);
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--v1-ink-2);
+  opacity: 0;
+  transition: opacity 0.18s ease, background 0.14s ease, color 0.14s ease, transform 0.16s ease;
+}
+
+.card:hover .card-act-btn,
+.card-act-btn.active {
+  opacity: 1;
+}
+
+.card-wish-btn.active {
+  background: var(--v1-accent);
+  border-color: var(--v1-accent);
+  color: #ffffff;
+}
+
+.card-cmp-btn.active {
+  background: var(--v1-ink);
+  border-color: var(--v1-ink);
+  color: #ffffff;
+}
+
+/* Editorial Rating Stamp -> Minimal Serif Text */
+.card-rating-stamp {
+  left: 10px;
+  bottom: 10px;
+  padding: 3px 8px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 0;
+  box-shadow: 0 2px 8px rgba(20, 20, 19, 0.05);
+  font-family: var(--v1-font-serif);
+  font-weight: 600;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--v1-ink);
+}
+
+.card-rating-stamp i {
+  color: var(--v1-accent);
+}
+
+.card-radar-btn {
+  right: 10px;
+  bottom: 10px;
+  border-radius: 3px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--v1-ink-2);
+  font-size: 10.5px;
+  font-weight: 600;
+  opacity: 0;
+}
+
+.card:hover .card-radar-btn,
+.card.is-radar-open .card-radar-btn {
+  opacity: 1;
+  background: var(--v1-ink);
+  color: #ffffff;
+}
+
+.card .body {
+  background: var(--v1-surface);
+  padding: 16px 16px 15px;
+}
+
+.card .body > small {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  color: var(--v1-ink-3);
+}
+
+.card .body b {
+  margin-top: 5px;
+  font-family: var(--v1-font-sans);
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.38;
+  color: var(--v1-ink);
+  letter-spacing: -0.02em;
+}
+
+.card .body > strong,
+.card .price-sale strong {
+  margin-top: 10px;
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--v1-ink);
+}
+
+.card .price-sale strong {
+  color: var(--v1-accent);
+}
+
+.card .dc-badge {
+  background: var(--v1-accent-soft);
+  color: var(--v1-accent);
+  border-radius: 3px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Borderless Tinted Aroma Chips */
+.card-aroma-row {
+  margin-top: 10px;
+  gap: 4px;
+}
+
+.card-aroma-chip {
+  border: 0;
+  border-radius: 3px;
+  background: var(--v1-subtle);
+  color: var(--v1-ink-2);
+  font-size: 10.5px;
+  font-weight: 500;
+  padding: 3px 7px;
+}
+
+.card-my-note {
+  border: 0;
+  background: #edf4ef;
+  color: var(--v1-green);
+  border-radius: 3px;
+}
+
+.card-match-pct {
+  border: 0;
+  background: var(--v1-subtle);
+  color: var(--v1-ink-2);
+  border-radius: 3px;
+}
+
+.card-match-pct.is-high {
+  background: #eaf4ee;
+  color: var(--v1-green);
+}
+
+.card-meta-row {
+  margin-top: auto;
+  padding-top: 11px;
+  border-top: 1px solid var(--v1-line);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--v1-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.card-val-score b {
+  font-family: var(--v1-font-sans);
+  color: var(--v1-ink);
+  font-weight: 700;
+}
+
+/* Light Editorial Dialogs (No Heavy Dark-Green Header Bars) */
+dialog,
+.ts-dialog {
+  background: var(--v1-surface);
+  border: 1px solid var(--v1-line);
+  border-radius: 12px;
+  box-shadow: 0 28px 70px rgba(20, 20, 19, 0.16);
+}
+
+dialog::backdrop,
+.ts-dialog::backdrop {
+  background: rgba(20, 20, 19, 0.36);
+  backdrop-filter: blur(4px);
+}
+
+.ts-dialog-head {
+  background: var(--v1-surface);
+  color: var(--v1-ink);
+  border-bottom: 1px solid var(--v1-line);
+  padding: 15px 22px;
+}
+
+.ts-dialog-head strong {
+  font-family: var(--v1-font-serif);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.ts-dialog-head .close {
+  background: transparent;
+  color: var(--v1-ink-2);
+  border: 1px solid var(--v1-line-strong);
+  border-radius: 999px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+
+.ts-dialog-head .close:hover {
+  background: var(--v1-ink);
+  border-color: var(--v1-ink);
+  color: #ffffff;
+}
+
+/* Detail Modal & Tasting Sheet De-clutter */
+.detail-hero .mini {
+  background: var(--v1-pedestal);
+  border-radius: 6px;
+}
+
+.detail-title h2 {
+  font-family: var(--v1-font-serif);
+  font-weight: 600;
+  color: var(--v1-ink);
+  font-size: 22px;
+}
+
+.ts-journal-top,
+.bb-profile {
+  background: var(--v1-canvas);
+  border: 1px solid var(--v1-line);
+  border-radius: 8px;
+}
+
+.ts-open-btn,
+.ts-card .ts-btn-save,
+.ts-btn-share {
+  background: var(--v1-ink) !important;
+  border-color: var(--v1-ink) !important;
+  color: #ffffff !important;
+  border-radius: 6px;
+}
+
+.ts-open-btn:hover,
+.ts-card .ts-btn-save:hover {
+  background: #2c2b29 !important;
+}
+
+/* Remove Double Frame & Vertical Ribbon on Tasting Sheet */
+.ts-card {
+  grid-template-columns: 1fr;
+  border: 1px solid var(--v1-line);
+  box-shadow: none;
+  background: var(--v1-surface);
+}
+
+.ts-ribbon {
+  display: none;
+}
+
+.ts-topbar {
+  border-bottom: 1px solid var(--v1-line-strong);
+}
+
+.ts-tag-pill {
+  background: var(--v1-ink);
+  border-radius: 3px;
+}
+
+.ts-saved-card {
+  background: var(--v1-surface);
+  border: 1px solid var(--v1-line);
+  border-left: 3px solid var(--v1-ink);
+}
+
+/* Personal Taste Dashboard -> Clean Gallery KPI */
+.taste-dash {
+  background: var(--v1-surface);
+  border: 1px solid var(--v1-line);
+  border-radius: 8px;
+  padding: 20px 22px;
+}
+
+.td-head strong {
+  font-family: var(--v1-font-serif);
+  font-size: 18px;
+  color: var(--v1-ink);
+}
+
+.td-stat {
+  background: var(--v1-canvas);
+  border: 0;
+  border-radius: 6px;
+  padding: 12px 14px;
+}
+
+.td-stat strong {
+  font-family: var(--v1-font-serif);
+  font-size: 22px;
+  color: var(--v1-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.td-stat strong.is-red {
+  color: var(--v1-accent);
+}
+
+.td-radar {
+  background: var(--v1-canvas);
+  border: 0;
+}
+
+.cmp-tray {
+  background: var(--v1-ink);
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 10px 18px;
+}
+
+.cmp-tray-go {
+  background: #ffffff;
+  color: var(--v1-ink);
+  border-radius: 999px;
+}
+
+@media (max-width: 860px) {
+  .app-shell {
+    padding: 14px 16px 40px;
+    gap: 0;
+  }
+  .sidebar {
+    background: var(--v1-surface);
+    border: 1px solid var(--v1-line-strong);
+    border-radius: 12px;
+    padding: 14px;
+  }
+  .card-act-btn,
+  .card-radar-btn {
+    opacity: 0.92;
+  }
+}

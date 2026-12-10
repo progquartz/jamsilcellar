@@ -1,0 +1,197 @@
+/* Isolated styles for Design Lab floating switcher (prefixed with .dlab- to never collide) */
+.dlab-root {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 99999;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #18181b;
+}
+
+:where(.dlab-root button) {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+.dlab-fab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(24, 24, 27, 0.14);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  color: #18181b;
+  font-weight: 600;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.dlab-fab:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.16);
+}
+
+.dlab-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+}
+
+.dlab-fab strong {
+  font-weight: 700;
+  color: #4f46e5;
+  padding-left: 6px;
+  border-left: 1px solid rgba(24, 24, 27, 0.12);
+}
+
+.dlab-panel {
+  position: absolute;
+  right: 0;
+  bottom: 48px;
+  width: 310px;
+  max-height: 75vh;
+  overflow-y: auto;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(24, 24, 27, 0.12);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.16);
+  padding: 14px;
+}
+
+.dlab-panel[hidden] {
+  display: none;
+}
+
+.dlab-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e4e4e7;
+}
+
+.dlab-head strong {
+  display: block;
+  font-size: 14px;
+  color: #09090b;
+}
+
+.dlab-head small {
+  display: block;
+  font-size: 11.5px;
+  color: #71717a;
+}
+
+.dlab-close {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  font-size: 17px;
+  color: #52525b;
+}
+
+.dlab-close:hover {
+  background: #f4f4f5;
+  color: #09090b;
+}
+
+.dlab-section {
+  margin-top: 12px;
+}
+
+.dlab-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #71717a;
+  margin-bottom: 7px;
+}
+
+.dlab-var-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dlab-var-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid #e4e4e7;
+  background: #fafafa;
+  text-align: left;
+  transition: border-color 0.12s, background 0.12s;
+}
+
+.dlab-var-btn:hover {
+  border-color: #a1a1aa;
+  background: #ffffff;
+}
+
+.dlab-var-btn.is-active {
+  border-color: #18181b;
+  background: #18181b;
+  color: #ffffff;
+}
+
+.dlab-var-name {
+  font-weight: 650;
+  font-size: 13px;
+}
+
+.dlab-var-note {
+  font-size: 11.5px;
+  color: #71717a;
+}
+
+.dlab-var-btn.is-active .dlab-var-note {
+  color: #d4d4d8;
+}
+
+.dlab-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.dlab-actions button {
+  padding: 7px 9px;
+  border-radius: 8px;
+  border: 1px solid #e4e4e7;
+  background: #ffffff;
+  color: #27272a;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  transition: background 0.12s, border-color 0.12s;
+}
+
+.dlab-actions button:hover {
+  background: #f4f4f5;
+  border-color: #d4d4d8;
+}
+
+.dlab-actions button.dlab-danger {
+  color: #dc2626;
+  border-color: #fecaca;
+  background: #fef2f2;
+}
+
+.dlab-actions button.dlab-danger:hover {
+  background: #fee2e2;
+}
