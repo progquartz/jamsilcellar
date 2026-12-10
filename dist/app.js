@@ -261,8 +261,23 @@ function getCategoryPool(cat){
  if(cat==='all')return data.filter(w=>w.source==='official'||itemCategory(w)!=='wine');
  return data.filter(w=>itemCategory(w)===cat);
 }
+function matchesBudget(price,val){
+ if(!val)return true;
+ const p=Number(price)||0;
+ if(!(p>0))return false;
+ const s=String(val);
+ if(s.includes('-')){
+  const [loS,hiS]=s.split('-');
+  const lo=Number(loS)||0,hi=Number(hiS)||0;
+  if(lo>0&&p<=lo)return false;
+  if(hi>0&&p>hi)return false;
+  return true;
+ }
+ const cap=Number(s)||0;
+ return !cap||p<=cap;
+}
 function getBaseFilteredPool(){
- const query=$('#search').value.trim().toLowerCase(),cap=Number($('#budget').value);
+ const query=$('#search').value.trim().toLowerCase(),budgetVal=$('#budget').value;
  const isPersonal=category==='journal'||category==='wishlist',isAll=category==='all';
  const catAll=getCategoryPool(category);
  const hasMultipleSources=!isPersonal&&!isAll&&catAll.some(w=>w.source==='official')&&catAll.some(w=>w.source==='jamsil');
@@ -270,7 +285,7 @@ function getBaseFilteredPool(){
  const inventory=$('#stock').value;
  const typeVal=$('#type').value;
  const compiledQuery=compileSearchQuery($('#search').value);
- const preQueryBase=base.filter(w=>(!inventory||stock(w)[0]===inventory)&&(!typeVal||w.kind===typeVal)&&(!cap||w.price>0&&w.price<=cap));
+ const preQueryBase=base.filter(w=>(!inventory||stock(w)[0]===inventory)&&(!typeVal||w.kind===typeVal)&&matchesBudget(w.price,budgetVal));
  let filtered=preQueryBase.filter(w=>matchesCompiledQuery(w,compiledQuery));
  if(compiledQuery&&!filtered.length)filtered=fuzzyFallbackFilter(preQueryBase,$('#search').value);
  return saleOnly?filtered.filter(w=>w.discountPct>=1):filtered;
@@ -344,7 +359,8 @@ function getTasteBonus(w){
  return res;
 }
 function traits(w){return ['kind','country','grapes'].filter(k=>w[k]&&show(w[k])!=='미확인').map(k=>k+'='+show(w[k]))}
-function expected(price){if(price<=15000)return 3.5;if(price<=28000)return 3.5+(price-15000)*.5/13000;return Math.min(5,4+(price-28000)*.3/7000)}
+function expected(price){const p=Math.max(10000,Number(price)||10000);return Math.min(4.65,3.58+0.216*Math.log(p/10000))}
+function expectedStd(price){const p=Math.max(10000,Number(price)||10000);return Math.max(0.15,0.26-0.028*Math.log(p/10000))}
 function adjustedLiquorRating(rating,count){const n=Math.max(0,Number(count)||0);return (n*Number(rating)+30*4.55)/(n+30)}
 function expectedLiquor(price){
  if(price<=30000)return 4.65;
@@ -388,7 +404,10 @@ function value(w){
  if(w.itemTp==='LIQUOR'){
   return Math.round(100+250*(adjustedLiquorRating(w.rating,w.ratingCount)-expectedLiquor(ep)));
  }
- return Math.round(100+100*(Number(w.rating)-expected(ep)));
+ const exp=expected(ep);
+ const effCount=Number(w.ratingCount)>0?Number(w.ratingCount):15;
+ const adj=(effCount*Number(w.rating)+30*exp)/(effCount+30);
+ return Math.round(100+25*(adj-exp)/expectedStd(ep));
 }
 function rec(w){
  const base=value(w)??85;
@@ -463,7 +482,7 @@ function renderSidebar(){
 }
 function render(){
  renderSidebar();
- const query=$('#search').value.trim().toLowerCase(),cap=Number($('#budget').value),type=$('#type').value;
+ const query=$('#search').value.trim().toLowerCase(),budgetVal=$('#budget').value,type=$('#type').value;
  const isJournal=category==='journal',isWishlist=category==='wishlist',isPersonal=isJournal||isWishlist,isAll=category==='all';
  const catMeta=CATEGORIES.find(c=>c.id===category);
  const catAll=getCategoryPool(category);
@@ -474,7 +493,7 @@ function render(){
  $('#type').innerHTML='<option value="">전체 종류</option>'+kinds.map(k=>'<option>'+esc(k)+'</option>').join('');$('#type').value=kinds.includes(type)?type:'';
  const inventory=$('#stock').value;
  const compiledQuery=compileSearchQuery($('#search').value);
- const preQueryBase=base.filter(w=>(!inventory||stock(w)[0]===inventory)&&(!$('#type').value||w.kind===$('#type').value)&&(!cap||w.price>0&&w.price<=cap));
+ const preQueryBase=base.filter(w=>(!inventory||stock(w)[0]===inventory)&&(!$('#type').value||w.kind===$('#type').value)&&matchesBudget(w.price,budgetVal));
  let filteredBase=preQueryBase.filter(w=>matchesCompiledQuery(w,compiledQuery));
  let usedFuzzy=false;
  let fuzzyRankMap=null;

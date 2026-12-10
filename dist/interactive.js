@@ -82,7 +82,7 @@
     const catalogs = [window.CATALOG || [], window.LIQUOR_CATALOG || []];
     const prices = window.PRICES || {};
     const stock = window.STOCK || {};
-    const counts = { '': 0, '20000': 0, '30000': 0, '50000': 0 };
+    const counts = { '': 0, '0-20000': 0, '20000-30000': 0, '30000-50000': 0, '50000-100000': 0, '100000-': 0 };
 
     for (let c = 0; c < catalogs.length; c++) {
       const arr = catalogs[c];
@@ -96,9 +96,11 @@
         const pEntry = prices[item.id];
         const price = Number((pEntry && pEntry[0] > 0 ? pEntry[0] : item.price) || 0);
         counts['']++;
-        if (price > 0 && price <= 20000) counts['20000']++;
-        if (price > 0 && price <= 30000) counts['30000']++;
-        if (price > 0 && price <= 50000) counts['50000']++;
+        if (price > 0 && price <= 20000) counts['0-20000']++;
+        else if (price > 20000 && price <= 30000) counts['20000-30000']++;
+        else if (price > 30000 && price <= 50000) counts['30000-50000']++;
+        else if (price > 50000 && price <= 100000) counts['50000-100000']++;
+        else if (price > 100000) counts['100000-']++;
       }
     }
     budgetCountCache.set(stockVal, counts);
@@ -180,9 +182,11 @@
 
     const BUDGET_OPTIONS = [
       { value: '', label: '전체' },
-      { value: '20000', label: '~2만 원' },
-      { value: '30000', label: '~3만 원' },
-      { value: '50000', label: '~5만 원' },
+      { value: '0-20000', label: '~2만' },
+      { value: '20000-30000', label: '2~3만' },
+      { value: '30000-50000', label: '3~5만' },
+      { value: '50000-100000', label: '5~10만' },
+      { value: '100000-', label: '10만+' },
     ];
 
     const renderBudgetBar = () => {
