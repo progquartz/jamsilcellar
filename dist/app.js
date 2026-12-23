@@ -17,7 +17,7 @@ import {
  signInWithGoogle,
  signOutSupabase,
  syncSupabaseCloud,
-} from './supabase-sync.js?v=20261223a';
+} from './supabase-sync.js?v=20261223b';
 import {SHEET_PROFILES,classifyGrapes,mountTastingSheet,profileKeyForItem,renderSavedNote} from './tasting-sheet.js?v=20261216l';
 import {fetchWithTimeout,friendlyError,installGlobalErrorGuards,safeGet,safeSet,showToast} from './resilience.js?v=20261207c';
 import {
@@ -428,8 +428,12 @@ function currentHistoryState(modalId='',wineId=''){
   nostore:excludeStoreOnly,
  };
 }
+function hasPendingAuthCallback(){
+ const h=String(location.hash||''),s=String(location.search||'');
+ return /access_token=|refresh_token=|error_description=/.test(h)||/[?&](?:code|error)=/.test(s);
+}
 function syncAppHistory({push=false,modal='',wine=''}={}){
- if(isRestoringPopState||typeof history==='undefined')return;
+ if(isRestoringPopState||typeof history==='undefined'||hasPendingAuthCallback())return;
  const url=buildAppUrl(wine);
  const st=currentHistoryState(modal,wine);
  try{
@@ -464,7 +468,9 @@ function restoreInitialUrlState(){
  if(tab==='dailyshot-store')excludeStoreOnly=false;
  const wid=p.get('wine');
  if(wid)pendingDeepLinkWineId=wid;
- try{history.replaceState(currentHistoryState('',wid||''),'',buildAppUrl(wid||''))}catch{}
+ if(!hasPendingAuthCallback()){
+  try{history.replaceState(currentHistoryState('',wid||''),'',buildAppUrl(wid||''))}catch{}
+ }
 }
 function checkPendingDeepLink(){
  if(pendingDeepLinkType&&$('#type')&&[...$('#type').options].some(o=>o.value===pendingDeepLinkType)){

@@ -50,17 +50,30 @@ export function getLastCloudSync() {
 export async function initSupabaseAuth(onChange) {
   try {
     const sb = await getClient();
-    const { data } = await sb.auth.getSession();
-    currentUser = data?.session?.user || null;
-    onChange?.(currentUser, 'INITIAL');
+    let notifiedInitial = false;
     sb.auth.onAuthStateChange((event, session) => {
       const prevId = currentUser?.id || '';
       currentUser = session?.user || null;
       const nextId = currentUser?.id || '';
-      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || prevId !== nextId) {
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'INITIAL_SESSION' || prevId !== nextId) {
+        notifiedInitial = true;
         onChange?.(currentUser, event);
       }
     });
+    const { data } = await sb.auth.getSession();
+    currentUser = data?.session?.user || null;
+    if (!notifiedInitial) {
+      onChange?.(currentUser, 'INITIAL');
+    }
+    // Clean OAuth callback tokens/code from URL after Supabase has processed them
+    try {
+      const h = String(window.location.hash || '');
+      const s = String(window.location.search || '');
+      if (/access_token=|refresh_token=|token_type=/.test(h) || /[?&]code=/.test(s)) {
+        const cleanUrl = window.location.origin + window.location.pathname;
+        window.history.replaceState(window.history.state, '', cleanUrl);
+      }
+    } catch {}
     return currentUser;
   } catch (err) {
     console.warn('[CellarNote Supabase init]', err);
