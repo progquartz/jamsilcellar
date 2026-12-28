@@ -7923,3 +7923,168 @@ header .mobile-menu-btn.is-active {
   border-color: #16181d !important;
   color: #ffffff !important;
 }
+
+/* ==========================================================================
+   Motion & Tactile Polishing (60fps GPU-only, Restrained Editorial Feel)
+   ========================================================================== */
+:root {
+  --sp-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --sp-motion-press: cubic-bezier(0.2, 0, 0, 1);
+}
+
+button,
+a,
+.card,
+summary,
+select {
+  -webkit-tap-highlight-color: transparent;
+}
+
+@keyframes spViewReveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes spDialogDesktopIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes spDialogMobileIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes spBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes spPopoverIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* 1. Smooth View Transitions (Catalog <-> My Collection <-> Tabs) */
+.personal-hub:not([hidden]),
+.filters:not([hidden]),
+#cellarDashboard:not([hidden]) {
+  animation: spViewReveal 0.2s var(--sp-motion-ease) both;
+}
+
+details.taste-dash[open] > .td-metrics,
+details.taste-dash[open] > .td-content {
+  animation: spViewReveal 0.2s var(--sp-motion-ease) both;
+}
+
+/* 2. Subtle Micro-Stagger on First 8 Cards (Crisp, Never Sluggish) */
+#grid .card {
+  animation: spCardIn 0.22s var(--sp-motion-ease) both;
+}
+#grid .card:nth-child(2) { animation-delay: 18ms; }
+#grid .card:nth-child(3) { animation-delay: 36ms; }
+#grid .card:nth-child(4) { animation-delay: 54ms; }
+#grid .card:nth-child(5) { animation-delay: 72ms; }
+#grid .card:nth-child(6) { animation-delay: 90ms; }
+#grid .card:nth-child(7) { animation-delay: 108ms; }
+#grid .card:nth-child(8) { animation-delay: 126ms; }
+#grid .card:nth-child(n+9) { animation-delay: 0ms; }
+
+/* 3. Dialog & Backdrop Smooth Transitions */
+dialog[open]:not(.so-dialog) {
+  animation: spDialogDesktopIn 0.22s var(--sp-motion-ease) both;
+}
+
+dialog[open]::backdrop {
+  animation: spBackdropIn 0.2s ease-out both;
+}
+
+@media (max-width: 640px) {
+  dialog.detail-dialog[open],
+  dialog.ts-dialog[open] {
+    animation: spDialogMobileIn 0.24s var(--sp-motion-ease) both;
+  }
+}
+
+.pickup-opt-popover:not([hidden]),
+.search-popover:not([hidden]) {
+  transform-origin: top center;
+  animation: spPopoverIn 0.16s var(--sp-motion-ease) both;
+}
+
+/* 4. Tactile Press Feedback (Mobile & Desktop) */
+.card {
+  transition: transform 0.16s var(--sp-motion-ease), box-shadow 0.2s ease, border-color 0.18s ease;
+}
+
+.card:active {
+  transform: scale(0.982);
+  transition-duration: 0.08s;
+}
+
+header .sommelier-trigger-btn:active,
+header #syncOpen:active,
+header .mobile-menu-btn:active,
+.ph-tab:active,
+.ph-chip:active,
+.ph-back-btn:active,
+#sourceTabs button:active,
+.sp-filter-controls button:active,
+.pc-act-btn:active,
+.pc-qty-btn:active,
+.card-wish-btn:active,
+.sync-tab:active,
+.cloud-google-btn:active {
+  transform: scale(0.95);
+  transition: transform 0.08s var(--sp-motion-press);
+}
+
+/* 5. Refined Focus Ring & Smooth Scrollbar Polish */
+:focus-visible {
+  outline: 2px solid #16181d;
+  outline-offset: 2px;
+}
+
+.sp-toast {
+  animation: spDialogMobileIn 0.22s var(--sp-motion-ease) both;
+}
+
+/* 6. Accessibility: Respect Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cellarnote-v107';
+const CACHE_NAME = 'cellarnote-v108';
 
 self.addEventListener('install', event => {
   self.skipWaiting();
