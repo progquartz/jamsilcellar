@@ -520,60 +520,75 @@ export function renderTasteDashboard(userProfile) {
   const pStat = userProfile.profileStats[pid];
   const radarSvg = pStat?.hasAxes ? renderRadarSvg(pStat.avg, false, prof.radarOrder) : '';
 
-  const avgStarText = userProfile.avgStars ? `★ ${userProfile.avgStars.toFixed(1)}` : '—';
-  const avgPriceText = userProfile.avgPrice ? `${userProfile.avgPrice.toLocaleString('ko-KR')}원` : '—';
-  const basisParts = [];
-  if (userProfile.totalNotes > 0) basisParts.push(`기록 ${userProfile.totalNotes}건`);
-  if (userProfile.wishlistCount > 0) basisParts.push(`찜 ${userProfile.wishlistCount}종`);
-  const basisLabel = basisParts.join(' · ') || '취향';
+  const avgStarText = userProfile.avgStars ? userProfile.avgStars.toFixed(1) : '—';
+  const avgPriceText = userProfile.avgPrice
+    ? (userProfile.avgPrice >= 10000
+        ? `${(userProfile.avgPrice / 10000).toFixed(userProfile.avgPrice % 10000 === 0 ? 0 : 1)}만`
+        : `${userProfile.avgPrice.toLocaleString('ko-KR')}원`)
+    : '—';
+
+  const topKindName = userProfile.topKinds?.[0]?.name || '';
+  const topAromaNames = (userProfile.topAromas || []).slice(0, 2).map(a => a.name);
+  let headline = '나만의 취향을 기록하고 있어요';
+  if (topKindName && topAromaNames.length) {
+    headline = `${topKindName} 중심 · ${topAromaNames.join(', ')} 향을 즐겨요`;
+  } else if (topKindName) {
+    headline = `${topKindName} 위주로 즐겨 마시는 편이에요`;
+  } else if (topAromaNames.length) {
+    headline = `${topAromaNames.join(', ')} 계열의 향을 선호해요`;
+  }
 
   const topAromasHtml = userProfile.topAromas.length
     ? userProfile.topAromas
-        .map(a => `<span class="td-chip is-aroma">${esc(a.name)} <small>${Math.max(1, Math.round(a.count))}</small></span>`)
+        .slice(0, 6)
+        .map(a => `<span class="td-tag is-aroma">${esc(a.name)}<i>${Math.max(1, Math.round(a.count))}</i></span>`)
         .join('')
-    : '<span class="td-muted">아로마를 기록하면 좋아하는 향 TOP 6가 표시됩니다</span>';
+    : '<span class="td-empty">시음 노트에 향을 남기면 선호 아로마가 정리됩니다</span>';
 
   const topKindsHtml = userProfile.topKinds
-    .map(k => `<span class="td-chip">${esc(k.name)} <small>${k.count}</small></span>`)
+    .slice(0, 4)
+    .map(k => `<span class="td-tag">${esc(k.name)}<i>${k.count}</i></span>`)
     .join('');
 
   const topCountriesHtml = userProfile.topCountries
-    .map(c => `<span class="td-chip">${esc(c.name)} <small>${c.count}</small></span>`)
+    .slice(0, 4)
+    .map(c => `<span class="td-tag">${esc(c.name)}<i>${c.count}</i></span>`)
     .join('');
 
   return `
-    <section class="taste-dash" aria-label="내 취향 대시보드">
-      <div class="td-head">
-        <div>
-          <strong>📊 나의 술 취향 대시보드</strong>
-          <small>${userProfile.readyForMatch ? `${basisLabel} 기반 · 가성비 점수에 취향 보정(최대 ±20점)과 일치도(%)가 반영됩니다` : '시음 기록 또는 찜 3종 이상 모이면 카탈로그에 내 취향 일치도(%)가 자동 표시됩니다'}</small>
+    <details class="taste-dash" open aria-label="내 취향 프로필">
+      <summary class="td-summary">
+        <div class="td-title-col">
+          <span class="td-eyebrow">MY PALATE</span>
+          <strong class="td-headline">${esc(headline)}</strong>
         </div>
+        <span class="td-toggle" aria-hidden="true"></span>
+      </summary>
+      <div class="td-metrics">
+        <div class="td-metric"><span>기록</span><strong>${userProfile.totalNotes}건</strong></div>
+        <div class="td-metric"><span>마신 술</span><strong>${userProfile.uniqueWines}종</strong></div>
+        <div class="td-metric"><span>평균 별점</span><strong class="is-star">★ ${avgStarText}</strong></div>
+        <div class="td-metric"><span>평균 가격</span><strong>${avgPriceText}</strong></div>
       </div>
-      <div class="td-stats">
-        <div class="td-stat"><small>총 시음 기록</small><strong>${userProfile.totalNotes}건</strong></div>
-        <div class="td-stat"><small>평가한 술</small><strong>${userProfile.uniqueWines}종</strong></div>
-        <div class="td-stat"><small>내 평균 평점</small><strong class="is-red">${avgStarText}</strong></div>
-        <div class="td-stat"><small>평균 가격대</small><strong>${avgPriceText}</strong></div>
-      </div>
-      <div class="td-body">
-        <div class="td-lists">
-          <div class="td-group">
-            <span class="td-label">좋아하는 향 TOP</span>
-            <div class="td-chips">${topAromasHtml}</div>
+      <div class="td-content${radarSvg ? ' has-radar' : ''}">
+        <div class="td-rows">
+          <div class="td-row">
+            <span class="td-k">선호 향</span>
+            <div class="td-v">${topAromasHtml}</div>
           </div>
-          ${topKindsHtml ? `<div class="td-group"><span class="td-label">자주 마신 종류</span><div class="td-chips">${topKindsHtml}</div></div>` : ''}
-          ${topCountriesHtml ? `<div class="td-group"><span class="td-label">자주 마신 국가</span><div class="td-chips">${topCountriesHtml}</div></div>` : ''}
+          ${topKindsHtml ? `<div class="td-row"><span class="td-k">즐겨 마신 종류</span><div class="td-v">${topKindsHtml}</div></div>` : ''}
+          ${topCountriesHtml ? `<div class="td-row"><span class="td-k">선호 산지</span><div class="td-v">${topCountriesHtml}</div></div>` : ''}
         </div>
         ${
           radarSvg
-            ? `<div class="td-radar">
-                <span class="td-label">내 평균 맛 프로필</span>
+            ? `<div class="td-radar-clean">
                 ${radarSvg}
+                <span class="td-radar-cap">평균 맛 밸런스</span>
               </div>`
             : ''
         }
       </div>
-    </section>
+    </details>
   `;
 }
 

@@ -7,7 +7,7 @@ import {
   mergeWishlistStates,
   setCellarState,
   setWishlistState,
-} from './insights.js?v=20261222e';
+} from './insights.js?v=20261228a';
 import { safeGet, safeSet } from './resilience.js?v=20261207c';
 
 export const SUPABASE_URL = 'https://gjlfifxmiyvtpmwrntof.supabase.co';
