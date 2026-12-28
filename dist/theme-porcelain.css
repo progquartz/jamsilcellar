@@ -1966,7 +1966,7 @@ dialog::backdrop,
 
 @media (max-width: 600px) {
   #grid:not(.sp-list-view) {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
   .card .photo,
@@ -6771,4 +6771,278 @@ dialog .close:focus:not(:focus-visible),
   font-size: 12px;
   font-weight: 800;
   line-height: 1;
+}
+
+/* ==========================================================================
+   Mobile UI Overhaul & Horizontal Overflow Elimination (v1)
+   ========================================================================== */
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.app-shell,
+main,
+#grid,
+.card,
+.card .body {
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.card {
+  width: 100%;
+  max-width: 100%;
+}
+
+.card .body > small,
+.card .body .card-title-row,
+.card .price-sale,
+.card .price-single,
+.card-aroma-row,
+.card-meta-row {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sp-detail-nav {
+  flex: 0 0 auto;
+}
+
+.sp-detail-nav button,
+.sp-detail-pos {
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+@media (max-width: 720px) {
+  .filters.sp-filters-2row,
+  .sp-filter-row-primary,
+  .sp-filter-row-secondary,
+  .sp-price-slider-bar,
+  .sp-filter-controls,
+  .filters.sp-filters-2row #sourceTabs {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .filters.sp-filters-2row #sourceTabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .filters.sp-filters-2row #sourceTabs button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .sp-filter-controls {
+    display: flex;
+    flex-wrap: wrap !important;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .sp-filter-controls select,
+  .sp-filter-controls button {
+    max-width: 100%;
+  }
+
+  .ts-cat-tabs {
+    flex-wrap: wrap !important;
+    overflow-x: visible !important;
+    gap: 5px !important;
+    padding: 0 !important;
+  }
+
+  .ts-card .ts-cat,
+  .fl-wrap .ts-cat {
+    font-size: 11.5px !important;
+    padding: 4px 10px !important;
+    min-height: 28px !important;
+  }
+}
+
+@media (max-width: 600px) {
+  main {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  #grid:not(.sp-list-view) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px;
+  }
+
+  .card .photo {
+    height: 124px !important;
+    min-height: 124px !important;
+  }
+
+  .card .photo img {
+    max-height: 104px !important;
+  }
+
+  .card .card-rating-stamp {
+    left: 6px;
+    bottom: 6px;
+    padding: 2px 6px;
+    font-size: 10.5px;
+    gap: 3px;
+  }
+
+  .card .card-kind-tag {
+    right: 6px;
+    bottom: 6px;
+    padding: 2px 6px;
+    font-size: 10px;
+  }
+
+  .card .card-wish-btn {
+    top: 6px;
+    right: 6px;
+    width: 28px;
+    height: 28px;
+  }
+
+  .card .body {
+    padding: 9px 9px 10px !important;
+    gap: 4px;
+  }
+
+  .card .body > small {
+    font-size: 10.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .card-title-row b {
+    font-size: 12.5px;
+    line-height: 1.32;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  .card .price-sale,
+  .card .price-single {
+    flex-wrap: wrap;
+    white-space: normal;
+    overflow: visible;
+    align-items: baseline;
+    column-gap: 4px;
+    row-gap: 2px;
+    margin-top: 2px;
+  }
+
+  .card .price-sale .dc-pct {
+    font-size: 12px;
+  }
+
+  .card .price-sale strong,
+  .card .price-single strong {
+    font-size: 13.5px;
+  }
+
+  .card .price-sale del {
+    font-size: 10.5px;
+  }
+
+  .card .price-tag {
+    margin-left: 0;
+    padding: 1px 5px;
+    font-size: 9.5px;
+  }
+
+  .card-aroma-row {
+    flex-wrap: wrap !important;
+    overflow: visible;
+    gap: 3px;
+    margin-top: 2px;
+    min-height: 20px;
+  }
+
+  .card-aroma-chip {
+    font-size: 10px !important;
+    padding: 1.5px 5.5px !important;
+    line-height: 1.3;
+  }
+
+  .card-meta-row {
+    gap: 4px;
+    padding-top: 6px;
+    font-size: 10.5px;
+    flex-wrap: nowrap;
+  }
+
+  .card-meta-row > span:first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .card-val-score {
+    flex: 0 0 auto;
+    font-size: 10px;
+    gap: 3px;
+  }
+
+  .card-val-score b {
+    font-size: 10px;
+    padding: 1px 5px;
+  }
+
+  /* Detail modal header: prevent prev/next buttons from wrapping into 3 vertical lines */
+  #detail .ts-dialog-head {
+    gap: 6px;
+    padding: 10px 12px;
+  }
+
+  #detail .ts-dialog-head > strong {
+    min-width: 0;
+    flex: 1 1 auto;
+    font-size: 13.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sp-detail-nav {
+    gap: 3px;
+    margin-left: 0;
+    margin-right: 2px;
+  }
+
+  .sp-detail-nav button {
+    height: 28px;
+    padding: 0 7px !important;
+    font-size: 11px;
+  }
+
+  .sp-detail-pos {
+    font-size: 10.5px;
+    padding: 0 2px;
+  }
+}
+
+@media (max-width: 360px) {
+  #grid:not(.sp-list-view) {
+    gap: 6px;
+  }
+
+  .card .body {
+    padding: 8px 8px 9px !important;
+  }
+
+  .card .price-sale strong,
+  .card .price-single strong {
+    font-size: 13px;
+  }
 }
