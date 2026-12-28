@@ -284,7 +284,7 @@
     };
 
     const formatPriceLabel = target => {
-      if (!target || target <= 0) return '편하게 둘러보기';
+      if (!target || target <= 0) return '전체 가격대';
       if (target >= 500000) return '50만 원대+';
       const man = target / 10000;
       const numStr = Number.isInteger(man) ? String(man) : man.toFixed(1).replace(/\.0$/, '');
@@ -323,7 +323,7 @@
           </div>
           <div class="sp-ps-thumb">
             <span class="sp-ps-thumb-core"></span>
-            <span class="sp-ps-bubble" aria-hidden="true">편하게 둘러보기</span>
+            <span class="sp-ps-bubble" aria-hidden="true">전체 가격대</span>
           </div>
           <input type="range" class="sp-ps-range" min="0" max="1000" step="1" value="0" aria-label="오늘의 예산 선택">
         </div>
@@ -332,7 +332,7 @@
         </div>
       </div>
       <div class="sp-ps-readout">
-        <strong class="sp-ps-val">편하게 둘러보기</strong>
+        <strong class="sp-ps-val">전체 가격대</strong>
       </div>
     `;
 

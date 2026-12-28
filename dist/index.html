@@ -14,17 +14,17 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="style.css?v=20261209a">
-  <link rel="stylesheet" href="theme-porcelain.css?v=20261228f">
+  <link rel="stylesheet" href="theme-porcelain.css?v=20261228g">
 </head>
 <body>
   <header>
     <div class="brand">
-      <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="내 컬렉션 보기"><span id="mobileMenuLabel">🍷 내 컬렉션</span></button>
+      <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="내 컬렉션 보기"><span id="mobileMenuLabel">내 컬렉션</span></button>
       <h1><a href="./" aria-label="Cellar Notes 홈으로">Cellar Notes<span> / 나만의 취향 셀러</span></a></h1>
     </div>
     <div class="header-actions">
-      <button type="button" id="sommelierBtn" class="sommelier-trigger-btn" aria-haspopup="dialog">✨ 오늘 뭐 마시지?</button>
-      <button id="syncOpen">로그인 · 동기화</button>
+      <button type="button" id="sommelierBtn" class="sommelier-trigger-btn" aria-haspopup="dialog">오늘의 추천</button>
+      <button id="syncOpen">로그인</button>
     </div>
   </header>
   <div class="app-shell">
@@ -118,9 +118,9 @@
     <div id="shareHost"></div>
   </dialog>
 
-  <dialog id="sommelierDialog" class="ts-dialog som-dialog" aria-label="오늘 뭐 마시지? 3병 퀵 추천">
+  <dialog id="sommelierDialog" class="ts-dialog som-dialog" aria-label="오늘의 추천">
     <div class="ts-dialog-head">
-      <strong>✨ 오늘 뭐 마시지? · 3병 퀵 추천</strong>
+      <strong>오늘의 추천</strong>
       <button type="button" class="close" aria-label="닫기">×</button>
     </div>
     <div id="sommelierHost" class="som-host"></div>
@@ -130,7 +130,7 @@
     <button class="close" aria-label="닫기">×</button>
     <h2>로그인 · 동기화</h2>
     <div class="sync-tabs" role="tablist">
-      <button type="button" class="sync-tab active" data-sync-tab="cloud" role="tab" aria-selected="true">☁️ 클라우드 로그인</button>
+      <button type="button" class="sync-tab active" data-sync-tab="cloud" role="tab" aria-selected="true">클라우드 로그인</button>
       <button type="button" class="sync-tab" data-sync-tab="gdrive" role="tab" aria-selected="false">Google 드라이브</button>
       <button type="button" class="sync-tab" data-sync-tab="backup" role="tab" aria-selected="false">백업 파일 (.json)</button>
       <button type="button" class="sync-tab" data-sync-tab="s3" role="tab" aria-selected="false">S3 스토리지</button>
@@ -199,7 +199,7 @@
     <p id="syncStatus" role="status"></p>
   </dialog>
 
-  <script type="module" src="app.js?v=20261228d"></script>
-  <script defer src="interactive.js?v=20261222a"></script>
+  <script type="module" src="app.js?v=20261228e"></script>
+  <script defer src="interactive.js?v=20261228a"></script>
 </body>
 </html>

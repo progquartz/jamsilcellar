@@ -321,14 +321,14 @@ function renderPersonalHub(mode){
  lastPersonalHubMode=mode;
  hub.innerHTML=
   '<div class="ph-tabs" role="tablist" aria-label="내 컬렉션 전환">'
-   +'<button type="button" class="ph-tab'+(mode==='cellar'?' active':'')+'" data-p-tab="cellar" role="tab" aria-selected="'+(mode==='cellar')+'">🍾 가진 술 <em>'+cellarCnt+'</em></button>'
-   +'<button type="button" class="ph-tab'+(mode==='journal'?' active':'')+'" data-p-tab="journal" role="tab" aria-selected="'+(mode==='journal')+'">🍷 마신 술 <em>'+journalCnt+'</em></button>'
-   +'<button type="button" class="ph-tab'+(mode==='wishlist'?' active':'')+'" data-p-tab="wishlist" role="tab" aria-selected="'+(mode==='wishlist')+'">❤️ 찜한 술 <em>'+wishCnt+'</em></button>'
+   +'<button type="button" class="ph-tab'+(mode==='cellar'?' active':'')+'" data-p-tab="cellar" role="tab" aria-selected="'+(mode==='cellar')+'">가진 술 <em>'+cellarCnt+'</em></button>'
+   +'<button type="button" class="ph-tab'+(mode==='journal'?' active':'')+'" data-p-tab="journal" role="tab" aria-selected="'+(mode==='journal')+'">마신 술 <em>'+journalCnt+'</em></button>'
+   +'<button type="button" class="ph-tab'+(mode==='wishlist'?' active':'')+'" data-p-tab="wishlist" role="tab" aria-selected="'+(mode==='wishlist')+'">찜한 술 <em>'+wishCnt+'</em></button>'
   +'</div>'
   +'<div class="ph-row">'
    +'<div class="ph-search-wrap">'
-    +'<span class="ph-search-ico" aria-hidden="true">🔍</span>'
-    +'<input id="pSearchInput" type="search" value="'+esc(personalState.q)+'" placeholder="'+(mode==='journal'?'내 시음 기록·술 이름·메모 검색':'내 목록에서 이름·품종 검색')+'" autocomplete="off" aria-label="내 컬렉션 검색">'
+    +'<svg class="ph-search-ico" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M13.5 13.5L17 17"/></svg>'
+    +'<input id="pSearchInput" type="search" value="'+esc(personalState.q)+'" placeholder="'+(mode==='journal'?'시음 기록·술 이름·메모 검색':'내 목록에서 이름·품종 검색')+'" autocomplete="off" aria-label="내 컬렉션 검색">'
     +'<button type="button" id="pSearchClear" class="ph-search-clear" aria-label="검색어 지우기"'+(personalState.q?'':' hidden')+'>×</button>'
    +'</div>'
    +'<select id="pSortSelect" class="ph-sort" aria-label="컬렉션 정렬">'
@@ -375,7 +375,7 @@ function renderPersonalCardHtml(w,absIdx,mode){
     +(memoText?'<p class="pc-memo">“'+esc(memoText)+'”</p>':'<p class="pc-memo is-empty">메모 없음 · 탭해서 기록 추가</p>')
     +(showAromas.length?'<span class="card-aroma-row">'+showAromas.map(a=>'<span class="card-aroma-chip"><i style="background:'+getAromaColor(a)+'"></i>'+esc(a)+'</span>').join('')+'</span>':'')
     +'<span class="pc-actions">'
-     +'<button type="button" class="pc-act-btn is-primary" data-edit-latest-note="'+esc(w.id)+'">✏️ 시음 수정</button>'
+     +'<button type="button" class="pc-act-btn is-primary" data-edit-latest-note="'+esc(w.id)+'">시음 수정</button>'
      +'<button type="button" class="pc-act-btn" data-quick-taste="'+esc(w.id)+'">+ 추가 기록</button>'
     +'</span>'
    +'</span>'
@@ -386,7 +386,7 @@ function renderPersonalCardHtml(w,absIdx,mode){
   return '<div class="card is-personal-card is-cellar-card" data-i="'+absIdx+'" data-tone="'+kindToneKey(w)+'" tabindex="0" role="button">'
    +'<span class="photo">'
     +img(w)
-    +'<span class="card-owned-bookmark">🍾 '+myQty+'병</span>'
+    +'<span class="card-owned-bookmark">'+myQty+'병 보유</span>'
     +'<span class="card-radar-btn is-static">'+esc(kindLabel)+'</span>'
    +'</span>'
    +'<span class="body">'
@@ -399,7 +399,7 @@ function renderPersonalCardHtml(w,absIdx,mode){
       +'<strong>'+myQty+'병</strong>'
       +'<button type="button" class="pc-qty-btn" data-cellar-step="1" data-cellar-id="'+esc(w.id)+'" aria-label="1병 늘리기">+</button>'
      +'</span>'
-     +'<button type="button" class="pc-act-btn is-primary" data-quick-taste="'+esc(w.id)+'">🍷 시음</button>'
+     +'<button type="button" class="pc-act-btn is-primary" data-quick-taste="'+esc(w.id)+'">시음 기록</button>'
     +'</span>'
    +'</span>'
   +'</div>';
@@ -414,7 +414,7 @@ function renderPersonalCardHtml(w,absIdx,mode){
  return '<div class="card is-personal-card is-wish-card" data-i="'+absIdx+'" data-tone="'+kindToneKey(w)+'" tabindex="0" role="button">'
   +'<span class="photo">'
    +img(w)
-   +(myQty>0?'<span class="card-owned-bookmark">🍾 '+myQty+'병</span>':'')
+   +(myQty>0?'<span class="card-owned-bookmark">'+myQty+'병 보유</span>':'')
    +'<button type="button" class="card-act-btn card-wish-btn active" data-wish-toggle="'+esc(w.id)+'" aria-pressed="true" aria-label="찜 해제">♥</button>'
    +'<span class="card-radar-btn is-static">'+esc(kindLabel)+'</span>'
   +'</span>'
@@ -423,7 +423,7 @@ function renderPersonalCardHtml(w,absIdx,mode){
    +'<span class="card-title-row"><b>'+esc(w.name)+'</b></span>'
    +priceHtml
    +'<span class="pc-actions">'
-    +'<button type="button" class="pc-act-btn is-primary" data-wish-buy="'+esc(w.id)+'">'+(myQty>0?'🍾 1병 더 담기':'🛒 구매했어요')+'</button>'
+    +'<button type="button" class="pc-act-btn is-primary" data-wish-buy="'+esc(w.id)+'">'+(myQty>0?'+ 1병 담기':'구매했어요')+'</button>'
     +(valScore!=null?'<span class="card-val-score">가성비 <b>'+Math.round(valScore)+'</b></span>':'')
    +'</span>'
   +'</span>'
@@ -1129,7 +1129,7 @@ function renderSidebar(){
  counts.set('all',allTotal);
  const mobLabel=$('#mobileMenuLabel'),mobBtn=$('#mobileMenuBtn');
  if(mobLabel){
-  mobLabel.textContent='🍷 내 컬렉션';
+  mobLabel.textContent='내 컬렉션';
  }
  if(mobBtn){
   mobBtn.classList.toggle('is-active',isPersonalCat(category));
@@ -1455,13 +1455,13 @@ function render(){
      totalBottles+=q;
      if(w.price>0)totalValue+=Number(w.price)*q;
     }
-    dashEl.innerHTML='<div class="cellar-summary-banner"><span>🍾 총 <strong>'+catAll.length+'종 · '+totalBottles+'병</strong> 보유 중'+(totalValue>0?' <small>(추정 약 '+totalValue.toLocaleString('ko-KR')+'원)</small>':'')+'</span></div>';
+    dashEl.innerHTML='<div class="cellar-summary-banner"><span>보유 중 <strong>'+catAll.length+'종 · '+totalBottles+'병</strong>'+(totalValue>0?' <small>(추정 약 '+totalValue.toLocaleString('ko-KR')+'원)</small>':'')+'</span></div>';
     dashEl.hidden=false;
    }else if(isWishlist&&catAll.length>0){
     const saleWish=catAll.filter(w=>w.discountPct>=1);
     const dropWish=catAll.filter(w=>Boolean(priceDropBadge(w)));
     if(saleWish.length){
-     dashEl.innerHTML='<div class="wish-sale-banner"><span>✨ 찜한 술 중 <strong>'+saleWish.length+'종</strong>이 할인 중'+(dropWish.length?' (최근 최저·특가 <strong class="is-drop">'+dropWish.length+'종</strong>)':'')+'이에요!</span></div>';
+     dashEl.innerHTML='<div class="wish-sale-banner"><span>찜한 술 중 <strong>'+saleWish.length+'종</strong> 할인 중'+(dropWish.length?' · 최근 최저가 <strong class="is-drop">'+dropWish.length+'종</strong>':'')+'</span></div>';
      dashEl.hidden=false;
     }else{
      dashEl.hidden=true;dashEl.innerHTML='';
@@ -2714,7 +2714,7 @@ function detail(w,{fromHistory=false}={}){
   +'</div>'
   +'<section class="ts-journal-top'+(sorted.length?'':' is-empty')+'">'
    +'<div class="ts-journal-head">'
-    +'<div class="ts-jh-copy"><h3>'+(sorted.length?'내가 남긴 시음 기록 · '+sorted.length+'회':'아직 남긴 기록이 없어요')+'</h3>'+(sorted.length?'':'<p class="ts-empty-hint">한 잔의 기억을 별점과 향·맛으로 가볍게 남겨보세요.</p>')+'</div>'
+    +'<div class="ts-jh-copy"><h3>'+(sorted.length?'시음 기록 · '+sorted.length+'회':'아직 기록이 없어요')+'</h3>'+(sorted.length?'':'<p class="ts-empty-hint">별점과 향·맛을 간단히 기록해 두세요.</p>')+'</div>'
     +'<button type="button" class="ts-open-btn" id="openComposer">+ 시음 노트 쓰기</button>'
    +'</div>'
    +(sorted.length?'<div class="ts-saved-list" id="savedList">'+sorted.map(renderSavedNote).join('')+'</div>':'')
@@ -2865,7 +2865,7 @@ function updateSyncHeaderBtn(stateText=''){
   btn.classList.remove('is-synced');
   btn.classList.add('is-expired');
  }else{
-  btn.textContent='로그인 · 동기화';
+  btn.textContent='로그인';
   btn.classList.remove('is-synced','is-expired');
  }
 }
