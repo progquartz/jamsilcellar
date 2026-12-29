@@ -1038,9 +1038,16 @@ function specialVolumePenalty(w){
  if(MULTIPACK_RE.test(String(w.name||'')))return 0;
  if((w.category||'')==='beer')return 0;
  const vol=parseVolumeMl(w);
- if(!vol)return 0;
- if(vol<500)return 14*Math.log(750/vol);
- if(vol>=1000)return 16*Math.log(vol/750);
+ if(vol){
+  if(vol<500)return 14*Math.log(750/vol);
+  if(vol>=1000)return 16*Math.log(vol/750);
+  return 0;
+ }
+ const p=Number(w.price)||0;
+ const isWineLike=w.itemTp!=='LIQUOR'&&!['beer','sake','traditional','soju'].includes(w.category||'');
+ if(isWineLike&&p>0&&p<8000){
+  return 14+16*Math.log(8000/Math.max(p,1500));
+ }
  return 0;
 }
 function computeValue(w){
@@ -1563,6 +1570,7 @@ function render(){
   if(!(bTarget>0&&bHalfSpan>0))return 0;
   const p=Number(w.price)||0;
   if(!(p>0))return 0;
+  if(p<bTarget*0.45)return -10*(1-p/(bTarget*0.45));
   const d=Math.abs(p-bTarget)/bHalfSpan;
   const k=p>bTarget?2.1:1.05;
   return d>=1.5?0:9*Math.exp(-k*d*d);
