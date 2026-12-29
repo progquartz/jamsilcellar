@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="style.css?v=20261209a">
-  <link rel="stylesheet" href="theme-porcelain.css?v=20261228h">
+  <link rel="stylesheet" href="theme-porcelain.css?v=20261228j">
 </head>
 <body>
   <header>
@@ -24,6 +24,13 @@
     </div>
     <div class="header-actions">
       <button type="button" id="sommelierBtn" class="sommelier-trigger-btn" aria-haspopup="dialog">오늘의 추천</button>
+      <div class="alert-wrap" id="alertWrap">
+        <button type="button" id="alertBtn" class="alert-bell-btn" aria-haspopup="true" aria-expanded="false" aria-label="가격 알림">
+          <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 7a5 5 0 0 0-10 0c0 5-2 6.5-2 6.5h14S15 12 15 7"/><path d="M8.5 16.5a1.8 1.8 0 0 0 3 0"/></svg>
+          <span id="alertDot" class="alert-dot" hidden></span>
+        </button>
+        <div id="alertPopover" class="alert-popover" role="region" aria-label="찜한 술 가격 알림" hidden></div>
+      </div>
       <button id="syncOpen">로그인</button>
     </div>
   </header>
@@ -199,7 +206,7 @@
     <p id="syncStatus" role="status"></p>
   </dialog>
 
-  <script type="module" src="app.js?v=20261228e"></script>
+  <script type="module" src="app.js?v=20261229a"></script>
   <script defer src="interactive.js?v=20261228a"></script>
 </body>
 </html>

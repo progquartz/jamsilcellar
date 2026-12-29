@@ -1,13 +1,17 @@
-const CACHE_NAME = 'cellarnote-v108';
+const APP_CACHE = 'cellarnote-v110';
+const ASSET_CACHE = 'cellarnote-assets-v1';
+const PRECACHE_URLS = ['./', './index.html', './manifest.webmanifest'];
 
 self.addEventListener('install', event => {
-  self.skipWaiting();
+  event.waitUntil(
+    caches.open(APP_CACHE).then(cache => cache.addAll(PRECACHE_URLS).catch(() => {})).then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+      Promise.all(keys.filter(k => k !== APP_CACHE && k !== ASSET_CACHE).map(k => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
@@ -22,10 +26,10 @@ self.addEventListener('fetch', event => {
   // Never intercept local server dynamic APIs or SSE streams
   if (url.pathname.startsWith('/__') || url.pathname === '/wine-detail') return;
 
-  // Cache-first for static wine thumbnails & app icons
+  // Cache-first for static wine thumbnails & app icons (persists across UI bumps)
   if (url.pathname.includes('/assets/')) {
     event.respondWith(
-      caches.open(CACHE_NAME).then(async cache => {
+      caches.open(ASSET_CACHE).then(async cache => {
         const hit = await cache.match(req);
         if (hit) return hit;
         try {
@@ -40,19 +44,25 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Network-first for HTML, JS, CSS, stock.js, catalog.js so fresh stock always wins
+  // Network-first with robust offline fallback (supports ?cat=journal / offline My Cellar)
   event.respondWith(
     fetch(req)
       .then(res => {
         if (res.ok) {
           const copy = res.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(req, copy).catch(() => {})).catch(() => {});
+          caches.open(APP_CACHE).then(cache => cache.put(req, copy).catch(() => {})).catch(() => {});
         }
         return res;
       })
       .catch(async () => {
-        const hit = await caches.match(req);
-        if (hit) return hit;
+        const exact = await caches.match(req);
+        if (exact) return exact;
+        const loose = await caches.match(req, { ignoreSearch: true });
+        if (loose) return loose;
+        if (req.mode === 'navigate') {
+          const shell = (await caches.match('./index.html')) || (await caches.match('./'));
+          if (shell) return shell;
+        }
         return new Response('오프라인 상태입니다. 인터넷 연결 후 새로고침해 주세요.', {
           status: 503,
           headers: { 'Content-Type': 'text/plain; charset=utf-8' },

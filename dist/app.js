@@ -40,11 +40,12 @@ import {
  computeTasteBonus,
  computeTasteMatch,
  getCellarMap,
+ getWishlistSavedPrice,
  getWishlistSet,
  renderTasteDashboard,
  setCellarItemQty,
  toggleWishlistItem,
-} from './insights.js?v=20261228a';
+} from './insights.js?v=20261228b';
 import {getAromaColor,openShareCardDialog} from './share-card.js?v=20261215a';
 import {computeBoostScore,createSearchOverlay,findDrinkBoostByCategory,findFoodBoostByKey,matchesDrinkBoost,resolveDrinkPairings} from './search-overlay.js?v=20261218c';
 installGlobalErrorGuards();
@@ -1033,16 +1034,19 @@ function priceAffordabilityPenalty(ep){
  if(!(ep>30000))return 0;
  return 7.5*Math.pow(Math.log(ep/30000),1.35);
 }
-function largeVolumePenalty(w){
+function specialVolumePenalty(w){
  if(MULTIPACK_RE.test(String(w.name||'')))return 0;
+ if((w.category||'')==='beer')return 0;
  const vol=parseVolumeMl(w);
- if(!(vol>=1000))return 0;
- return 8*Math.log(vol/750);
+ if(!vol)return 0;
+ if(vol<500)return 14*Math.log(750/vol);
+ if(vol>=1000)return 16*Math.log(vol/750);
+ return 0;
 }
 function computeValue(w){
  if(!(w.rating>0&&w.price>0))return null;
  const ep=effectivePrice(w);
- const pen=priceAffordabilityPenalty(ep)+largeVolumePenalty(w);
+ const pen=priceAffordabilityPenalty(ep)+specialVolumePenalty(w);
  if(w.itemTp==='LIQUOR'||w.ratingSource==='데일리샷'){
   return Math.round(liquorValueScore(w,ep)-pen);
  }
@@ -1376,6 +1380,7 @@ function appendMoreCards(){
 }
 function render(){
  renderSidebar();
+ updatePriceAlertBell();
  const isJournal=category==='journal',isCellar=category==='cellar',isWishlist=category==='wishlist',isPersonal=isJournal||isCellar||isWishlist,isAll=category==='all';
  renderPersonalHub(category);
  if(isPersonal){
@@ -1962,14 +1967,106 @@ function handleCellarChange(id,nextQty){
  scheduleAutoDriveSync();
 }
 function handleWishToggle(id){
- const added=toggleWishlistItem(id);
+ const wObj=byId.get(String(id));
+ const added=toggleWishlistItem(id,wObj?.price||0);
  profile();
  render();
  if($('#detail').open&&active&&String(active.id)===String(id))detail(active);
  const readyNow=added&&userTasteProfile?.readyForMatch&&userTasteProfile.totalNotes===0&&userTasteProfile.wishlistCount===3;
- showToast(readyNow?'❤️ 찜 3종 달성! 이제 내 취향 일치도(%)와 맞춤 추천이 켜졌어요.':added?'❤️ 마셔보고 싶은 술에 담아두었어요.':'위시리스트에서 비워두었어요.',{type:'info',duration:readyNow?3400:2000});
+ showToast(readyNow?'찜 3종 달성! 이제 내 취향 일치도와 맞춤 추천이 켜졌어요.':added?'찜한 술에 담아두었어요.':'찜한 술에서 제거했어요.',{type:'info',duration:readyNow?3400:2000});
  scheduleAutoDriveSync();
 }
+function computeWishlistPriceAlerts(){
+ const out=[];
+ for(const id of wishlistSet){
+  const w=byId.get(String(id));
+  if(!w)continue;
+  const curPrice=Number(w.price)||0;
+  const savedPrice=getWishlistSavedPrice(id);
+  const dropInfo=priceDropBadge(w);
+  if(savedPrice>0&&curPrice>0&&curPrice<savedPrice){
+   const diff=savedPrice-curPrice;
+   const pct=Math.round((diff/savedPrice)*100);
+   out.push({w,key:id+':'+curPrice,diff,label:'-'+diff.toLocaleString('ko-KR')+'원'+(pct>=3?' (-'+pct+'%)':''),sub:'찜했을 때 '+money(savedPrice)+' → '+money(curPrice)});
+  }else if(dropInfo){
+   out.push({w,key:id+':'+curPrice,diff:Number(w.regularPrice>curPrice?w.regularPrice-curPrice:100),label:dropInfo.label||'최근 최저가',sub:money(curPrice)+(w.discountPct>=1?' ('+w.discountPct+'% 할인)':'')});
+  }
+ }
+ out.sort((a,b)=>b.diff-a.diff);
+ return out;
+}
+function getSeenAlertSet(){
+ const arr=safeGet('cellarnote-alerts-seen-v1',[]);
+ return new Set(Array.isArray(arr)?arr:[]);
+}
+function markAlertsSeen(alerts){
+ const seen=getSeenAlertSet();
+ for(const a of alerts)seen.add(a.key);
+ safeSet('cellarnote-alerts-seen-v1',[...seen].slice(-200));
+}
+function updatePriceAlertBell(){
+ const dot=$('#alertDot'),btn=$('#alertBtn');
+ if(!dot||!btn)return;
+ const alerts=computeWishlistPriceAlerts();
+ const seen=getSeenAlertSet();
+ const unread=alerts.filter(a=>!seen.has(a.key)).length;
+ dot.hidden=unread===0;
+ btn.setAttribute('aria-label',unread?`가격 알림 (${unread}건)`:'가격 알림');
+}
+function renderAlertPopover(){
+ const pop=$('#alertPopover'),btn=$('#alertBtn');
+ if(!pop||!btn)return;
+ const alerts=computeWishlistPriceAlerts();
+ if(alerts.length){
+  markAlertsSeen(alerts);
+  updatePriceAlertBell();
+ }
+ pop.innerHTML=
+  '<div class="ap-head"><strong>가격 알림</strong><span>'+(alerts.length?alerts.length+'건':'')+'</span></div>'
+  +(alerts.length
+   ?'<div class="ap-list">'+alerts.slice(0,12).map(a=>
+     '<button type="button" class="ap-item" data-alert-wine="'+esc(a.w.id)+'">'
+      +'<span class="ap-thumb">'+img(a.w)+'</span>'
+      +'<span class="ap-copy">'
+       +'<b>'+esc(a.w.name)+'</b>'
+       +'<small>'+esc(a.sub)+'</small>'
+      +'</span>'
+      +'<span class="ap-pill">'+esc(a.label)+'</span>'
+     +'</button>'
+    ).join('')+'</div>'
+   :'<p class="ap-empty">찜한 술의 가격이 내려가거나 최저가가 되면 여기에 알려드려요.</p>');
+}
+$('#alertBtn')?.addEventListener('click',e=>{
+ e.stopPropagation();
+ const pop=$('#alertPopover'),btn=$('#alertBtn');
+ if(!pop||!btn)return;
+ const nextOpen=pop.hidden;
+ pop.hidden=!nextOpen;
+ btn.setAttribute('aria-expanded',String(nextOpen));
+ if(nextOpen)renderAlertPopover();
+});
+$('#alertPopover')?.addEventListener('click',e=>{
+ const item=e.target.closest('[data-alert-wine]');
+ if(!item)return;
+ const pop=$('#alertPopover'),btn=$('#alertBtn');
+ if(pop)pop.hidden=true;
+ if(btn)btn.setAttribute('aria-expanded','false');
+ const w=byId.get(String(item.dataset.alertWine));
+ if(w)openWine(w);
+});
+document.addEventListener('click',e=>{
+ const pop=$('#alertPopover'),btn=$('#alertBtn');
+ if(pop&&!pop.hidden&&!e.target.closest('#alertWrap')){
+  pop.hidden=true;
+  if(btn)btn.setAttribute('aria-expanded','false');
+ }
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){
+  const pop=$('#alertPopover'),btn=$('#alertBtn');
+  if(pop&&!pop.hidden){pop.hidden=true;if(btn)btn.setAttribute('aria-expanded','false');}
+ }
+});
 $('#grid').onclick=e=>{
  const rBtn=e.target.closest('[data-radar-toggle]');
  if(rBtn){

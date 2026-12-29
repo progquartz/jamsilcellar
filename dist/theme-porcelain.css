@@ -7801,15 +7801,24 @@ header .mobile-menu-btn.is-active {
 }
 
 @media (max-width: 375px) {
+  header {
+    padding: 8px 10px !important;
+    gap: 4px;
+  }
+
+  header .header-actions {
+    gap: 4px;
+  }
+
   header .brand h1 {
-    font-size: 14.5px;
+    font-size: 14px;
   }
 
   header .sommelier-trigger-btn,
   header #syncOpen,
   header .mobile-menu-btn {
     height: 28px;
-    padding: 0 7.5px !important;
+    padding: 0 7px !important;
     font-size: 11px;
   }
 }
@@ -8077,7 +8086,222 @@ header .mobile-menu-btn:active,
   animation: spDialogMobileIn 0.22s var(--sp-motion-ease) both;
 }
 
-/* 6. Accessibility: Respect Reduced Motion */
+/* 6. Header Price Drop Alert Bell & Popover */
+.alert-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.alert-bell-btn {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  padding: 0 !important;
+  border-radius: 999px;
+  border: 1px solid #e2e6ed !important;
+  background: #ffffff !important;
+  color: #16181d !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.08s ease;
+}
+
+.alert-bell-btn:hover {
+  background: #f5f7fa !important;
+  border-color: #cfd6e0 !important;
+}
+
+.alert-bell-btn:active {
+  transform: scale(0.94);
+}
+
+.alert-dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e11d48;
+  border: 1.5px solid #ffffff;
+  pointer-events: none;
+}
+
+.alert-dot[hidden] {
+  display: none !important;
+}
+
+.alert-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 80;
+  width: min(320px, calc(100vw - 24px));
+  background: #ffffff;
+  border: 1px solid #e4e8ef;
+  border-radius: 14px;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.14);
+  overflow: hidden;
+  transform-origin: top right;
+  animation: spPopoverIn 0.16s var(--sp-motion-ease) both;
+}
+
+.alert-popover[hidden] {
+  display: none !important;
+}
+
+.ap-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 14px;
+  border-bottom: 1px solid #f0f2f6;
+}
+
+.ap-head strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: #16181d;
+}
+
+.ap-head span {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #7c8594;
+}
+
+.ap-list {
+  max-height: 320px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.ap-item {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 12px !important;
+  border: 0 !important;
+  border-bottom: 1px solid #f3f5f8 !important;
+  border-radius: 0 !important;
+  background: #ffffff !important;
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.ap-item:last-child {
+  border-bottom: 0 !important;
+}
+
+.ap-item:hover {
+  background: #f8f9fb !important;
+}
+
+.ap-thumb {
+  width: 34px;
+  height: 40px;
+  border-radius: 7px;
+  background: #f6f7f9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.ap-thumb img {
+  max-width: 28px;
+  max-height: 36px;
+  object-fit: contain;
+}
+
+.ap-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ap-copy b {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: #16181d;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ap-copy small {
+  font-size: 11px;
+  color: #7c8594;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ap-pill {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #fff1f2;
+  color: #be123c;
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ap-empty {
+  margin: 0;
+  padding: 22px 16px;
+  text-align: center;
+  font-size: 12px;
+  color: #7c8594;
+  line-height: 1.5;
+}
+
+@media (max-width: 720px) {
+  header .alert-dot:not([hidden]) {
+    display: block !important;
+  }
+
+  header .ap-head span,
+  header .ap-pill {
+    display: inline-flex !important;
+  }
+
+  header .ap-thumb,
+  header .ap-copy {
+    display: flex !important;
+  }
+
+  .alert-bell-btn {
+    width: 30px;
+    height: 30px;
+  }
+
+  .alert-popover {
+    position: fixed;
+    top: 56px;
+    right: 12px;
+    left: auto;
+    width: min(320px, calc(100vw - 24px));
+  }
+}
+
+@media (max-width: 375px) {
+  .alert-bell-btn {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+/* 7. Accessibility: Respect Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

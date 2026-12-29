@@ -7,7 +7,7 @@ import {
   mergeWishlistStates,
   setCellarState,
   setWishlistState,
-} from './insights.js?v=20261228a';
+} from './insights.js?v=20261228b';
 
 // Google Cloud Console에서 발급한 웹 OAuth 2.0 클라이언트 ID (브라우저용 공개 식별자)
 export const DEFAULT_GOOGLE_CLIENT_ID = '604559919009-sshm9p7kcj4pnr5nntc7vm09vs39bjb8.apps.googleusercontent.com';

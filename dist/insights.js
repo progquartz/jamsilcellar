@@ -42,19 +42,35 @@ export function getWishlistSet() {
   return new Set(Object.keys(getWishlistState().items));
 }
 
-export function toggleWishlistItem(id) {
+const WISH_PRICE_KEY = 'cellarnote-wish-prices-v1';
+
+export function getWishlistSavedPrice(id) {
+  const map = safeGet(WISH_PRICE_KEY, {});
+  return Number(map?.[String(id || '')] || 0) || 0;
+}
+
+export function toggleWishlistItem(id, currentPrice = 0) {
   const key = String(id || '');
   if (!key) return false;
   const st = getWishlistState();
+  const prices = safeGet(WISH_PRICE_KEY, {});
   const now = new Date().toISOString();
   if (st.items[key]) {
     delete st.items[key];
     st.deleted[key] = now;
+    if (prices && typeof prices === 'object' && key in prices) {
+      delete prices[key];
+      safeSet(WISH_PRICE_KEY, prices);
+    }
     setWishlistState(st);
     return false;
   }
   st.items[key] = now;
   delete st.deleted[key];
+  if (Number(currentPrice) > 0 && prices && typeof prices === 'object') {
+    prices[key] = Number(currentPrice);
+    safeSet(WISH_PRICE_KEY, prices);
+  }
   setWishlistState(st);
   return true;
 }
