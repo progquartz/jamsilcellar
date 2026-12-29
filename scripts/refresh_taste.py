@@ -199,7 +199,7 @@ def refresh_taste(in_stock_only=False, force=False, limit=0, workers=6, delay=0.
         ensure_schema(db)
         existing = set()
         if not force:
-            existing = {row[0] for row in db.execute('SELECT item_code FROM wine_profile')}
+            existing = {row[0] for row in db.execute('SELECT item_code FROM wine_profile WHERE volume IS NOT NULL')}
 
         targets = [c for c in collect_target_codes(in_stock_only=in_stock_only) if c not in existing]
         if limit > 0:
