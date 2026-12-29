@@ -1558,7 +1558,7 @@ function render(){
  if(budgetVal&&String(budgetVal).includes('-')){
   const [loS,hiS]=String(budgetVal).split('-');
   const lo=Number(loS)||0,hi=Number(hiS)||0;
-  if(lo>0&&hi>lo){bTarget=(lo+hi)*0.5;bHalfSpan=(hi-lo)*0.5}
+  if(hi>lo){bTarget=lo>0?(lo+hi)*0.5:hi*0.5;bHalfSpan=lo>0?(hi-lo)*0.5:hi*0.5}
  }
  const budgetBonus=w=>{
   if(!(bTarget>0&&bHalfSpan>0))return 0;
@@ -1659,10 +1659,11 @@ function render(){
  for(const b of activeRecBoosts)condParts.push(b.badge||b.label);
  if(rawSearchText.trim())condParts.push('"'+rawSearchText.trim()+'"');
  if(budgetVal){
+  const fmtWon=v=>v>=10000?(Number.isInteger(v/10000)?(v/10000)+'만':(v/10000).toFixed(1).replace(/\.0$/,'')+'만'):(Math.round(v/1000)+'천');
   const [lo,hi]=budgetVal.split('-').map(Number);
-  if(lo&&hi)condParts.push('예산 '+Math.round(lo/10000)+'~'+Math.round(hi/10000)+'만 원');
-  else if(hi)condParts.push('예산 '+Math.round(hi/10000)+'만 원 이하');
-  else if(lo)condParts.push('예산 '+Math.round(lo/10000)+'만 원 이상');
+  if(lo&&hi)condParts.push('예산 '+fmtWon(lo)+'~'+fmtWon(hi)+' 원');
+  else if(hi)condParts.push('예산 '+fmtWon(hi)+' 원 이하');
+  else if(lo)condParts.push('예산 '+fmtWon(lo)+' 원 이상');
  }
  if(saleOnly)condParts.push('할인 중');
  const emptyActions=[];

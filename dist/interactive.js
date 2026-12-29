@@ -260,7 +260,7 @@
     }
 
     // 3. Spring-Animated Continuous Target-Price Slider (±30% neighborhood, preemptive & non-blocking)
-    const PRICE_MIN = 10000;
+    const PRICE_MIN = 5000;
     const PRICE_MAX = 500000;
     const ALL_ZONE = 0.04;
     const LOG_RATIO = Math.log(PRICE_MAX / PRICE_MIN);
@@ -277,7 +277,7 @@
       const u = Math.max(0, Math.min(1, (pos - ALL_ZONE) / (1 - ALL_ZONE)));
       const raw = PRICE_MIN * Math.exp(u * LOG_RATIO);
       if (raw >= 485000) return 500000;
-      if (raw < 30000) return Math.round(raw / 1000) * 1000;
+      if (raw < 30000) return Math.max(PRICE_MIN, Math.round(raw / 1000) * 1000);
       if (raw < 100000) return Math.round(raw / 2000) * 2000;
       if (raw < 200000) return Math.round(raw / 5000) * 5000;
       return Math.round(raw / 10000) * 10000;
@@ -286,25 +286,36 @@
     const formatPriceLabel = target => {
       if (!target || target <= 0) return '전체 가격대';
       if (target >= 500000) return '50만 원대+';
+      if (target < 10000) {
+        const cheon = target / 1000;
+        const numStr = Number.isInteger(cheon) ? String(cheon) : cheon.toFixed(1).replace(/\.0$/, '');
+        return `${numStr}천 원대`;
+      }
       const man = target / 10000;
       const numStr = Number.isInteger(man) ? String(man) : man.toFixed(1).replace(/\.0$/, '');
       return `${numStr}만 원대`;
     };
 
+    const calcBudgetDelta = target => (
+      target < 10000
+        ? Math.max(2000, Math.round(target * 0.35))
+        : Math.max(5000, Math.round(target * 0.3))
+    );
+
     const priceToRangeStr = target => {
       if (!target || target <= 0) return '';
       if (target >= 500000) return '350000-';
-      const delta = Math.max(5000, Math.round(target * 0.3));
+      const delta = calcBudgetDelta(target);
       const lo = Math.max(0, target - delta);
       const hi = target + delta;
       return `${lo}-${hi}`;
     };
 
     const TICKS = [
-      { price: 0, label: '전체' },
+      { price: 5000, label: '5천' },
+      { price: 10000, label: '1만' },
       { price: 20000, label: '2만' },
-      { price: 40000, label: '4만' },
-      { price: 70000, label: '7만' },
+      { price: 50000, label: '5만' },
       { price: 120000, label: '12만' },
       { price: 500000, label: '50만+' },
     ];
@@ -375,8 +386,9 @@
 
       const price = posToPrice(clamped);
       if (price > 0) {
-        const loPrice = price >= 500000 ? 350000 : Math.max(PRICE_MIN, price - Math.max(5000, price * 0.3));
-        const hiPrice = price >= 500000 ? PRICE_MAX : Math.min(PRICE_MAX, price + Math.max(5000, price * 0.3));
+        const delta = calcBudgetDelta(price);
+        const loPrice = price >= 500000 ? 350000 : Math.max(PRICE_MIN, price - delta);
+        const hiPrice = price >= 500000 ? PRICE_MAX : Math.min(PRICE_MAX, price + delta);
         const loPct = priceToPos(loPrice) * 100;
         const hiPct = priceToPos(hiPrice) * 100;
         psBand.style.opacity = '1';
