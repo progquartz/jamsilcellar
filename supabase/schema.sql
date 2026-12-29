@@ -13,7 +13,7 @@ create table if not exists public.user_cellar_state (
 alter table public.user_cellar_state enable row level security;
 
 grant usage on schema public to authenticated;
-grant select, insert, update on public.user_cellar_state to authenticated;
+grant select, insert, update, delete on public.user_cellar_state to authenticated;
 
 drop policy if exists "Users can read own cellar state" on public.user_cellar_state;
 create policy "Users can read own cellar state"
@@ -33,3 +33,9 @@ create policy "Users can update own cellar state"
   for update
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
+
+drop policy if exists "Users can delete own cellar state" on public.user_cellar_state;
+create policy "Users can delete own cellar state"
+  on public.user_cellar_state
+  for delete
+  using (auth.uid() = user_id);

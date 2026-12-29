@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net data:; img-src 'self' data:; object-src 'none'; base-uri 'self';">
+  <title>개인정보처리방침 · Cellar Notes</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, sans-serif; background: #fafbfc; color: #16181d; line-height: 1.7; }
+    .wrap { max-width: 720px; margin: 0 auto; padding: 36px 20px 64px; }
+    .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; padding-bottom: 14px; border-bottom: 1px solid #e9edf3; }
+    .top a { color: #16181d; text-decoration: none; font-weight: 700; font-size: 16px; letter-spacing: -0.02em; }
+    .back { font-size: 13px; color: #64748b !important; font-weight: 600 !important; }
+    h1 { font-size: 24px; margin: 0 0 6px; letter-spacing: -0.025em; }
+    .meta { font-size: 13px; color: #7c8594; margin: 0 0 28px; }
+    h2 { font-size: 16px; margin: 28px 0 8px; letter-spacing: -0.015em; }
+    p, li { font-size: 14.5px; color: #333a45; }
+    ul { padding-left: 20px; margin: 6px 0 12px; }
+    li { margin-bottom: 4px; }
+    .card { background: #ffffff; border: 1px solid #e9edf3; border-radius: 14px; padding: 24px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <a href="./">Cellar Notes</a>
+      <a class="back" href="./">← 홈으로 돌아가기</a>
+    </div>
+    <div class="card">
+      <h1>개인정보처리방침</h1>
+      <p class="meta">시행일: 2026년 12월 29일</p>
+
+      <h2>1. 수집하는 정보 및 이용 목적</h2>
+      <p>Cellar Notes는 로그인 없이도 모든 시음 기록과 찜·보유 목록을 브라우저(로컬 저장소)에 저장해 이용할 수 있습니다. 사용자가 기기 간 동기화를 위해 <strong>Google 로그인(Supabase Auth)</strong>을 선택한 경우에 한해 아래 정보를 처리합니다.</p>
+      <ul>
+        <li><strong>계정 식별 정보</strong>: Google 계정 이메일, 표시 이름, 고유 식별자(UID)</li>
+        <li><strong>사용자 생성 데이터</strong>: 시음 노트, 별점, 향·맛 기록, 찜한 술, 보유 중인 술 수량</li>
+      </ul>
+
+      <h2>2. 보관 및 보안</h2>
+      <ul>
+        <li>클라우드 동기화 데이터는 Supabase(PostgreSQL)에 암호화된 HTTPS 통신으로 저장되며, <strong>Row Level Security(RLS)</strong> 정책에 의해 본인 계정 외에는 조회·수정·삭제할 수 없습니다.</li>
+        <li>Google 드라이브 동기화를 사용하는 경우 데이터는 사용자 본인의 Google 드라이브 <code>CellarNote</code> 폴더에만 저장됩니다.</li>
+        <li>수집된 정보는 제3자에게 판매하거나 광고·마케팅 목적으로 제공하지 않습니다.</li>
+      </ul>
+
+      <h2>3. 데이터 삭제 및 이용자 권리</h2>
+      <ul>
+        <li>사용자는 언제든지 앱 상단의 <strong>로그인 → 클라우드 로그인 → 클라우드 데이터 삭제</strong> 버튼을 통해 서버에 저장된 본인의 모든 데이터를 즉시 삭제할 수 있습니다.</li>
+        <li>기기 내 로컬 데이터는 브라우저 사이트 데이터 삭제를 통해 언제든 제거할 수 있습니다.</li>
+      </ul>
+
+      <h2>4. 문의</h2>
+      <p>개인정보 처리와 관련한 문의는 GitHub 저장소 이슈를 통해 접수할 수 있습니다.</p>
+    </div>
+  </div>
+</body>
+</html>

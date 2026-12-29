@@ -10,6 +10,7 @@ import {
  wasDriveLinked,
 } from './gdrive.js?v=20261222e';
 import {
+ deleteSupabaseCloudData,
  getLastCloudSync,
  getSupabaseUser,
  initSupabaseAuth,
@@ -17,7 +18,7 @@ import {
  signInWithGoogle,
  signOutSupabase,
  syncSupabaseCloud,
-} from './supabase-sync.js?v=20261223b';
+} from './supabase-sync.js?v=20261229a';
 import {SHEET_PROFILES,classifyGrapes,mountTastingSheet,profileKeyForItem,renderSavedNote} from './tasting-sheet.js?v=20261216l';
 import {fetchWithTimeout,friendlyError,installGlobalErrorGuards,safeGet,safeSet,showToast} from './resilience.js?v=20261207c';
 import {
@@ -3080,12 +3081,13 @@ function updateDriveUi(){
  updateSyncHeaderBtn();
 }
 function updateCloudUi(){
- const meta=$('#cloudMeta'),signInBtn=$('#cloudSignInBtn'),syncNowBtn=$('#cloudSyncNowBtn'),signOutBtn=$('#cloudSignOutBtn');
+ const meta=$('#cloudMeta'),signInBtn=$('#cloudSignInBtn'),syncNowBtn=$('#cloudSyncNowBtn'),signOutBtn=$('#cloudSignOutBtn'),delBtn=$('#cloudDeleteBtn');
  const user=getSupabaseUser();
  const signedIn=isSupabaseSignedIn();
  if(signInBtn)signInBtn.hidden=signedIn;
  if(syncNowBtn)syncNowBtn.hidden=!signedIn;
  if(signOutBtn)signOutBtn.hidden=!signedIn;
+ if(delBtn)delBtn.hidden=!signedIn;
  if(meta){
   if(signedIn){
    const last=getLastCloudSync();
@@ -3148,6 +3150,21 @@ $('#cloudSignOutBtn')?.addEventListener('click',async()=>{
   $('#syncStatus').textContent='로그아웃되었습니다. (이 기기의 기록은 그대로 유지됩니다.)';
  }catch(err){
   $('#syncStatus').textContent='로그아웃 실패 · '+friendlyError(err);
+ }
+});
+$('#cloudDeleteBtn')?.addEventListener('click',async()=>{
+ if(!confirm('클라우드 서버에 저장된 내 시음 노트·찜·보유 술 데이터를 모두 삭제하고 로그아웃할까요?\n(현재 기기의 로컬 기록은 유지됩니다.)'))return;
+ const btn=$('#cloudDeleteBtn');
+ btn.disabled=true;
+ $('#syncStatus').textContent='클라우드 데이터 삭제 중…';
+ try{
+  await deleteSupabaseCloudData();
+  updateCloudUi();
+  $('#syncStatus').textContent='클라우드 데이터를 삭제하고 로그아웃했습니다.';
+ }catch(err){
+  $('#syncStatus').textContent='삭제 실패 · '+friendlyError(err);
+ }finally{
+  btn.disabled=false;
  }
 });
 initSupabaseAuth(async(user,event)=>{

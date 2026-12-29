@@ -98,6 +98,18 @@ export async function signOutSupabase() {
   currentUser = null;
 }
 
+export async function deleteSupabaseCloudData() {
+  if (!currentUser?.id) throw new Error('로그인 상태가 아닙니다.');
+  const sb = await getClient();
+  const { error } = await sb
+    .from('user_cellar_state')
+    .delete()
+    .eq('user_id', currentUser.id);
+  if (error) throw error;
+  await sb.auth.signOut();
+  currentUser = null;
+}
+
 function toMs(iso) {
   const t = Date.parse(String(iso || ''));
   return Number.isFinite(t) ? t : 0;
