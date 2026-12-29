@@ -3,7 +3,7 @@ import { getAromaColor } from './share-card.js?v=20261215a';
 
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-async function compressPhotoFile(file, maxDim = 1200, quality = 0.82) {
+async function compressPhotoFile(file, maxDim = 900, quality = 0.72) {
   // Path 1: createImageBitmap (fast on modern browsers)
   if (typeof createImageBitmap === 'function') {
     try {

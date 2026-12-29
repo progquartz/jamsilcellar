@@ -123,6 +123,66 @@ function mergeDeletedMaps(localDel, remoteDel) {
   return out;
 }
 
+const PHOTO_BUCKET = 'note-photos';
+const PHOTO_PREFIX = 'sb-photo:';
+let photoStorageAvailable = true;
+
+function dataUrlToBlob(dataUrl) {
+  const parts = String(dataUrl || '').split(',');
+  if (parts.length < 2) return null;
+  const mimeMatch = parts[0].match(/data:([^;]+);base64/i);
+  const mime = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+  const bin = atob(parts[1]);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: mime });
+}
+
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(reader.error || new Error('Blob read failed'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function offloadNotePhoto(sb, uid, entry) {
+  if (!photoStorageAvailable || !entry?.photo || !String(entry.photo).startsWith('data:image/')) {
+    return entry;
+  }
+  const blob = dataUrlToBlob(entry.photo);
+  if (!blob) return entry;
+  const path = `${uid}/${String(entry.id).replace(/[^a-zA-Z0-9_-]/g, '_')}.jpg`;
+  const { error } = await sb.storage.from(PHOTO_BUCKET).upload(path, blob, {
+    upsert: true,
+    contentType: blob.type || 'image/jpeg',
+  });
+  if (error) {
+    // Gracefully fall back to inline base64 if bucket is not yet created
+    if (/not found|bucket|404/i.test(String(error.message || ''))) {
+      photoStorageAvailable = false;
+    }
+    return entry;
+  }
+  return { ...entry, photo: PHOTO_PREFIX + path };
+}
+
+async function hydrateNotePhoto(sb, entry) {
+  if (!entry?.photo || !String(entry.photo).startsWith(PHOTO_PREFIX)) {
+    return entry;
+  }
+  const path = String(entry.photo).slice(PHOTO_PREFIX.length);
+  try {
+    const { data, error } = await sb.storage.from(PHOTO_BUCKET).download(path);
+    if (error || !data) return entry;
+    const dataUrl = await blobToDataUrl(data);
+    return dataUrl ? { ...entry, photo: dataUrl } : entry;
+  } catch {
+    return entry;
+  }
+}
+
 export async function syncSupabaseCloud({ silent = false } = {}) {
   if (!currentUser?.id) return { skipped: true, changed: false };
   if (inFlightSync) return inFlightSync;
@@ -187,9 +247,10 @@ export async function syncSupabaseCloud({ silent = false } = {}) {
       }
 
       if (rem && (!loc || remMs > locMs)) {
-        await save(rem);
+        const hydrated = await hydrateNotePhoto(sb, rem);
+        await save(hydrated);
         pulled++;
-        finalEntries.push(rem);
+        finalEntries.push(hydrated);
       } else if (loc) {
         finalEntries.push(loc);
       }
@@ -208,10 +269,14 @@ export async function syncSupabaseCloud({ silent = false } = {}) {
     const cellarChangedLocal = JSON.stringify(mergedCellar) !== JSON.stringify(localCellar);
     if (cellarChangedLocal) setCellarState(mergedCellar);
 
-    // 5. Upsert merged snapshot to Supabase if anything differs or remote row doesn't exist
+    // 5. Upsert merged snapshot to Supabase (offloading base64 photos to Storage when available)
+    const remotePayloadEntries = [];
+    for (const e of finalEntries) {
+      remotePayloadEntries.push(await offloadNotePhoto(sb, uid, e));
+    }
     const needPush =
       !remoteRow ||
-      JSON.stringify(finalEntries) !== JSON.stringify(remoteEntries) ||
+      JSON.stringify(remotePayloadEntries) !== JSON.stringify(remoteEntries) ||
       JSON.stringify(mergedDel) !== JSON.stringify(remoteDel) ||
       JSON.stringify(mergedWish) !== JSON.stringify(remoteWish) ||
       JSON.stringify(mergedCellar) !== JSON.stringify(remoteCellar);
@@ -221,7 +286,7 @@ export async function syncSupabaseCloud({ silent = false } = {}) {
       const { error: upErr } = await sb.from('user_cellar_state').upsert(
         {
           user_id: uid,
-          entries: finalEntries,
+          entries: remotePayloadEntries,
           deleted: mergedDel,
           wishlist: mergedWish,
           cellar: mergedCellar,

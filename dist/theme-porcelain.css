@@ -1739,32 +1739,10 @@ dialog::backdrop,
 }
 
 .ts-journal-top,
-.bb-profile,
-.taste-dash {
+.bb-profile {
   background: var(--sp-porcelain);
   border: 1px solid var(--sp-line);
   border-radius: 12px;
-}
-
-.td-stat {
-  background: var(--sp-surface);
-  border: 1px solid var(--sp-line);
-  border-radius: 9px;
-}
-
-.td-stat strong {
-  color: var(--sp-ink);
-  font-variant-numeric: tabular-nums;
-  font-weight: 650;
-}
-
-.td-stat strong.is-red {
-  color: var(--sp-sale);
-}
-
-.td-radar {
-  background: var(--sp-surface);
-  border: 1px solid var(--sp-line);
 }
 
 .ts-open-btn,
@@ -3351,9 +3329,11 @@ dialog.so-dialog::backdrop {
 }
 
 /* ─── Simplified Minimal Search Overlay Polish ─── */
-dialog.so-dialog {
-  width: min(560px, calc(100vw - 24px));
-  border-radius: 14px;
+@media (min-width: 641px) {
+  dialog.so-dialog {
+    width: min(560px, calc(100vw - 24px));
+    border-radius: 14px;
+  }
 }
 
 .so-bar {
@@ -5728,23 +5708,6 @@ header {
   align-items: center;
   gap: 8px;
   flex: 0 0 auto;
-}
-
-header .sommelier-trigger-btn {
-  height: 32px;
-  padding: 0 12px;
-  border-radius: 999px;
-  border: 1px solid #e7d5b6;
-  background: linear-gradient(135deg, #fffcf5 0%, #fef4e0 100%);
-  color: #7c4a12;
-  font-size: 12.5px;
-  font-weight: 700;
-  box-shadow: none;
-}
-
-header .sommelier-trigger-btn:hover {
-  background: linear-gradient(135deg, #fef4e0 0%, #fde8bf 100%);
-  box-shadow: 0 2px 8px rgba(124, 74, 18, 0.12);
 }
 
 header #syncOpen {

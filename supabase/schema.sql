@@ -39,3 +39,16 @@ create policy "Users can delete own cellar state"
   on public.user_cellar_state
   for delete
   using (auth.uid() = user_id);
+
+-- Optional: Private Storage bucket for tasting note photos (offloads base64 from JSONB)
+insert into storage.buckets (id, name, public)
+values ('note-photos', 'note-photos', false)
+on conflict (id) do nothing;
+
+drop policy if exists "Users manage own note photos" on storage.objects;
+create policy "Users manage own note photos"
+  on storage.objects
+  for all
+  to authenticated
+  using (bucket_id = 'note-photos' and (storage.foldername(name))[1] = auth.uid()::text)
+  with check (bucket_id = 'note-photos' and (storage.foldername(name))[1] = auth.uid()::text);
