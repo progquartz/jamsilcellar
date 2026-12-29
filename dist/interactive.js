@@ -534,10 +534,27 @@
     if (filtersEl) {
       const searchWrap = document.getElementById('searchWrap');
       const sourceTabsEl = document.getElementById('sourceTabs');
+      const filterCard = document.createElement('div');
+      filterCard.className = 'sp-filter-card';
       const rowPrimary = document.createElement('div');
       rowPrimary.className = 'sp-filter-row-primary';
-      if (searchWrap) rowPrimary.appendChild(searchWrap);
       rowPrimary.appendChild(budgetBar);
+
+      if (searchWrap) {
+        searchWrap.classList.add('sp-hero-search');
+        if (!searchWrap.querySelector('.sp-hero-search-btn')) {
+          const goBtn = document.createElement('button');
+          goBtn.type = 'button';
+          goBtn.className = 'sp-hero-search-btn';
+          goBtn.setAttribute('aria-label', '검색 열기');
+          goBtn.innerHTML = '<kbd class="sp-hero-kbd" aria-hidden="true">/</kbd><span>검색</span>';
+          goBtn.addEventListener('click', () => {
+            const inp = document.getElementById('search');
+            if (inp) { inp.focus(); inp.click(); }
+          });
+          searchWrap.appendChild(goBtn);
+        }
+      }
 
       const rowSecondary = document.createElement('div');
       rowSecondary.className = 'sp-filter-row-secondary';
@@ -563,8 +580,10 @@
       rowSecondary.appendChild(controlsGroup);
 
       filtersEl.classList.add('sp-filters-2row');
-      filtersEl.appendChild(rowPrimary);
-      filtersEl.appendChild(rowSecondary);
+      if (searchWrap) filtersEl.appendChild(searchWrap);
+      filterCard.appendChild(rowPrimary);
+      filterCard.appendChild(rowSecondary);
+      filtersEl.appendChild(filterCard);
       renderBudgetBar();
     }
 

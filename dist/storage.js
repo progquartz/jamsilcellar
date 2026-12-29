@@ -7,7 +7,7 @@ import {
   mergeWishlistStates,
   setCellarState,
   setWishlistState,
-} from './insights.js?v=20261222e';
+} from './insights.js?v=20261228b';
 
 const MIGRATE_FLAG = 'cellarnote-migrated-to-files';
 const TOMBSTONE_KEY = 'cellarnote-deleted-tombstones';

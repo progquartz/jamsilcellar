@@ -1,4 +1,4 @@
-const APP_CACHE = 'cellarnote-v112';
+const APP_CACHE = 'cellarnote-v114';
 const ASSET_CACHE = 'cellarnote-assets-v1';
 const PRECACHE_URLS = ['./', './index.html', './manifest.webmanifest'];
 

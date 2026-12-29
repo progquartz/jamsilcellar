@@ -44,32 +44,43 @@ export function getWishlistSet() {
 
 const WISH_PRICE_KEY = 'cellarnote-wish-prices-v1';
 
+function readWishPriceMap() {
+  try {
+    const raw = safeGet(WISH_PRICE_KEY, '');
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
 export function getWishlistSavedPrice(id) {
-  const map = safeGet(WISH_PRICE_KEY, {});
-  return Number(map?.[String(id || '')] || 0) || 0;
+  const map = readWishPriceMap();
+  return Number(map[String(id || '')] || 0) || 0;
 }
 
 export function toggleWishlistItem(id, currentPrice = 0) {
   const key = String(id || '');
   if (!key) return false;
   const st = getWishlistState();
-  const prices = safeGet(WISH_PRICE_KEY, {});
+  const prices = readWishPriceMap();
   const now = new Date().toISOString();
   if (st.items[key]) {
     delete st.items[key];
     st.deleted[key] = now;
-    if (prices && typeof prices === 'object' && key in prices) {
+    if (key in prices) {
       delete prices[key];
-      safeSet(WISH_PRICE_KEY, prices);
+      safeSet(WISH_PRICE_KEY, JSON.stringify(prices));
     }
     setWishlistState(st);
     return false;
   }
   st.items[key] = now;
   delete st.deleted[key];
-  if (Number(currentPrice) > 0 && prices && typeof prices === 'object') {
+  if (Number(currentPrice) > 0) {
     prices[key] = Number(currentPrice);
-    safeSet(WISH_PRICE_KEY, prices);
+    safeSet(WISH_PRICE_KEY, JSON.stringify(prices));
   }
   setWishlistState(st);
   return true;

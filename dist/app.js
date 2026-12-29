@@ -1,4 +1,4 @@
-import {all,exportBackupPayload,importBackupPayload,remove,save,syncEntries} from './storage.js?v=20261222e';
+import {all,exportBackupPayload,importBackupPayload,remove,save,syncEntries} from './storage.js?v=20261229a';
 import {
  DEFAULT_GOOGLE_CLIENT_ID,
  disconnectDrive,
@@ -1997,13 +1997,16 @@ function computeWishlistPriceAlerts(){
  return out;
 }
 function getSeenAlertSet(){
- const arr=safeGet('cellarnote-alerts-seen-v1',[]);
- return new Set(Array.isArray(arr)?arr:[]);
+ try{
+  const raw=safeGet('cellarnote-alerts-seen-v1','');
+  const arr=raw?JSON.parse(raw):[];
+  return new Set(Array.isArray(arr)?arr:[]);
+ }catch{return new Set()}
 }
 function markAlertsSeen(alerts){
  const seen=getSeenAlertSet();
  for(const a of alerts)seen.add(a.key);
- safeSet('cellarnote-alerts-seen-v1',[...seen].slice(-200));
+ safeSet('cellarnote-alerts-seen-v1',JSON.stringify([...seen].slice(-200)));
 }
 function updatePriceAlertBell(){
  const dot=$('#alertDot'),btn=$('#alertBtn');

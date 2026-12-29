@@ -8301,6 +8301,162 @@ header .mobile-menu-btn:active,
   }
 }
 
+/* ==========================================================================
+   Standalone Hero Search Bar (Option 1 — Identical Hierarchy on PC & Mobile)
+   ========================================================================== */
+.filters.sp-filters-2row {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  gap: 10px !important;
+  margin-bottom: 10px !important;
+}
+
+.filters .search-wrap.sp-hero-search,
+.sp-hero-search {
+  position: relative;
+  flex: 0 0 auto !important;
+  width: 100%;
+  height: auto !important;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.filters .search-wrap.sp-hero-search::after {
+  display: none !important;
+}
+
+.filters.sp-filters-2row .sp-hero-search #search {
+  width: 100% !important;
+  height: 46px !important;
+  padding: 0 98px 0 42px !important;
+  border-radius: 14px !important;
+  border: 1.5px solid #16181d !important;
+  background-color: #ffffff !important;
+  background-position: 14px center !important;
+  background-size: 17px 17px !important;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.06) !important;
+  font-size: 14.5px !important;
+  font-weight: 500;
+  color: #16181d !important;
+  transition: box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.filters.sp-filters-2row .sp-hero-search #search::placeholder {
+  color: #6b7280;
+  font-weight: 450;
+}
+
+.filters.sp-filters-2row .sp-hero-search #search:hover {
+  box-shadow: 0 5px 16px rgba(15, 23, 42, 0.09) !important;
+}
+
+.filters.sp-filters-2row .sp-hero-search #search:focus {
+  border-color: #16181d !important;
+  box-shadow: 0 0 0 3px rgba(22, 24, 29, 0.1), 0 5px 16px rgba(15, 23, 42, 0.08) !important;
+}
+
+.sp-hero-search .sp-search-clear {
+  right: 92px !important;
+}
+
+.sp-hero-search-btn {
+  position: absolute;
+  right: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 32px;
+  padding: 0 12px !important;
+  border: 0 !important;
+  border-radius: 9px !important;
+  background: #16181d !important;
+  color: #ffffff !important;
+  font-size: 12.5px;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background 0.14s ease, transform 0.08s ease;
+}
+
+.sp-hero-search-btn:hover {
+  background: #2b313c !important;
+}
+
+.sp-hero-search-btn:active {
+  transform: translateY(-50%) scale(0.95);
+}
+
+.sp-hero-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.16);
+  color: rgba(255, 255, 255, 0.85);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.sp-filter-card {
+  background: #ffffff;
+  border: 1px solid #e7eaf0;
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.025);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.sp-filter-card .sp-filter-row-primary {
+  grid-template-columns: 1fr !important;
+}
+
+@media (max-width: 720px) {
+  .filters.sp-filters-2row {
+    gap: 8px !important;
+  }
+
+  .filters.sp-filters-2row .sp-hero-search #search {
+    height: 43px !important;
+    padding: 0 70px 0 38px !important;
+    font-size: 13.5px !important;
+    border-radius: 13px !important;
+  }
+
+  .sp-hero-kbd {
+    display: none !important;
+  }
+
+  .sp-hero-search-btn {
+    height: 30px;
+    padding: 0 11px !important;
+    font-size: 12px;
+    right: 6px;
+  }
+
+  .sp-hero-search .sp-search-clear {
+    right: 64px !important;
+  }
+
+  .sp-filter-card {
+    padding: 8px 9px;
+    gap: 7px;
+  }
+}
+
 /* 7. Accessibility: Respect Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
   *,
