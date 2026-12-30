@@ -6091,18 +6091,24 @@ header #syncOpen {
 .so-recent-chip {
   display: inline-flex;
   align-items: center;
+  flex: 0 0 auto;
   gap: 2px;
   height: 30px;
+  max-width: 152px;
   padding: 0 5px 0 11px;
   line-height: 1;
+  white-space: nowrap;
 }
 
 .so-rc-text {
-  display: inline-flex;
-  align-items: center;
-  height: 100%;
+  display: block;
+  max-width: 112px;
+  height: 28px;
   padding: 0 4px 0 0;
-  line-height: 1;
+  line-height: 28px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .so-rc-del {

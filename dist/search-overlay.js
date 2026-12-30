@@ -1051,14 +1051,15 @@ export function createSearchOverlay({
 
   function renderEmptyState() {
     const recents = loadRecentSearches(safeGet);
-    const recentHtml = recents.length
+    const visibleRecents = window.innerWidth <= 640 ? recents.slice(0, 4) : recents;
+    const recentHtml = visibleRecents.length
       ? `<div class="so-recent">
           <div class="so-recent-head">
             <span>최근 검색어</span>
             <button type="button" class="so-recent-clear" data-so-clear-recent="1">전체삭제</button>
           </div>
           <div class="so-recent-chips">
-            ${recents.map(r => `
+            ${visibleRecents.map(r => `
               <span class="so-recent-chip">
                 <button type="button" class="so-rc-text" data-so-recent="${esc(r)}">${esc(r)}</button>
                 <button type="button" class="so-rc-del" data-so-del-recent="${esc(r)}" aria-label="삭제">×</button>
