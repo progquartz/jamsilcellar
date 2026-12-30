@@ -1172,6 +1172,7 @@ export function createSearchOverlay({
         <button type="button" role="tab" class="so-mode-tab ${activeTab === 'food' ? 'is-active' : ''}" data-so-tab="food" aria-selected="${activeTab === 'food'}">음식 추천</button>
         <button type="button" role="tab" class="so-mode-tab ${activeTab === 'drink' ? 'is-active' : ''}" data-so-tab="drink" aria-selected="${activeTab === 'drink'}">술 종류</button>
         <button type="button" role="tab" class="so-mode-tab ${activeTab === 'personal' ? 'is-active' : ''}" data-so-tab="personal" aria-selected="${activeTab === 'personal'}">좋아하는 향</button>
+        <button type="button" class="so-kbd-hide-btn" data-so-hide-kbd="1" aria-label="키보드 닫기">키보드 닫기 ⌄</button>
       </div>
       <div class="so-panel">${panelHtml}</div>
     `;
@@ -1185,29 +1186,87 @@ export function createSearchOverlay({
     body.innerHTML = currentText.trim() ? renderAutocomplete(currentText.trim()) : renderEmptyState();
   }
 
-  function open(initialQuery = '') {
-    currentText = initialQuery || '';
-    selectedFoodMajor = null;
-    selectedDrinkMajor = null;
-    const inp = dialogEl.querySelector('#soInput');
-    if (inp) inp.value = currentText;
-    renderBody();
-    if (!dialogEl.open) dialogEl.showModal();
-    requestAnimationFrame(() => {
-      inp?.focus();
-      if (inp && currentText) inp.setSelectionRange(currentText.length, currentText.length);
-    });
-  }
-
-  function close() {
-    if (dialogEl.open) dialogEl.close();
-  }
-
-  // Bind events once
   const inp = dialogEl.querySelector('#soInput');
   const clearBtn = dialogEl.querySelector('#soClear');
   const closeBtn = dialogEl.querySelector('#soClose');
   const submitBtn = dialogEl.querySelector('#soSubmit');
+  const bodyEl = dialogEl.querySelector('#soBody');
+
+  const dismissKeyboard = () => {
+    if (inp && document.activeElement === inp) inp.blur();
+  };
+
+  let vvBound = false;
+  const syncViewport = () => {
+    if (!dialogEl.open) return;
+    const isMobile = window.innerWidth <= 640;
+    const vv = window.visualViewport;
+    if (isMobile && vv) {
+      dialogEl.style.setProperty('--so-vv-h', `${Math.max(240, Math.round(vv.height))}px`);
+      dialogEl.style.setProperty('--so-vv-top', `${Math.max(0, Math.round(vv.offsetTop))}px`);
+      const kbdOpen = (window.innerHeight - vv.height) > 110;
+      dialogEl.classList.toggle('is-kbd-open', kbdOpen);
+    } else {
+      dialogEl.style.removeProperty('--so-vv-h');
+      dialogEl.style.removeProperty('--so-vv-top');
+      dialogEl.classList.remove('is-kbd-open');
+    }
+  };
+
+  const bindViewport = () => {
+    if (vvBound) return;
+    vvBound = true;
+    window.visualViewport?.addEventListener('resize', syncViewport);
+    window.visualViewport?.addEventListener('scroll', syncViewport);
+    window.addEventListener('resize', syncViewport);
+    syncViewport();
+  };
+
+  const unbindViewport = () => {
+    if (!vvBound) return;
+    vvBound = false;
+    window.visualViewport?.removeEventListener('resize', syncViewport);
+    window.visualViewport?.removeEventListener('scroll', syncViewport);
+    window.removeEventListener('resize', syncViewport);
+    dialogEl.style.removeProperty('--so-vv-h');
+    dialogEl.style.removeProperty('--so-vv-top');
+    dialogEl.classList.remove('is-kbd-open');
+  };
+
+  dialogEl.addEventListener('close', unbindViewport);
+
+  // Dismiss mobile virtual keyboard when the user scrolls/swipes inside the recommendation body
+  let touchStartY = 0;
+  bodyEl?.addEventListener('touchstart', e => {
+    touchStartY = e.touches?.[0]?.clientY ?? 0;
+  }, { passive: true });
+  bodyEl?.addEventListener('touchmove', e => {
+    const y = e.touches?.[0]?.clientY ?? 0;
+    if (Math.abs(y - touchStartY) > 10) dismissKeyboard();
+  }, { passive: true });
+  bodyEl?.addEventListener('scroll', () => {
+    if ((bodyEl.scrollTop || 0) > 6) dismissKeyboard();
+  }, { passive: true });
+
+  function open(initialQuery = '') {
+    currentText = initialQuery || '';
+    selectedFoodMajor = null;
+    selectedDrinkMajor = null;
+    if (inp) inp.value = currentText;
+    renderBody();
+    if (!dialogEl.open) dialogEl.showModal();
+    bindViewport();
+    requestAnimationFrame(() => {
+      inp?.focus();
+      if (inp && currentText) inp.setSelectionRange(currentText.length, currentText.length);
+      syncViewport();
+    });
+  }
+
+  function close() {
+    unbindViewport();
+    if (dialogEl.open) dialogEl.close();
+  }
 
   let acTimer = 0;
   inp?.addEventListener('input', () => {
@@ -1245,8 +1304,13 @@ export function createSearchOverlay({
 
   dialogEl.addEventListener('click', e => {
     if (e.target === dialogEl) { close(); return; }
+    if (e.target.closest('[data-so-hide-kbd]')) {
+      dismissKeyboard();
+      return;
+    }
     const tabBtn = e.target.closest('[data-so-tab]');
     if (tabBtn) {
+      dismissKeyboard();
       activeTab = tabBtn.dataset.soTab;
       selectedFoodMajor = null;
       selectedDrinkMajor = null;
@@ -1254,8 +1318,8 @@ export function createSearchOverlay({
       return;
     }
     const foodMaj = e.target.closest('[data-food-major]');
-    if (foodMaj) { selectedFoodMajor = foodMaj.dataset.foodMajor; renderBody(); return; }
-    if (e.target.closest('[data-food-back]')) { selectedFoodMajor = null; renderBody(); return; }
+    if (foodMaj) { dismissKeyboard(); selectedFoodMajor = foodMaj.dataset.foodMajor; renderBody(); return; }
+    if (e.target.closest('[data-food-back]')) { dismissKeyboard(); selectedFoodMajor = null; renderBody(); return; }
 
     const remBoost = e.target.closest('[data-so-remove-boost]');
     if (remBoost) {
@@ -1277,8 +1341,8 @@ export function createSearchOverlay({
     }
 
     const drinkMaj = e.target.closest('[data-drink-major]');
-    if (drinkMaj) { selectedDrinkMajor = drinkMaj.dataset.drinkMajor; renderBody(); return; }
-    if (e.target.closest('[data-drink-back]')) { selectedDrinkMajor = null; renderBody(); return; }
+    if (drinkMaj) { dismissKeyboard(); selectedDrinkMajor = drinkMaj.dataset.drinkMajor; renderBody(); return; }
+    if (e.target.closest('[data-drink-back]')) { dismissKeyboard(); selectedDrinkMajor = null; renderBody(); return; }
 
     const drinkAll = e.target.closest('[data-drink-all]');
     if (drinkAll) {
