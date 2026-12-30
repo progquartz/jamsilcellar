@@ -1170,7 +1170,7 @@ export function createSearchOverlay({
       ${activeBubblesHtml}
       ${recentHtml}
       <div class="so-mode-tabs" role="tablist" aria-label="추천 방식 선택">
-        <button type="button" role="tab" class="so-mode-tab ${activeTab === 'food' ? 'is-active' : ''}" data-so-tab="food" aria-selected="${activeTab === 'food'}">음식 추천</button>
+        <button type="button" role="tab" class="so-mode-tab ${activeTab === 'food' ? 'is-active' : ''}" data-so-tab="food" aria-selected="${activeTab === 'food'}">음식 페어링</button>
         <button type="button" role="tab" class="so-mode-tab ${activeTab === 'drink' ? 'is-active' : ''}" data-so-tab="drink" aria-selected="${activeTab === 'drink'}">술 종류</button>
         <button type="button" role="tab" class="so-mode-tab ${activeTab === 'personal' ? 'is-active' : ''}" data-so-tab="personal" aria-selected="${activeTab === 'personal'}">좋아하는 향</button>
         <button type="button" class="so-kbd-hide-btn" data-so-hide-kbd="1" aria-label="키보드 닫기">키보드 닫기 ⌄</button>
